@@ -64,16 +64,17 @@ Calendar Handbook (TheJimmyBlaze) and Wall Calendar (nikok).
 ### Repeats
 - **"Repeat yearly" is a checkbox in the row menu, shown only on a row that has a date** (and can be
   completed: never on notes or quest objectives). An undated row's menu offers Add date instead.
-  Clearing the date removes the entry and the flag. Checking off a repeating task completes it like any task, under the player's
-  Completion Policy: the repeat flag does not change completion, and under Delete the checked task is
-  deleted. Deleting or completing one instance leaves every other instance of the repeat alone; the
-  rollover creates the next instance. Once its date has passed, its date moves to the next occurrence on or after today and the check
-  clears. Change 4b applies this lazily on the server whenever a document is loaded or viewed, so
-  documents left unloaded roll over correctly later. It stays one task, and
-  the calendar shows only its next occurrence.
-  **To reconcile in change 4b:** completing a repeating task under Delete deletes that task, so a rollover
-  that moves one task's date forward only applies when the task survives (Keep, Sink, Unpin, UnpinSink). The
-  4b design must decide whether Delete creates the next instance before deleting or ends the repeat.
+  Clearing the date removes the entry and the flag. Change 5b replaces it with a Repeat submenu (Does not
+  repeat, Daily, Monthly, Yearly, Custom) with cadences and end rules.
+- **A repeat is a new task at a new time, not the same task coming back.** Checking off a repeating task
+  completes it like any task, under the player's Completion Policy, and also creates the next instance:
+  a new, unchecked task dated the first occurrence after the old date and on or after today, with the same
+  text and rule. The next instance never has subtasks (subtasks are not copied) and sits below the completed
+  task's subtasks so it never adopts one. Under Delete the checked task is deleted; under Keep it stays
+  checked as a record. Nothing happens on load or view, so there is no rollover.
+- **A task with subtasks may repeat; a subtask may be dated but never repeats.**
+- Deleting or completing one instance leaves every other instance alone. The calendar shows each task on
+  its own date.
 
 ## Changes
 
@@ -83,8 +84,9 @@ Calendar Handbook (TheJimmyBlaze) and Wall Calendar (nikok).
 | 2 | `add-dated-task-core`: date field, save-format bump, calendar shape, date formatting, status rules | none |
 | 3 | Notebook dating: Add/Change/Clear date and Repeat yearly in the row menu, date chip, date picker | 1, 2 |
 | 4a | `add-pinned-task-dates`: the pin snapshot carries the date, Pin Tab and HUD rows show the date chip, HUD chips follow the day | 2, 3 |
-| 4b | Reminders: due and overdue reminders, chat alerts, reminder Settings, repeat rollover | 4a |
+| 4b | `add-date-reminders`: reminding chip colour, opt-in chat alerts, login summary, reminder Settings | 4a |
 | 5 | Calendar block and dialog: wall block, split view (filterable list plus month view), Today button | 2, 3 |
+| 5b | `add-repeat-cadences`: Repeat submenu (Does not repeat, Daily, Monthly, Yearly, Custom), Custom window with end rules, completing a repeating task creates the next instance | 3, 5 |
 | 6 | Year view: 12-month grid, year navigation (world start to 10 years ahead), Today button | 5 |
 | 7 | Calendar block face: month name, day grid, today marker, marks on days with tasks | 5 |
 | 8 | Drag to reschedule in the month view | 5 |
@@ -112,18 +114,11 @@ Calendar Handbook (TheJimmyBlaze) and Wall Calendar (nikok).
 - **Exact reminder times.** These could be a Clockmaker's Notebook feature, matching how timers are
   gated. Time of day is simple enough technology (sundial-level) that it should not require a temporal
   gear.
-- **Repeat cadences.** Replace the single "Repeat yearly" checkbox with a **Repeat** entry that opens a
-  submenu (like a macOS Finder submenu: hover the entry and a second menu opens beside it) listing Does not
-  repeat, Daily, Monthly, Yearly and Custom. Custom opens its own window modeled on Google Calendar's "Custom
-  recurrence": "Repeat every N [day/month/year]" with a number stepper and a unit dropdown, and an "Ends"
-  group (Never, On a date, After N occurrences); no days-of-week row, since the world has no weekdays. This
-  needs a save-format change (a cadence and an end rule per block instead of one flag), rollover and
-  reminder rules for each cadence, and a submenu widget in the row menu host. Per-year completion history
-  stays out of scope.
 - **Pin store and assignment store downgrade safety.** Refuse to overwrite a pin store or an assignment store
   with a newer version (a mod downgrade on a world whose store is newer loads it empty and the next save
-  replaces every player's pins or assignments). The assignment store reaches v10 in `add-assigned-task-dates`.
+  replaces every player's pins or assignments). The assignment store reaches v10 in `add-assigned-task-dates`. This is a release gate for `add-date-reminders`, which makes the pin store v11.
 - **Per-task lead time and reminder time.**
+- **A non-colour reminder cue.** Reminding recolours the chip only; a glyph or text cue would help colour-blind players and the due-today and upcoming colours are not yet checked for contrast.
 - **Month colors and seasonal art.**
 - **Event colors** (a small fixed palette that reads on Scribe's backdrops).
 - **Short month names**, only if full names do not fit.
@@ -135,6 +130,15 @@ Calendar Handbook (TheJimmyBlaze) and Wall Calendar (nikok).
   due date, and nobody can change it after sending, so `IsDatable` keeps excluding assignments (it governs
   who may edit); chip visibility gets its own predicate. Changing the due date after sending (an assigner
   edit that pushes into the recipient's copy), and dating a staged row on the Desk, stay later options.
+- **A "Dated" filter with date sections on read views.** A new filter on read views only (not the editor,
+  HUD or Pin Tab) that shows just the tasks that have a date. It also adds the first grouped read view:
+  collapsible accordion sections named "Upcoming & Overdue", "Today" and "Past", each with a caret and a
+  header bar, in the style of Salesforce's activity timeline. Open points for when it is planned: the order
+  and default open state of the sections, whether sections show counts, how the rows inside a section
+  sort (by date), and how subtasks sit under a dated parent. The sections should reuse the existing
+  collapsible and the date rules (`ScribeDateRules` status) so a task lands in the same section the chip
+  says. This overlaps the calendar block's left-side filters (all, today, upcoming, past), so plan it after
+  change 5 and share one filter rule with it.
 - **Sorting the HUD by date** as an option.
 - **Uneven month lengths** (Solar Years compatibility).
 

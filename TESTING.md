@@ -194,27 +194,6 @@ set stay applied while it's collapsed — you only need it expanded to *move* a 
       - **Confirmed 2026-09-10:** user restaged the 20.1 revert themselves and reported the dialog
         "looks good" — the whole-dialog collapse and the left-edge orientation regression are both
         gone.
-- [ ] `000000db` **Check Create Assignments' info button size.** On a Hybrid-delivery server, open
-      Create Assignments; confirm the delivery-info button (the "i" icon next to Local
-      Inboxes/Send a Notice) now visually matches the height of those two buttons, with its icon
-      only slightly bigger than before (not proportionally huge). *(unify-tab-header-layout 16.3)*
-      - **Obsolete 2026-09-10** superseded by Round 5 (17.1): the info button is now
-        DELIBERATELY 1px-per-side smaller than the two buttons beside it, not an exact height
-        match — see `000000df`.
-- [ ] `000000dc` **Check notice slots + delete-checkbox reposition.** On a Hybrid-delivery server,
-      confirm the two notice slots now sit directly above the Local Inboxes/Send a Notice group,
-      and the delete-from-source checkbox+label now appear on the SAME row as that group, to its
-      right. *(unify-tab-header-layout 16.4)*
-      - **Obsolete 2026-09-10** superseded by Round 5 (17.2): the checkbox no longer shares a row
-        with the delivery toggle at all — see `000000e0`. The notice-slots half of this item is
-        still current and re-derived as `000000de`.
-- [ ] `000000dd` **Check delete-checkbox fallback on non-Hybrid.** On an AlwaysPhysical or
-      AlwaysInstant delivery-mode server (no Local Inboxes/Send a Notice toggle), confirm the
-      delete-from-source checkbox still renders on its own line rather than being dropped.
-      *(unify-tab-header-layout 16.4)*
-      - **Obsolete 2026-09-10** superseded by Round 5 (17.2): the checkbox always stands alone
-        now (Hybrid or not), so there is no longer a separate fallback case to test — see
-        `000000e0`, which now covers both delivery modes.
 - [x] `000000de` **Check notice slots sit above the delivery toggle.** On a Hybrid-delivery server,
       open Create Assignments; confirm the two notice slots sit directly above the Local
       Inboxes/Send a Notice button group. *(unify-tab-header-layout 16.4)*
@@ -286,12 +265,6 @@ set stay applied while it's collapsed — you only need it expanded to *move* a 
       automatically once you close it (also confirms the vanilla-dialog guard reports true and
       gates the auto-open). *(rework-quest-accept-notification-styles 5.5)*
       - **Confirmed 2026-09-05** (submission 2026-09-05T22-19-48): "(no note)"
-- [ ] `00000099` **Check completion always uses HUD.** Trigger a quest completion under any
-      Accept Policy setting — confirm it always renders as the HUD banner, never the popup
-      modal. *(rework-quest-accept-notification-styles 5.6)*
-      - **Obsolete 2026-09-06** (submission 2026-09-06T17-13-03): "Obsolete - we removed Quest
-        checkboxes." — `quest-link-icon-and-color` removed the completion checkbox from Quest
-        Link rows; dropped per direct user call.
 - [x] `0000009a` **Check Settings button from popup.** From the popup modal, click Settings —
       confirm Scribe Settings opens and the modal dismisses without also accepting or
       discarding the quest. *(rework-quest-accept-notification-styles 5.7)*
@@ -306,14 +279,6 @@ set stay applied while it's collapsed — you only need it expanded to *move* a 
       banner shows a two-line title (gold "Add quest to Scribe?:" then the off-white quest
       name below). *(rework-quest-accept-notification-styles 6.5)*
       - **Confirmed 2026-09-05** (submission 2026-09-05T22-19-48): "I have modified the en.json file a bit. I am comfortable with how it reads, but if this test is accurate, we may need to update the spec."
-- [ ] `0000009d` **Check retuned completion-prompt colors/labels.** Trigger a completion-prompt
-      — confirm the same retuned colors/labels/glow treatment as the accept banner, with its
-      own two-line title ("Mark quest done:" in gold, then the off-white quest name plus "?").
-      *(rework-quest-accept-notification-styles 6.6)*
-      - **Obsolete 2026-09-06** (submission 2026-09-06T17-13-03): "Obsolete - we removed Quest
-        checkboxes." — `quest-link-icon-and-color` removed the completion checkbox from Quest
-        Link rows; dropped per direct user call.
-
 ## fix-assignment-completion-doc-resolution
 
 > `NotifyAssignmentDoneChanged` now derives assignment completion from the canonical
@@ -366,13 +331,6 @@ set stay applied while it's collapsed — you only need it expanded to *move* a 
       confirm no crash, and the client log shows "patched Gui.NativeLibraryLoader.Register" instead
       of the old dlopen-race notification. *(strengthen-harfbuzz-linux-fix 3.1)*
       - **Confirmed 2026-09-09** (submission 2026-09-09T17-15-17): "(no note)"
-- [ ] `0000006c` **Check fail-closed on a broken patch target.** Simulate a future `gui` signature
-      change (e.g. a debug build that makes `Register` unresolvable) — confirm Scribe logs the
-      fail-closed warning and the client still starts normally instead of crashing.
-      *(strengthen-harfbuzz-linux-fix 3.2)*
-      - **Obsolete 2026-09-05** (submission 2026-09-05T22-19-48): "This is a silly test. Make it
-        obsolete so it can go away." — deliberately breaking the `gui` patch target isn't worth
-        the effort to simulate; dropped per direct user call.
 - [x] `0000006d` **Check coexistence with another libgui mod.** Install Scribe alongside another
       `gui`-dependent mod (no separate HarfBuzz fix installed) on the same Linux/glibc client —
       confirm both function normally. *(strengthen-harfbuzz-linux-fix 3.3)*
@@ -618,23 +576,6 @@ set stay applied while it's collapsed — you only need it expanded to *move* a 
   - **Confirmed 2026-08-16** via visual review of the running tab; the ballooning is fixed and the
     section reads as specced. (Disabled "coming soon" tooltip not separately hovered.)
   ```
-- [ ] `a535f0a1` **Stamp reads from above.** Put Scribe items in both slots and press Copy — the wooden
-  ```
-  stamp reads as a stamp seen from ABOVE (knob + round base, no red underside), not squished; it is
-  larger than the slot and its size tracks the Pixel Art Size setting.
-  *(add-transcribe-copy-paste 8.5)*
-  - **Obsolete 2026-08-16** — the flourish plays ("Copy does the full pass") but round-4 replaced the
-    ROUND base with a flat-bottomed RECTANGLE; the round-base specifics no longer apply. Superseded by
-    `add-transcribe-copy-paste 10.7` (rectangular bottom matching the "COPIED" box width).
-  ```
-- [ ] `c4447e9f` **Stamp motion.** During the flourish the stamp is noticeably slower (~2×), travels
-  ```
-  further down and back up, and gives a slight squash as it hits the bottom of its travel.
-  *(add-transcribe-copy-paste 8.6)*
-  - **Obsolete 2026-08-16** — round-4 retimed the stamp again (3000ms), REMOVED the tilt, made the lift
-    travel the full descend distance, and equalized fade-in/out. The "~2×" motion spec no longer applies.
-    Superseded by `add-transcribe-copy-paste 10.7`.
-  ```
 - [x] `8f2be4fe` **COPIED imprint lingers.** After the stamp lifts, the "COPIED" imprint (all caps) pops
   ```
   in, holds fully visible for about a second, then fades out. *(add-transcribe-copy-paste 8.7)*
@@ -812,26 +753,17 @@ set stay applied while it's collapsed — you only need it expanded to *move* a 
       (no `ScribeAssignmentStore` record exists yet — the Assigner's Sent History shows nothing
       for it). *(add-assignment-physical-delivery-mode 7.1)*
       - **Confirmed 2026-09-09** (submission 2026-09-09T17-15-17): "(no note)"
-- [ ] `00000089` **Offline-target range check.** Target a currently-offline player who has
+- [x] `00000089` **Offline-target range check.** Target a currently-offline player who has
       logged out before (has a last-known position) — confirm the toggle pre-selects based on
       that stored position; then target one who has NEVER logged in / has no last-known position
       at all — confirm it defaults to "Send a Notice" (safer out-of-range default). *(add-assignment-physical-delivery-mode 7.1)*
       - **Still broken 2026-09-09:** (submission 2026-09-09T17-15-17) "If I'm on LAN, there's no list of players who have previously joined."
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "WOrks. Verified."
 - [x] `0000008a` **Toggle override both directions.** For an in-range target, manually tap "Send a
       Notice" — confirm it's freely selectable with no grey/blocked state, and sending seals a
       notice despite being in range. For an out-of-range target, manually tap "Local Inboxes" —
       confirm it sends instantly despite being out of range. *(add-assignment-physical-delivery-mode 7.1)*
       - **Confirmed 2026-09-02** (submission 2026-09-02T20-53-17): "(no note)"
-- [ ] `0000008b` **Decline leaves no trace.** As the addressed recipient, right-click a sealed Task
-      Notice and press Decline — confirm the notice item is consumed, no record appears in your
-      Inbox, and the Assigner's Sent History shows nothing (no notification either way). *(add-assignment-physical-delivery-mode 7.1)*
-      - **Obsolete 2026-09-03:** superseded by `refine-task-notice-ux`'s MODIFIED "Decline
-        consumes a Task Notice..." requirement — a Decline now intentionally transitions the
-        existing Sent/Unaccepted record to Declined (visible passively in both the Assigner's
-        Sent History and, per the playtest note, the Assignee's Inbox), rather than leaving no
-        trace. Confirmed working as newly specced (submission 2026-09-03T20-42-20): "it looks
-        like it does [leave a trace], both on the Sent Assignment History and the Assignment
-        Inbox side." Re-verification now belongs to `refine-task-notice-ux` tasks.md 4.2.
 - [x] `0000008c` **Accept syncs like an in-range assignment.** Right-click a sealed Task Notice and
       press Accept, placing it into an eligible Scribe item — confirm the row appears already
       Accepted, and Complete/Discard on it syncs to the Assigner exactly like a normal in-range
@@ -851,21 +783,26 @@ set stay applied while it's collapsed — you only need it expanded to *move* a 
 > locale files next to English, so a non-English client sees UI, handbook, hover text,
 > History sentences, and dates in its own language without mixing in stale or English leftover keys.
 
-- [ ] `000000c3` **Check Russian Lectern chrome.** Set client language to Russian — confirm Lectern
+- [x] `000000c3` **Check Russian Lectern chrome.** Set client language to Russian — confirm Lectern
       dialog chrome, tab titles, and a Scribe handbook page render in Russian with no raw keys or
       untranslated labels. *(add-player-locales 4.3)*
-- [ ] `000000c4` **Check Portuguese tablet capacity.** In Brazilian Portuguese, confirm the tablet-full
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
+- [x] `000000c4` **Check Portuguese tablet capacity.** In Brazilian Portuguese, confirm the tablet-full
       error message says 15 (not 10), and open Getting Started in the handbook to confirm it matches the
       current multi-tier tour. *(add-player-locales 4.3)*
-- [ ] `000000c5` **Check Spanish Lectern tour.** In Spanish (es-es), confirm the Lectern uses C4B's
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
+- [x] `000000c5` **Check Spanish Lectern tour.** In Spanish (es-es), confirm the Lectern uses C4B's
       established name, Getting Started describes the current mod (tablets/chalkboard/assignments), and
       Inbox / Task Notice strings resolve in Spanish. *(add-player-locales 4.3)*
-- [ ] `000000c6` **Check CJK glyph rendering.** In Simplified Chinese or Japanese, open a Scribe
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
+- [x] `000000c6` **Check CJK glyph rendering.** In Simplified Chinese or Japanese, open a Scribe
       dialog and a handbook page — confirm characters render legibly (record any missing glyphs/tofu
       as a follow-up; do not block). *(add-player-locales 4.3)*
-- [ ] `000000c7` **Check short-pool creature death.** In a short-pool locale (e.g. Russian or German),
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
+- [x] `000000c7` **Check short-pool creature death.** In a short-pool locale (e.g. Russian or German),
       die to a creature with a Notebook carried — confirm the new History row is a single coherent
       translated sentence, not an English joke mixed into the template. *(add-player-locales 4.3)*
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
 
 ## pin-carried-dialogs-in-immersive-mode
 
@@ -967,104 +904,149 @@ set stay applied while it's collapsed — you only need it expanded to *move* a 
 
 ## add-dated-task-core
 
-- [ ] `000000ec` **Old save loads unchanged.** Load a world saved before this update that has a Notebook and a Lectern with tasks of several kinds. Confirm every task, note, tracker and link is still there with the same text, done state and pins.
+- [x] `000000ec` **Old save loads unchanged.** Load a world saved before this update that has a Notebook and a Lectern with tasks of several kinds. Confirm every task, note, tracker and link is still there with the same text, done state and pins.
       *(add-dated-task-core 5.2)*
-- [ ] `000000ed` **Each Date order shows correctly.** In Scribe Settings > Window Appearance, step Date order through Language default, Day-Month-Year, Month-Day-Year and Year-Month-Day. Each time, check a History entry, a Guest Book visit, an Inbox assignment and a Pin Tab assignment tooltip. Confirm all four use the chosen order and the same year.
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
+- [x] `000000ed` **Each Date order shows correctly.** In Scribe Settings > Window Appearance, step Date order through Language default, Day-Month-Year, Month-Day-Year and Year-Month-Day. Each time, check a History entry, a Guest Book visit, an Inbox assignment and a Pin Tab assignment tooltip. Confirm all four use the chosen order and the same year.
       *(add-dated-task-core 5.2)*
-- [ ] `000000ee` **Date order changes live.** Open a Notebook on its History tab and a Lectern on its Guest Book or Pin Tab, then change Date order in Settings without closing them. Confirm the open views show the new order immediately.
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
+- [x] `000000ee` **Date order changes live.** Open a Notebook on its History tab and a Lectern on its Guest Book or Pin Tab, then change Date order in Settings without closing them. Confirm the open views show the new order immediately.
       *(add-dated-task-core 4.4)*
-- [ ] `000000ef` **Draft History preview counts years from 1.** In a Notebook's History tab, start a manual entry. Confirm the draft's date shows the same year as the saved entries below it (Year 1 in a world's first year), not Year 0.
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
+- [x] `000000ef` **Draft History preview counts years from 1.** In a Notebook's History tab, start a manual entry. Confirm the draft's date shows the same year as the saved entries below it (Year 1 in a world's first year), not Year 0.
       *(add-dated-task-core 5.2)*
-- [ ] `000000f0` **No duplicate Guest Book entry after upgrading.** Visit a Lectern on an older Scribe build, update to this build, and visit the same Lectern again on the same in-game day. Confirm the Guest Book still has one entry for you that day.
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
+- [x] `000000f0` **No duplicate Guest Book entry after upgrading.** Visit a Lectern on an older Scribe build, update to this build, and visit the same Lectern again on the same in-game day. Confirm the Guest Book still has one entry for you that day.
       *(add-dated-task-core 5.2)*
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
 
 ## add-task-row-context-menu
 
-- [ ] `000000f1` **Menu opens in every dialog and view.** Right-click a task row in the read view, the editor view and the Pin Tab of a Notebook, a Clockmaker's Notebook, a Lectern, a Chalkboard and a Scriptorium; then in a wet Tablet's editor and the Assignment Desk's editor. Confirm a menu opens at the row each time, with Edit (read view only), Pin or Unpin, and Delete as the proposal's table lists.
+- [x] `000000f1` **Menu opens in every dialog and view.** Right-click a task row in the read view, the editor view and the Pin Tab of a Notebook, a Clockmaker's Notebook, a Lectern, a Chalkboard and a Scriptorium; then in a wet Tablet's editor and the Assignment Desk's editor. Confirm a menu opens at the row each time, with Edit (read view only), Pin or Unpin, and Delete as the proposal's table lists.
       *(add-task-row-context-menu 3.1)*
-- [ ] `000000f2` **Note, tracker, link and crafting rows get the menu.** In an editor, right-click a note, an item tracker, a link and a crafting task. Confirm each opens Pin or Unpin and Delete, and in the read view also Edit.
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
+- [x] `000000f2` **Note, tracker, link and crafting rows get the menu.** In an editor, right-click a note, an item tracker, a link and a crafting task. Confirm each opens Pin or Unpin and Delete, and in the read view also Edit.
       *(add-task-row-context-menu 3.4)*
-- [ ] `000000f3` **Hard or fired Tablet offers only Pin.** On a hard (dried) or fired Tablet, right-click a task. Confirm the menu has only Pin or Unpin, and that choosing it pins or unpins the task.
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
+- [x] `000000f3` **Hard or fired Tablet offers only Pin.** On a hard (dried) or fired Tablet, right-click a task. Confirm the menu has only Pin or Unpin, and that choosing it pins or unpins the task.
       *(add-task-row-context-menu 3.1)*
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
 - [ ] `000000f4` **Read-view Delete respects the editor lock.** On a Lectern nobody is editing, right-click a read-view task and choose Delete; confirm it is removed. Then have a second player open the same Lectern's editor and, from your read view, choose Delete on another task; confirm the "Another player is making edits" message appears and the task stays.
       *(add-task-row-context-menu 3.2)*
       - **Backlogged 2026-11-16**: "Cannot test with a second player holding the lock right now."
-- [ ] `000000f5` **Edit enters the editor on that row.** In a read view, right-click a task and choose Edit. Confirm the editor opens with that row focused and the caret in its text. Repeat on a tracker or link row far down a long list: it should scroll into view with no caret. With a second player holding the editor lock, choose Edit and confirm the locked message appears and the dialog stays on the read view; after that player leaves, open the editor with the Edit button and confirm no row is focused.
+- [x] `000000f5` **Edit enters the editor on that row.** In a read view, right-click a task and choose Edit. Confirm the editor opens with that row focused and the caret in its text. Repeat on a tracker or link row far down a long list: it should scroll into view with no caret. With a second player holding the editor lock, choose Edit and confirm the locked message appears and the dialog stays on the read view; after that player leaves, open the editor with the Edit button and confirm no row is focused.
       *(add-task-row-context-menu 3.3)*
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
 - [x] `000000f6` **A right-click on any row control does nothing else.** Right-click each of: a task checkbox, a link name, a tracker name, a collapse caret, the hover Pin, Unpin and Delete buttons, and the text of a row on a hard Tablet. Confirm none of them acts (nothing is checked, no Handbook page opens, nothing collapses, pinned or deleted) and the menu opens instead.
       *(add-task-row-context-menu 2.1)*
       - **Confirmed 2026-11-16**: "Right-click on each control only opens the menu."
 - [x] `000000f7` **Right-click in the editor leaves the caret and rows alone.** In an editor with text selected in one row, right-click inside another row's text. Confirm the selection and caret do not move and no drag starts. Add a new empty task and right-click it: confirm the row is not removed. Right-click the grip, then a tracker's +/- buttons: confirm neither acts.
       *(add-task-row-context-menu 2.2)*
       - **Confirmed 2026-11-16**: "Editor text: caret and selection stay put."
-- [ ] `000000f8` **The menu closes predictably.** With a menu open: click elsewhere in the dialog, then reopen it and press Escape (also with an editor row focused), then reopen it and switch to the Pin Tab, then reopen it and close the dialog. Confirm each closes only the menu (Escape leaves the dialog open) and runs no action. With a menu open, right-click a different row: the first menu closes and the new row's menu opens at the pointer.
+- [x] `000000f8` **The menu closes predictably.** With a menu open: click elsewhere in the dialog, then reopen it and press Escape (also with an editor row focused), then reopen it and switch to the Pin Tab, then reopen it and close the dialog. Confirm each closes only the menu (Escape leaves the dialog open) and runs no action. With a menu open, right-click a different row: the first menu closes and the new row's menu opens at the pointer.
       *(add-task-row-context-menu 1.4)*
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
 - [x] `000000f9` **The menu stays inside the dialog.** Right-click the last visible row of a long list and a row at the far right of the dialog. Confirm the menu flips above the row near the bottom edge and shifts left near the right edge.
       *(add-task-row-context-menu 1.2)*
       - **Confirmed 2026-11-16**: "Flips above near the bottom and shifts left near the right edge at all locations."
-- [ ] `000000fa` **The menu survives unrelated updates and follows its row.** Open a menu on a read-view task, then (a) walk from daylight into a dark cave so the dialog's shading changes, and (b) have another player check off a different task in the same document. Confirm the menu stays open and attached to its row. Scroll its row out of view and confirm it closes; have another player delete its row and confirm it closes.
+- [x] `000000fa` **The menu survives unrelated updates and follows its row.** Open a menu on a read-view task, then (a) walk from daylight into a dark cave so the dialog's shading changes, and (b) have another player check off a different task in the same document. Confirm the menu stays open and attached to its row. Scroll its row out of view and confirm it closes; have another player delete its row and confirm it closes.
       *(add-task-row-context-menu 1.3)*
-- [ ] `000000fb` **Hover controls still work.** Hover rows in the read view, the editor and the Pin Tab. Confirm the Pin, Unpin and Delete hover buttons still appear and work with a left click.
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
+- [x] `000000fb` **Hover controls still work.** Hover rows in the read view, the editor and the Pin Tab. Confirm the Pin, Unpin and Delete hover buttons still appear and work with a left click.
       *(add-task-row-context-menu 2.3)*
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
 - [x] `000000fc` **macOS right-click gestures open the menu.** On macOS, ctrl-click and a two-finger tap on a row. Confirm each opens the menu like a right-click.
       *(add-task-row-context-menu 2.3)*
       - **Confirmed 2026-11-16**: "macOS ctrl-click and two-finger tap work."
-- [ ] `000000fd` **Pin Tab menu matches the hover controls.** In the Pin Tab, right-click a pinned task and choose Unpin: confirm the pin is removed and the task stays in its document. Right-click another and choose Delete: confirm the task is removed from its document. Repeat from the hover buttons and confirm the same results.
+- [x] `000000fd` **Pin Tab menu matches the hover controls.** In the Pin Tab, right-click a pinned task and choose Unpin: confirm the pin is removed and the task stays in its document. Right-click another and choose Delete: confirm the task is removed from its document. Repeat from the hover buttons and confirm the same results.
       *(add-task-row-context-menu 3.5)*
-- [ ] `000000fe` **No menu on the HUD or Task Notice.** Right-click a pinned row on the HUD and a row in a Task Notice. Confirm no menu opens and nothing else happens.
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
+- [x] `000000fe` **No menu on the HUD or Task Notice.** Right-click a pinned row on the HUD and a row in a Task Notice. Confirm no menu opens and nothing else happens.
       *(add-task-row-context-menu 3.1)*
-- [ ] `000000ff` **Tablet menu reads in cuneiform.** On a wet Tablet, right-click a row. Confirm the entry labels draw in cuneiform like the add-task picker, and the menu darkens with the room's light.
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
+- [x] `000000ff` **Tablet menu reads in cuneiform.** On a wet Tablet, right-click a row. Confirm the entry labels draw in cuneiform like the add-task picker, and the menu darkens with the room's light.
       *(add-task-row-context-menu 1.2)*
-- [ ] `00000100` **Editor Features handbook entry mentions the row menu.** Open the Handbook's Editor Features entry (Scribe Mod) and confirm it ends with a Row menu section describing right-click.
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
+- [x] `00000100` **Editor Features handbook entry mentions the row menu.** Open the Handbook's Editor Features entry (Scribe Mod) and confirm it ends with a Row menu section describing right-click.
       *(add-task-row-context-menu 3.6)*
-- [ ] `00000101` **Date entries in the row menu.** In a Notebook's read view and editor, right-click an undated task: confirm Add date, Repeat yearly is absent, and the date group sits between Pin and Delete. Right-click a note, a tracker-less assigned task, a Tablet row, a staged row on the Assignment Desk's Create Assignments tab and a Pin Tab row: confirm none show date entries. (The Assignment Desk's own Editor tab does offer them; see the assigned-date items.)
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
+- [x] `00000101` **Date entries in the row menu.** In a Notebook's read view and editor, right-click an undated task: confirm Add date, Repeat yearly is absent, and the date group sits between Pin and Delete. Right-click a note, a tracker-less assigned task, a Tablet row, a staged row on the Assignment Desk's Create Assignments tab and a Pin Tab row: confirm none show date entries. (The Assignment Desk's own Editor tab does offer them; see the assigned-date items.)
       *(add-notebook-task-dating 4.5, 2.3)*
-- [ ] `00000102` **The picker opens at today or the existing date and sets it.** Choose Add date: the picker shows today. Step month, day and year, press Set, and confirm the chip appears under the text. Choose Change date and confirm it opens at that date; the menu entry reads Change date while a date exists.
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
+- [x] `00000102` **The picker opens at today or the existing date and sets it.** Choose Add date: the picker shows today. Step month, day and year, press Set, and confirm the chip appears under the text. Choose Change date and confirm it opens at that date; the menu entry reads Change date while a date exists.
       *(add-notebook-task-dating 4.6)*
-- [ ] `0000010d` **Picker buttons and Today.** Open the date picker. Confirm the < > - + Cancel Set and Today buttons use the same colors as the dialog's normal buttons (like Task Editor), step the fields, and that Today puts month, day and year back on today's date without changing the task until Set.
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
+- [x] `0000010d` **Picker buttons and Today.** Open the date picker. Confirm the < > - + Cancel Set and Today buttons use the same colors as the dialog's normal buttons (like Task Editor), step the fields, and that Today puts month, day and year back on today's date without changing the task until Set.
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
 
-- [ ] `00000103` **The picker dismisses cleanly.** With the picker open: Cancel, Escape, a left-click outside (consumed, nothing under it acts), a right-click on another row, on the same row, and on empty space, scrolling the row out of view, switching view and closing the dialog. Confirm each closes only what the spec says and changes no date.
+- [x] `00000103` **The picker dismisses cleanly.** With the picker open: Cancel, Escape, a left-click outside (consumed, nothing under it acts), a right-click on another row, on the same row, and on empty space, scrolling the row out of view, switching view and closing the dialog. Confirm each closes only what the spec says and changes no date.
       *(add-notebook-task-dating 4.6, 3.2)*
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
 - [ ] `00000104` **Locked read view refuses a date change.** With a second player holding the editor lock, choose Add date, Change date, Clear date and Repeat yearly in a read view. Confirm the locked message appears and the picker does not open. Confirm a change that reaches the server after a lock is taken reverts the chip.
       *(add-notebook-task-dating 4.4, 4.3)*
-- [ ] `00000105` **Repeat yearly toggles in place.** Choose Repeat yearly twice quickly: the menu stays open, the checkbox flips each time and ends where it started. Clear the date and confirm Repeat yearly disappears and the pin stays.
+      - **Backlogged 2026-11-17**: needs a second player holding the editor lock; deferred.
+- [x] `00000105` **Repeat yearly toggles in place.** Choose Repeat yearly twice quickly: the menu stays open, the checkbox flips each time and ends where it started. Clear the date and confirm Repeat yearly disappears and the pin stays.
       *(add-notebook-task-dating 4.5)*
-- [ ] `00000106` **Editor date edits save with the document.** In the editor set and clear dates and the repeat flag; confirm the caret stays on its row, the dates survive Save and reopen, appear in the read view, and are lost if the editor closes without saving.
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
+- [x] `00000106` **Editor date edits save with the document.** In the editor set and clear dates and the repeat flag; confirm the caret stays on its row, the dates survive Save and reopen, appear in the read view, and are lost if the editor closes without saving.
       *(add-notebook-task-dating 4.2)*
-- [ ] `00000107` **Chip states and colors.** On a Notebook and a Lectern, give tasks a date today, in 1 day, in several days and in the past, and check one off. Confirm the wording ("Due today", "Due in 1 day", "N days overdue", date only when done), four visibly distinct colors, alignment with the text in the read view and the editor, and that wrapping text keeps the chip beneath. Check a depth-1 subtask, and that the "·" separator draws (not a box) in the task font and in cuneiform-adjacent chrome.
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
+- [x] `00000107` **Chip states and colors.** On a Notebook and a Lectern, give tasks a date today, in 1 day, in several days and in the past, and check one off. Confirm the wording ("Due today", "Due in 1 day", "N days overdue", date only when done), four visibly distinct colors, alignment with the text in the read view and the editor, and that wrapping text keeps the chip beneath. Check a depth-1 subtask, and that the "·" separator draws (not a box) in the task font and in cuneiform-adjacent chrome.
       *(add-notebook-task-dating 5.1, 5.2)*
-- [ ] `00000108` **Chip follows settings and shows only where it should.** With a dialog open, change the Date order setting and confirm the chip reformats. Confirm no chip on notes, trackers, assigned tasks, Tablets and the Task Notice, and that it does not change across midnight until the dialog rebuilds.
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
+- [x] `00000108` **Chip follows settings and shows only where it should.** With a dialog open, change the Date order setting and confirm the chip reformats. Confirm no chip on notes, trackers, assigned tasks, Tablets and the Task Notice, and that it does not change across midnight until the dialog rebuilds.
       *(add-notebook-task-dating 5.3)*
-- [ ] `00000109` **A repeating task is deleted like any other under Delete.** Check off a dated task with Repeat yearly on, under Delete: it is deleted (and unpinned) and other tasks stay. Under Keep, Sink, Unpin and UnpinSink it behaves as chosen, including one with subtasks under Discard and a repeating subtask alone. A manual trash still deletes it.
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
+- [x] `00000109` **A repeating task is deleted like any other under Delete.** Check off a dated task with Repeat yearly on, under Delete: it is deleted (and unpinned) and other tasks stay. Under Keep, Sink, Unpin and UnpinSink it behaves as chosen, including one with subtasks under Discard and a repeating subtask alone. A manual trash still deletes it.
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
+      - Server side is covered by the Atlas scenario `SetDate_IsRefused_WhileAnotherPlayerHoldsTheEditorLock`; this item checks only the client message and picker.
 
-- [ ] `0000010b` **Dates travel with copies.** Copy a dated task through the clipboard and the Scriptorium and confirm the date and repeat flag arrive. (Assigned tasks now keep their date; see the assigned-date items.)
+- [x] `0000010b` **Dates travel with copies.** Copy a dated task through the clipboard and the Scriptorium and confirm the date and repeat flag arrive. (Assigned tasks now keep their date; see the assigned-date items.)
       *(add-notebook-task-dating 6.2)*
-- [ ] `0000010c` **Editor Features handbook mentions dates.** Open the Handbook's Editor Features entry and confirm the row-menu section mentions Add date and Repeat yearly, and that a non-English locale shows its translation.
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
+- [x] `0000010c` **Editor Features handbook mentions dates.** Open the Handbook's Editor Features entry and confirm the row-menu section mentions Add date and Repeat yearly, and that a non-English locale shows its translation.
       *(add-notebook-task-dating 7.2)*
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
 
-- [ ] `0000010e` **A pinned dated task shows its chip on the Pin Tab and the HUD.** Date a task in a Notebook or Lectern, pin it, and confirm the same chip text (status plus date, in the Date order) appears under the task text on the Pin Tab and the HUD at once, before any other action. Pin an undated task and confirm its rows keep their usual height.
+- [x] `0000010e` **A pinned dated task shows its chip on the Pin Tab and the HUD.** Date a task in a Notebook or Lectern, pin it, and confirm the same chip text (status plus date, in the Date order) appears under the task text on the Pin Tab and the HUD at once, before any other action. Pin an undated task and confirm its rows keep their usual height.
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
 
-- [ ] `0000010f` **Pin chips follow the date.** With the task pinned, change, then clear its date from the Notebook: the Pin Tab and HUD chips follow without re-pinning. Have a second player change the date of a task you have pinned and confirm your Pin Tab and HUD follow. Edit the document in the editor and save a changed date: the chip follows.
+- [x] `0000010f` **Pin chips follow the date.** With the task pinned, change, then clear its date from the Notebook: the Pin Tab and HUD chips follow without re-pinning. Have a second player change the date of a task you have pinned and confirm your Pin Tab and HUD follow. Edit the document in the editor and save a changed date: the chip follows.
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
 
-- [ ] `00000110` **Checked pinned dated task.** Check a pinned dated task: its chip becomes the date alone, dimmed, on the Pin Tab and on the HUD (including during the HUD undo window, and it reverts if undone). Under Delete the row fades and is removed, with the chip fading with it and no height jump as the row collapses.
+- [x] `00000110` **Checked pinned dated task.** Check a pinned dated task: its chip becomes the date alone, dimmed, on the Pin Tab and on the HUD (including during the HUD undo window, and it reverts if undone). Under Delete the row fades and is removed, with the chip fading with it and no height jump as the row collapses.
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
 
-- [ ] `00000111` **HUD across a day change.** Leave the HUD open with a pinned task due tomorrow and advance the in-game day (and then move time backward): the chip text changes ("Due today", "N days overdue") without reopening the HUD.
+- [x] `00000111` **HUD across a day change.** Leave the HUD open with a pinned task due tomorrow and advance the in-game day (and then move time backward): the chip text changes ("Due today", "N days overdue") without reopening the HUD.
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
 
-- [ ] `00000112` **Date order and wrapping on pin surfaces.** Change the Date order setting and confirm the chip reformats on the Pin Tab and on the HUD. Use a long date and a narrow HUD: the chip wraps within the row, the HUD still anchors and sizes correctly in each corner, and the row-count limit holds with taller rows.
+- [x] `00000112` **Date order and wrapping on pin surfaces.** Change the Date order setting and confirm the chip reformats on the Pin Tab and on the HUD. Use a long date and a narrow HUD: the chip wraps within the row, the HUD still anchors and sizes correctly in each corner, and the row-count limit holds with taller rows.
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
 
-- [ ] `00000113` **Chips only where they belong.** Confirm no chip on pinned notes, trackers, links or an orphaned pin, and none on the Pin Tab of a Tablet. In a temporal-instability storm confirm the chip text is not corrupted.
+- [x] `00000113` **Chips only where they belong.** Confirm no chip on pinned notes, trackers, links or an orphaned pin, and none on the Pin Tab of a Tablet. In a temporal-instability storm confirm the chip text is not corrupted.
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
 
-- [ ] `00000114` **Old pins catch up.** A pin made before this change shows no date until its document is next saved or the task is re-pinned (also for a Notebook you only read). Re-pin or save and confirm the chip appears.
+- [x] `00000114` **Old pins catch up.** A pin made before this change shows no date until its document is next saved or the task is re-pinned (also for a Notebook you only read). Re-pin or save and confirm the chip appears.
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
 
-- [ ] `00000115` **Date a pin from the Pin Tab.** Right-click an undated pinned task on the Pin Tab: the menu lists Unpin, Add date, a separator and Delete. Add a date: the picker opens at today, and after Set the Pin Tab row, the HUD row and the task in its Notebook show the date. Right-click it again: Unpin, Change date, Clear date, separator, Delete, and Change date opens the picker at the pin's date. Clear date removes the chip everywhere.
+- [x] `00000115` **Date a pin from the Pin Tab.** Right-click an undated pinned task on the Pin Tab: the menu lists Unpin, Add date, a separator and Delete. Add a date: the picker opens at today, and after Set the Pin Tab row, the HUD row and the task in its Notebook show the date. Right-click it again: Unpin, Change date, Clear date, separator, Delete, and Change date opens the picker at the pin's date. Clear date removes the chip everywhere.
       *(add-pin-tab-dating 3.2)*
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
 
-- [ ] `00000116` **No Repeat yearly or date entries where they don't belong.** The Pin Tab menu has no Repeat yearly entry. An orphaned pin, a pinned note, tracker or link, and every row of a Tablet's Pin Tab, and a pin of a task from a carried Tablet shown on a Notebook's Pin Tab, offer no date entries. Leave the Pin Tab while the picker is open and confirm it closes; unpin the row while the picker is open and confirm it closes.
+- [x] `00000116` **No Repeat yearly or date entries where they don't belong.** The Pin Tab menu has no Repeat yearly entry. An orphaned pin, a pinned note, tracker or link, and every row of a Tablet's Pin Tab, and a pin of a task from a carried Tablet shown on a Notebook's Pin Tab, offer no date entries. Leave the Pin Tab while the picker is open and confirm it closes; unpin the row while the picker is open and confirm it closes.
       *(add-pin-tab-dating 2.3, 3.2)*
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
 
 - [ ] `00000117` **Pin Tab dating respects the editor lock.** With another player editing the pinned task's Lectern, set or clear its date from the Pin Tab: the locked message shows and the date does not change.
       *(add-pin-tab-dating 3.2)*
       - **Backlogged 2026-11-17**: "Locked by another player: I will playtest later."
+      - Server side is covered by the Atlas scenario `SetDate_IsRefused_WhileAnotherPlayerHoldsTheEditorLock`; this item checks only the client message and picker.
+
+## add-assigned-task-dates
+
+> Suggested order: `00000118` (local inbox) then `0000011e`, `00000121` and `0000011f` on the same
+> assignment; `00000119` and `00000120` together with one notice. One two-player session where a
+> second player holds a Lectern's editor open also covers `000000f4`, `00000104` and `00000117`.
 
 - [ ] `00000118` **A dated task keeps its due date through a local-inbox assignment.** Date a task in a Notebook (for example three days ahead), stage that Notebook on the Assignment Desk and confirm the staged row shows the chip (the staged rows offer no date entries). Send it, with a second undated task, to another player by local inbox. The sender's Sent Assignment History row and the recipient's Inbox row show the due date on a second line under the task text ("in 3 days" and the date), also on a collapsed row, and expanding and collapsing the row still animates normally; the undated one stays one line with no chip. Accept it: the placed task in the recipient's Notebook shows the same chip under the text with the assigned-info marker still at the row's leading edge, and its Pin Tab and HUD rows (after pinning) show it too.
       *(add-assigned-task-dates 3.1, 3.3, 3.4, 4.4)*
@@ -1072,17 +1054,21 @@ set stay applied while it's collapsed — you only need it expanded to *move* a 
 - [ ] `00000119` **A dated task keeps its due date through a Task Notice.** With the server set to deliver by notice (or the Send a Notice toggle), send a dated task. The Sent History row shows the due date before the notice is picked up; opening the sealed notice shows the chip on its row; accepting it (also as a different holder through the redirect confirmation) places the task with the same due date. Repeat with one notice holding a dated and an undated task: the dialog shows a chip on the dated row only, and Accept places each with its own due date.
       *(add-assigned-task-dates 3.4, 4.4)*
 
-- [ ] `0000011a` **The assignee cannot change an assigned task's due date.** Right-click an accepted dated assigned task in the read view, in the editor, and on the Pin Tab: no Add date, Change date, Clear date or Repeat yearly in any of them. Edit and save the document and confirm the due date is unchanged. Send a task that repeats yearly and confirm the placed task has the due date but no Repeat yearly state.
+- [x] `0000011a` **The assignee cannot change an assigned task's due date.** Right-click an accepted dated assigned task in the read view, in the editor, and on the Pin Tab: no Add date, Change date, Clear date or Repeat yearly in any of them. Edit and save the document and confirm the due date is unchanged. Send a task that repeats yearly and confirm the placed task has the due date but no Repeat yearly state.
       *(add-assigned-task-dates 3.2, 3.5, 4.4)*
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
 
-- [ ] `0000011b` **Assigned due dates follow status and rest after the end.** Check off a dated assigned task: its chip shows only the date, dimmed, and the assignment moves to Completed. A declined or cancelled dated assignment's Inbox and Sent History rows show the date alone, dimmed. A dated assignment still Unaccepted or Accepted shows its status and date. Across an in-game day change an unchecked assigned task's status updates (Pin Tab and HUD).
+- [x] `0000011b` **Assigned due dates follow status and rest after the end.** Check off a dated assigned task: its chip shows only the date, dimmed, and the assignment moves to Completed. A declined or cancelled dated assignment's Inbox and Sent History rows show the date alone, dimmed. A dated assignment still Unaccepted or Accepted shows its status and date. Across an in-game day change an unchecked assigned task's status updates (Pin Tab and HUD).
       *(add-assigned-task-dates 3.1, 3.3, 4.4)*
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
 
-- [ ] `0000011c` **Old assignments stay undated; no chip on a Tablet.** Assignments sent before this change load with no chip. A dated assignment accepted into a Tablet shows no chip there, and no row in a Tablet shows one.
+- [x] `0000011c` **Old assignments stay undated; no chip on a Tablet.** Assignments sent before this change load with no chip. A dated assignment accepted into a Tablet shows no chip there, and no row in a Tablet shows one.
       *(add-assigned-task-dates 1.4, 3.5)*
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
 
-- [ ] `0000011d` **Date a task in the Assignment Desk's own document.** On the Assignment Desk's Editor tab, right-click a plain task: Add date, Change date and Clear date are offered like in a Notebook's editor, the picker works, and the row shows the chip. Click "Pull from Desk", stage that task and confirm the staged row shows the due date; send it and confirm the recipient receives it dated. Staged rows themselves offer no date entries.
+- [x] `0000011d` **Date a task in the Assignment Desk's own document.** On the Assignment Desk's Editor tab, right-click a plain task: Add date, Change date and Clear date are offered like in a Notebook's editor, the picker works, and the row shows the chip. Click "Pull from Desk", stage that task and confirm the staged row shows the due date; send it and confirm the recipient receives it dated. Staged rows themselves offer no date entries.
       *(add-assigned-task-dates 3.1, 3.4, 4.4)*
+      - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
 
 - [ ] `0000011e` **An assigned task sent on goes out undated.** As the assignee, stage a Notebook holding an accepted dated assigned task: its staged row shows no chip. Send it to a third player: their Inbox row and the placed task have no due date.
       *(add-assigned-task-dates 2.1, 3.4, 4.4)*
@@ -1095,3 +1081,53 @@ set stay applied while it's collapsed — you only need it expanded to *move* a 
 
 - [ ] `00000121` **An unchecked assigned task stays Overdue and the assignee cannot clear it.** Accept a dated assignment and let its due date pass (or send one dated in the past). The row, its Pin Tab row and its HUD row show "Overdue (N days)" and the assignee has no way to clear or change the date. (Known and accepted: the assigner fixes it only by cancelling and resending.)
       *(add-assigned-task-dates 4.4)*
+
+## calendar-changes-backlog
+
+> Unverified leftovers from the calendar changes, written here as Backlogged before those
+> changes were archived. Everything else in them is implemented and covered by the items above.
+
+- [ ] `00000122` **A dated repeating task completes like any task under each policy.** Set the completion policy to Keep, Sink, Unpin and UnpinSink in turn. Under each, check a pinned dated task that repeats yearly, and also one under a Bound parent. Confirm each acts exactly as it does for a non-repeating task. Under Delete it is already covered by an automated test.
+      *(add-notebook-task-dating 6.1)*
+      - **Backlogged 2026-11-17**: change archived before in-game verification; only the Delete policy has automated coverage.
+
+- [ ] `00000123` **A dated row collapses from its full height.** Delete a dated row and unpin a dated row on the Pin Tab, and check a dated pinned task on the HUD under the Delete policy. Confirm each row collapses from its full height (chip included) with no jump.
+      *(add-pinned-task-dates 4.2, 5.2)*
+      - **Backlogged 2026-11-17**: change archived before in-game verification.
+
+- [ ] `00000124` **HUD sizing with several dated rows.** Pin several dated tasks with wrapped chips. Anchor the HUD to each corner and reach the row-count limit. Confirm rows stay inside the HUD and nothing clips or overlaps.
+      *(add-pinned-task-dates 5.6)*
+      - **Backlogged 2026-11-17**: change archived before in-game verification.
+
+## add-date-reminders
+
+- [ ] `00000125` **Reminding chip colour on the HUD and Pin Tab.** Pin a task dated 2 days from now and set Remind days ahead to 2 (Settings, Mod Behavior). Within a second the chip on the HUD row and the Pin Tab row (reopen the tab if needed) takes the due-today colour while still reading "in 2 days". Set it back to 0: the chip returns to the upcoming colour.
+      *(add-date-reminders 3.2, 3.3)*
+
+- [ ] `00000126` **A reminder starting while the HUD or Pin Tab is open.** With the HUD open (and again with the Pin Tab open), pin a task dated tomorrow with Remind days ahead 1 and Reminder time Dusk. Let the in-game time pass dusk (or use `/time set`). The chip recolours without reopening either surface.
+      *(add-date-reminders 3.1, 3.2)*
+
+- [ ] `00000127` **One chat line per date, across a relog.** Turn Chat reminders on. Let a pinned task's reminder time pass: exactly one chat line names it. Relog and wait: no second line for that date. Change the task's date to a later day and let that reminder pass: a new line.
+      *(add-date-reminders 3.1, 2.2)*
+
+- [ ] `00000128` **The login summary line.** With Chat reminders on, log out, advance the world so two or more pinned tasks come due, log in: one "Due while you were away: N" line, not one per task. A single task gives the same line with 1.
+      *(add-date-reminders 3.1, 1.7)*
+
+- [ ] `00000129` **Each reminder time.** Try Dawn, Noon, Dusk and Midnight on a task dated today: it starts reminding at about a quarter, half and three quarters of the day, and at the start of the day for Midnight.
+      *(add-date-reminders 1.2, 3.3)*
+
+- [ ] `0000012a` **Days ahead, and a live change of it, without a chat line.** With Chat reminders on, pin a task dated tomorrow, then raise Remind days ahead from 0 to 1: the chip recolours at the next reminder time and NO chat line is written for that change. Lower it back: the chip returns.
+      *(add-date-reminders 3.1, 3.3)*
+
+- [ ] `0000012b` **An assigned dated pin reminds.** Accept a dated assigned task and pin it: it reminds like any dated pin (chip colour, one chat line when its time passes).
+      *(add-date-reminders 3.1)*
+
+- [ ] `0000012c` **Reminders with the HUD hidden.** Hide the HUD (hotkey P) with Chat reminders on and let a pinned task's reminder time pass: the chat line still appears.
+      *(add-date-reminders 3.1)*
+
+- [ ] `0000012d` **Pinning an overdue task stays silent.** Pin an already-overdue task, and separately uncheck an overdue pinned task, and change a pinned task's date to one in the past: none writes a chat line (each chip shows overdue).
+      *(add-date-reminders 3.1, 1.7)*
+
+- [ ] `0000012e` **A HUD row checked in its undo window.** Check a HUD row whose reminder moment is just passing while it sits in the undo window: the row shows its checked chip form; undoing returns it to normal.
+      *(add-date-reminders 3.2)*
+
