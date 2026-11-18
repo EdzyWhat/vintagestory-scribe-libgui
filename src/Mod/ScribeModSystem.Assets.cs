@@ -34,6 +34,7 @@ public sealed partial class ScribeModSystem
         // Hollow-ring gear used only by ScribeHudGearButton; Settings tabs use the solid "scribegear".
         RegisterSvgIcon(api, "scribegearhud", new AssetLocation("scribe", "textures/icons/gear-hud.svg"));
         RegisterSvgIcon(api, "scribecheck", new AssetLocation("scribe", "textures/icons/check.svg"));
+        RegisterSvgIcon(api, "scribecalendar", new AssetLocation("scribe", "textures/icons/calendar.svg"));
         RegisterSvgIcon(api, "scribeguest",   new AssetLocation("scribe", "textures/icons/guestbook.svg"));
         // Same book.svg as scribebook below.
         RegisterSvgIcon(api, "scribehistory", new AssetLocation("scribe", "textures/icons/book.svg"));

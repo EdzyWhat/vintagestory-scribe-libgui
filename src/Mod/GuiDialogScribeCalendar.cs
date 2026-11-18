@@ -31,6 +31,10 @@ public sealed class GuiDialogScribeCalendar : GuiDialogScribeChalkboard
     {
     }
 
+    private protected override string ReadNavIconName => "scribecalendar";
+
+    private protected override string ReadNavTooltipKey => "calendar-view-label";
+
     protected override Widget BuildCentralRegion() =>
         IsReadView ? BuildCalendarContent() : base.BuildCentralRegion();
 

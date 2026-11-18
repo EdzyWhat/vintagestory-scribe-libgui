@@ -295,6 +295,8 @@
 	"calendar-filter-incomplete": "Incomplete",
 	"calendar-filter-undated": "Undated",
 	"calendar-empty": "No tasks match this filter.",
+	"calendar-view-label": "Calendar view",
+	"calendar-view-subtitle": "see tasks by date",
 	"calendar-today": "Today",
 	"calendar-month-title": "{0}, Year {1}",
 	"calendar-day-more": "+{0} more",

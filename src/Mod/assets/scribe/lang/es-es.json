@@ -284,6 +284,8 @@
 	"calendar-filter-incomplete": "Pendientes",
 	"calendar-filter-undated": "Sin fecha",
 	"calendar-empty": "Ninguna tarea coincide con este filtro.",
+	"calendar-view-label": "Vista de Calendario",
+	"calendar-view-subtitle": "tareas por fecha",
 	"calendar-today": "Hoy",
 	"calendar-month-title": "{0}, Año {1}",
 	"calendar-day-more": "+{0} más",

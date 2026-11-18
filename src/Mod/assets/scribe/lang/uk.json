@@ -239,6 +239,8 @@
 	"calendar-filter-incomplete": "Невиконані",
 	"calendar-filter-undated": "Без дати",
 	"calendar-empty": "Немає завдань, що відповідають цьому фільтру.",
+	"calendar-view-label": "Режим календаря",
+	"calendar-view-subtitle": "завдання за датами",
 	"calendar-today": "Сьогодні",
 	"calendar-month-title": "{0}, {1} рік",
 	"calendar-day-more": "ще {0}",

@@ -238,6 +238,8 @@
 	"calendar-filter-incomplete": "未完成",
 	"calendar-filter-undated": "无日期",
 	"calendar-empty": "没有符合此筛选条件的任务。",
+	"calendar-view-label": "日历视图",
+	"calendar-view-subtitle": "按日期查看任务",
 	"calendar-today": "今天",
 	"calendar-month-title": "{1}年{0}",
 	"calendar-day-more": "另有{0}项",

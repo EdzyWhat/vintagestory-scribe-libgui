@@ -239,6 +239,8 @@
 	"calendar-filter-incomplete": "Nieukończone",
 	"calendar-filter-undated": "Bez daty",
 	"calendar-empty": "Żadne zadanie nie pasuje do tego filtra.",
+	"calendar-view-label": "Widok kalendarza",
+	"calendar-view-subtitle": "zadania według daty",
 	"calendar-today": "Dzisiaj",
 	"calendar-month-title": "{0}, Rok {1}",
 	"calendar-day-more": "+{0} więcej",

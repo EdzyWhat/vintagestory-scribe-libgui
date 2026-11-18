@@ -117,7 +117,7 @@ internal sealed class ScribeCalendarContent : StatelessWidget
             });
 
         var header = ScribeTabHeader.Build(colors, Style,
-            "scribe:scribe-gui-nav-read", "scribe:scribe-gui-subtitle-read", ShowSubtitleRow);
+            "scribe:calendar-view-label", "scribe:calendar-view-subtitle", ShowSubtitleRow);
 
         return ScribeTextDefaults.Wrap(Style.TaskFontFamily, Style.FontSize, new Padding(
             EdgeInsets.Ltrb(10, 4, 10, 10),
@@ -248,20 +248,27 @@ internal sealed class ScribeCalendarContent : StatelessWidget
             children: new Widget[]
             {
                 NavButton("<", OnPreviousMonth),
-                new Expanded(child: new Center(child: new Text(MonthTitle, new TextStyle
+                // Centered by the text's own alignment: a Center here would claim the whole pane's height.
+                new Expanded(child: new Text(MonthTitle, new TextStyle
                 {
                     FontSize = Style.FontSize * 1.05f,
                     Weight = FontWeight.Bold,
                     Color = colors.OnSurface,
                     FontFamily = ScribeTaskFont.ButtonFamily,
-                }))),
+                    SoftWrap = true,
+                    Align = TextAlignment.Center,
+                })),
                 NavButton(">", OnNextMonth),
             });
 
         var pane = new List<Widget> { header };
         if (!Month.IsTodaysMonth)
         {
-            pane.Add(new Center(child: NavButton(Lang.Get("scribe:calendar-today"), OnToday)));
+            // A Row centers it without claiming the pane's height (a Center would).
+            pane.Add(new Row(
+                mainAxisAlignment: MainAxisAlignment.Center,
+                mainAxisSize: MainAxisSize.Max,
+                children: new Widget[] { NavButton(Lang.Get("scribe:calendar-today"), OnToday) }));
         }
 
         int columns = ScribeCalendarMonth.ColumnsFor(Month.Days.Count);

@@ -239,6 +239,8 @@
 	"calendar-filter-incomplete": "Nedokončené",
 	"calendar-filter-undated": "Bez data",
 	"calendar-empty": "Tomuto filtru neodpovídají žádné úkoly.",
+	"calendar-view-label": "Zobrazení kalendáře",
+	"calendar-view-subtitle": "úkoly podle data",
 	"calendar-today": "Dnes",
 	"calendar-month-title": "{0}, rok {1}",
 	"calendar-day-more": "+{0} další",

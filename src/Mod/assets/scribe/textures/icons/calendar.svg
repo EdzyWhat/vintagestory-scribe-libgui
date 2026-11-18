@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <path fill-rule="evenodd" d="M 30 40 L 170 40 C 178 40 185 47 185 55 L 185 170 C 185 178 178 185 170 185 L 30 185 C 22 185 15 178 15 170 L 15 55 C 15 47 22 40 30 40 Z M 32 88 L 32 166 C 32 168 34 170 36 170 L 164 170 C 166 170 168 168 168 166 L 168 88 C 168 86 166 84 164 84 L 36 84 C 34 84 32 86 32 88 Z"/>
+  <rect x="48" y="12" width="20" height="46" rx="8"/>
+  <rect x="132" y="12" width="20" height="46" rx="8"/>
+  <rect x="48" y="102" width="26" height="22" rx="4"/>
+  <rect x="87" y="102" width="26" height="22" rx="4"/>
+  <rect x="126" y="102" width="26" height="22" rx="4"/>
+  <rect x="48" y="136" width="26" height="22" rx="4"/>
+  <rect x="87" y="136" width="26" height="22" rx="4"/>
+</svg>

@@ -239,6 +239,8 @@
 	"calendar-filter-incomplete": "Da completare",
 	"calendar-filter-undated": "Senza data",
 	"calendar-empty": "Nessuna attività corrisponde a questo filtro.",
+	"calendar-view-label": "Vista Calendario",
+	"calendar-view-subtitle": "attività per data",
 	"calendar-today": "Oggi",
 	"calendar-month-title": "{0}, Anno {1}",
 	"calendar-day-more": "+{0} altre",

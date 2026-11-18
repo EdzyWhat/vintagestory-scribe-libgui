@@ -239,6 +239,8 @@
 	"calendar-filter-incomplete": "未完了",
 	"calendar-filter-undated": "日付なし",
 	"calendar-empty": "このフィルターに一致するタスクはありません。",
+	"calendar-view-label": "カレンダービュー",
+	"calendar-view-subtitle": "日付別にタスクを表示",
 	"calendar-today": "今日",
 	"calendar-month-title": "{1}年 {0}",
 	"calendar-day-more": "他{0}件",

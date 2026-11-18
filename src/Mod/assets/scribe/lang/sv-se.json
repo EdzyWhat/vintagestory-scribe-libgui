@@ -240,6 +240,8 @@
 	"calendar-filter-incomplete": "Ej slutförda",
 	"calendar-filter-undated": "Utan datum",
 	"calendar-empty": "Inga uppgifter matchar filtret.",
+	"calendar-view-label": "Kalendervy",
+	"calendar-view-subtitle": "uppgifter efter datum",
 	"calendar-today": "Idag",
 	"calendar-month-title": "{0}, år {1}",
 	"calendar-day-more": "+{0} till",

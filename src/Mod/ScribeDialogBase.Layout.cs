@@ -395,6 +395,12 @@ public abstract partial class ScribeDialogBase
                     new SizedBox(width: layout.SideColW, child: BuildRightColNav()),   // SectionRightCol
                 }));
 
+    /// <summary>The icon of the nav button that returns to the Read view. A subclass whose Read view is something else (the Calendar's calendar) overrides it.</summary>
+    private protected virtual string ReadNavIconName => "scribecheck";
+
+    /// <summary>The tooltip key (without the <c>scribe:</c> prefix) of the nav button that returns to the Read view.</summary>
+    private protected virtual string ReadNavTooltipKey => "scribe-gui-nav-read";
+
     /// <summary>SectionRightCol: the vertical stack of tooltipped nav buttons (Read, Edit, Pinned, Settings last). <c>protected virtual</c> so a subclass may replace the whole column (the tablet returns an empty one that keeps the <c>SideColW</c> side margin).</summary>
     protected virtual Widget BuildRightColNav()
     {
@@ -418,7 +424,7 @@ public abstract partial class ScribeDialogBase
         };
 
         // Extra subclass buttons go between Pins and Settings; Settings is always last.
-        Widget readBtn = TitleButton("scribecheck", "scribe-gui-nav-read", navColor,
+        Widget readBtn = TitleButton(ReadNavIconName, ReadNavTooltipKey, navColor,
             size: size, onTap: EnterReadMode, boxShadows: navShadow,
             activeColor: viewMode == ScribeLecternView.Read ? ScribeRowConstants.NavActiveRead : null);
         Widget editBtn = TitleButton("scribeedit", "scribe-gui-nav-edit",

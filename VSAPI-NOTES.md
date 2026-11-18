@@ -2655,6 +2655,8 @@ CROSS-axis size is always just `Math.Max` of its children's actual measured cros
 failure mode. (`LayoutBuilder` itself is innocent here — `RenderLayoutBuilder.Size = child.Size` always,
 it just passes constraints through.)
 
+The same trap holds on a `Row`'s cross axis: an `Expanded(Center(...))` title between two buttons in a header `Row` claims the bounded height of the whole column, so the header row grows to the pane's full height and starves the `Expanded` grid below it (the Calendar view's month header). Center a title with the text's own `Align = TextAlignment.Center` inside the `Expanded`, and a lone button with a `Row` set to `MainAxisAlignment.Center`.
+
 **Fact (2026-09-05): the stock `Button` widget's hover growth is centered — a SEPARATE, non-overridable
 hover shadow is what makes it read as "growing downward."** User-reported: our quest-prompt buttons
 (`ScribeQuestPromptActions.AccentButton`, built on the stock `Gui.Widgets.Basic.Button`) appeared to

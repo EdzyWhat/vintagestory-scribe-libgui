@@ -238,6 +238,8 @@
 	"calendar-filter-incomplete": "Незавершённые",
 	"calendar-filter-undated": "Без даты",
 	"calendar-empty": "Нет задач, подходящих под этот фильтр.",
+	"calendar-view-label": "Режим календаря",
+	"calendar-view-subtitle": "задачи по датам",
 	"calendar-today": "Сегодня",
 	"calendar-month-title": "{0}, Год {1}",
 	"calendar-day-more": "ещё {0}",

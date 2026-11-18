@@ -239,6 +239,8 @@
 	"calendar-filter-incomplete": "Offen",
 	"calendar-filter-undated": "Ohne Datum",
 	"calendar-empty": "Keine Aufgaben passen zu diesem Filter.",
+	"calendar-view-label": "Kalenderansicht",
+	"calendar-view-subtitle": "Aufgaben nach Datum",
 	"calendar-today": "Heute",
 	"calendar-month-title": "{0}, Jahr {1}",
 	"calendar-day-more": "+{0} weitere",

@@ -238,6 +238,8 @@
 	"calendar-filter-incomplete": "Non terminées",
 	"calendar-filter-undated": "Sans date",
 	"calendar-empty": "Aucune tâche ne correspond à ce filtre.",
+	"calendar-view-label": "Vue calendrier",
+	"calendar-view-subtitle": "tâches par date",
 	"calendar-today": "Aujourd'hui",
 	"calendar-month-title": "{0}, an {1}",
 	"calendar-day-more": "+{0} de plus",
