@@ -22,8 +22,9 @@ Calendar Handbook (TheJimmyBlaze) and Wall Calendar (nikok).
 - **Calendar shape comes from one place.** Vanilla Vintage Story always has 12 months, each with the
   world's days per month. The month length is asked for, never assumed, so a mod with uneven months
   (Solar Years) can be supported later.
-- **Not supported:** multi-day tasks, durations, Tablets (cuneiform font and small pin limit), and
-  due-date behavior for assignments.
+- **Not supported:** multi-day tasks, durations, and Tablets (cuneiform font and small pin limit). An
+  assigned task keeps the due date its assigner gave it (see "Dates on assigned tasks" under Later); a dated
+  assigned pin is treated like any dated pin by reminders in 4b.
 
 ### Shared block, personal pins
 - **A calendar block is shared** and shows only its own document's tasks, like the Chalkboard.
@@ -119,16 +120,21 @@ Calendar Handbook (TheJimmyBlaze) and Wall Calendar (nikok).
   needs a save-format change (a cadence and an end rule per block instead of one flag), rollover and
   reminder rules for each cadence, and a submenu widget in the row menu host. Per-year completion history
   stays out of scope.
-- **Pin store downgrade safety.** Refuse to overwrite a pin store with a newer version (a mod downgrade on a
-  world whose store is newer loads it empty and the next save replaces every player's pins).
+- **Pin store and assignment store downgrade safety.** Refuse to overwrite a pin store or an assignment store
+  with a newer version (a mod downgrade on a world whose store is newer loads it empty and the next save
+  replaces every player's pins or assignments). The assignment store reaches v10 in `add-assigned-task-dates`.
 - **Per-task lead time and reminder time.**
 - **Month colors and seasonal art.**
 - **Event colors** (a small fixed palette that reads on Scribe's backdrops).
 - **Short month names**, only if full names do not fit.
-- **Dates on assigned tasks.** The assigner sets a due date that both the sender's and the recipient's copy
-  show as a separate chip beside the assignment info chip. The assignee cannot edit an assigned task at all,
-  including its date. Assignment placement and the Assignment Desk capture stop dropping the date;
-  `IsDatable` stops excluding assignments, but only the assigner can change the date.
+- **Dates on assigned tasks.** Planned as `add-assigned-task-dates`. The assigner dates the task before
+  sending, in the source Scribe item or on the Assignment Desk's Editor tab (the Desk's own document, which
+  now offers dates). The due date travels with the assignment, is fixed at send time and shows as a separate
+  chip beside the assignment info on the recipient's copy, the Sent Assignment History row, the Inbox row,
+  the Task Notice, the Pin Tab and the HUD. The assignee cannot edit an assigned task at all, including its
+  due date, and nobody can change it after sending, so `IsDatable` keeps excluding assignments (it governs
+  who may edit); chip visibility gets its own predicate. Changing the due date after sending (an assigner
+  edit that pushes into the recipient's copy), and dating a staged row on the Desk, stay later options.
 - **Sorting the HUD by date** as an option.
 - **Uneven month lengths** (Solar Years compatibility).
 

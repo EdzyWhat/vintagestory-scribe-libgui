@@ -1017,7 +1017,7 @@ set stay applied while it's collapsed — you only need it expanded to *move* a 
       *(add-task-row-context-menu 1.2)*
 - [ ] `00000100` **Editor Features handbook entry mentions the row menu.** Open the Handbook's Editor Features entry (Scribe Mod) and confirm it ends with a Row menu section describing right-click.
       *(add-task-row-context-menu 3.6)*
-- [ ] `00000101` **Date entries in the row menu.** In a Notebook's read view and editor, right-click an undated task: confirm Add date, Repeat yearly is absent, and the date group sits between Pin and Delete. Right-click a note, a tracker-less assigned task, a Tablet row, an Assignment Desk row and a Pin Tab row: confirm none show date entries.
+- [ ] `00000101` **Date entries in the row menu.** In a Notebook's read view and editor, right-click an undated task: confirm Add date, Repeat yearly is absent, and the date group sits between Pin and Delete. Right-click a note, a tracker-less assigned task, a Tablet row, a staged row on the Assignment Desk's Create Assignments tab and a Pin Tab row: confirm none show date entries. (The Assignment Desk's own Editor tab does offer them; see the assigned-date items.)
       *(add-notebook-task-dating 4.5, 2.3)*
 - [ ] `00000102` **The picker opens at today or the existing date and sets it.** Choose Add date: the picker shows today. Step month, day and year, press Set, and confirm the chip appears under the text. Choose Change date and confirm it opens at that date; the menu entry reads Change date while a date exists.
       *(add-notebook-task-dating 4.6)*
@@ -1037,7 +1037,7 @@ set stay applied while it's collapsed — you only need it expanded to *move* a 
       *(add-notebook-task-dating 5.3)*
 - [ ] `00000109` **A repeating task is deleted like any other under Delete.** Check off a dated task with Repeat yearly on, under Delete: it is deleted (and unpinned) and other tasks stay. Under Keep, Sink, Unpin and UnpinSink it behaves as chosen, including one with subtasks under Discard and a repeating subtask alone. A manual trash still deletes it.
 
-- [ ] `0000010b` **Dates travel with copies but not assignments.** Copy a dated task through the clipboard and the Scriptorium and confirm the date and repeat flag arrive; assign a dated task and confirm the placed assignment has no date.
+- [ ] `0000010b` **Dates travel with copies.** Copy a dated task through the clipboard and the Scriptorium and confirm the date and repeat flag arrive. (Assigned tasks now keep their date; see the assigned-date items.)
       *(add-notebook-task-dating 6.2)*
 - [ ] `0000010c` **Editor Features handbook mentions dates.** Open the Handbook's Editor Features entry and confirm the row-menu section mentions Add date and Repeat yearly, and that a non-English locale shows its translation.
       *(add-notebook-task-dating 7.2)*
@@ -1052,17 +1052,46 @@ set stay applied while it's collapsed — you only need it expanded to *move* a 
 
 - [ ] `00000112` **Date order and wrapping on pin surfaces.** Change the Date order setting and confirm the chip reformats on the Pin Tab and on the HUD. Use a long date and a narrow HUD: the chip wraps within the row, the HUD still anchors and sizes correctly in each corner, and the row-count limit holds with taller rows.
 
-- [ ] `00000113` **Chips only where they belong.** Confirm no chip on pinned notes, trackers, links or an orphaned pin, and none on the Pin Tab of a Tablet or the Assignment Desk. In a temporal-instability storm confirm the chip text is not corrupted.
+- [ ] `00000113` **Chips only where they belong.** Confirm no chip on pinned notes, trackers, links or an orphaned pin, and none on the Pin Tab of a Tablet. In a temporal-instability storm confirm the chip text is not corrupted.
 
 - [ ] `00000114` **Old pins catch up.** A pin made before this change shows no date until its document is next saved or the task is re-pinned (also for a Notebook you only read). Re-pin or save and confirm the chip appears.
 
 - [ ] `00000115` **Date a pin from the Pin Tab.** Right-click an undated pinned task on the Pin Tab: the menu lists Unpin, Add date, a separator and Delete. Add a date: the picker opens at today, and after Set the Pin Tab row, the HUD row and the task in its Notebook show the date. Right-click it again: Unpin, Change date, Clear date, separator, Delete, and Change date opens the picker at the pin's date. Clear date removes the chip everywhere.
       *(add-pin-tab-dating 3.2)*
 
-- [ ] `00000116` **No Repeat yearly or date entries where they don't belong.** The Pin Tab menu has no Repeat yearly entry. An orphaned pin, a pinned note, tracker or link, and every row of a Tablet's or the Assignment Desk's Pin Tab, and a pin of a task from a carried Tablet shown on a Notebook's Pin Tab, offer no date entries. Leave the Pin Tab while the picker is open and confirm it closes; unpin the row while the picker is open and confirm it closes.
+- [ ] `00000116` **No Repeat yearly or date entries where they don't belong.** The Pin Tab menu has no Repeat yearly entry. An orphaned pin, a pinned note, tracker or link, and every row of a Tablet's Pin Tab, and a pin of a task from a carried Tablet shown on a Notebook's Pin Tab, offer no date entries. Leave the Pin Tab while the picker is open and confirm it closes; unpin the row while the picker is open and confirm it closes.
       *(add-pin-tab-dating 2.3, 3.2)*
 
 - [ ] `00000117` **Pin Tab dating respects the editor lock.** With another player editing the pinned task's Lectern, set or clear its date from the Pin Tab: the locked message shows and the date does not change.
       *(add-pin-tab-dating 3.2)*
       - **Backlogged 2026-11-17**: "Locked by another player: I will playtest later."
 
+- [ ] `00000118` **A dated task keeps its due date through a local-inbox assignment.** Date a task in a Notebook (for example three days ahead), stage that Notebook on the Assignment Desk and confirm the staged row shows the chip (the staged rows offer no date entries). Send it, with a second undated task, to another player by local inbox. The sender's Sent Assignment History row and the recipient's Inbox row show the due date on a second line under the task text ("in 3 days" and the date), also on a collapsed row, and expanding and collapsing the row still animates normally; the undated one stays one line with no chip. Accept it: the placed task in the recipient's Notebook shows the same chip under the text with the assigned-info marker still at the row's leading edge, and its Pin Tab and HUD rows (after pinning) show it too.
+      *(add-assigned-task-dates 3.1, 3.3, 3.4, 4.4)*
+
+- [ ] `00000119` **A dated task keeps its due date through a Task Notice.** With the server set to deliver by notice (or the Send a Notice toggle), send a dated task. The Sent History row shows the due date before the notice is picked up; opening the sealed notice shows the chip on its row; accepting it (also as a different holder through the redirect confirmation) places the task with the same due date. Repeat with one notice holding a dated and an undated task: the dialog shows a chip on the dated row only, and Accept places each with its own due date.
+      *(add-assigned-task-dates 3.4, 4.4)*
+
+- [ ] `0000011a` **The assignee cannot change an assigned task's due date.** Right-click an accepted dated assigned task in the read view, in the editor, and on the Pin Tab: no Add date, Change date, Clear date or Repeat yearly in any of them. Edit and save the document and confirm the due date is unchanged. Send a task that repeats yearly and confirm the placed task has the due date but no Repeat yearly state.
+      *(add-assigned-task-dates 3.2, 3.5, 4.4)*
+
+- [ ] `0000011b` **Assigned due dates follow status and rest after the end.** Check off a dated assigned task: its chip shows only the date, dimmed, and the assignment moves to Completed. A declined or cancelled dated assignment's Inbox and Sent History rows show the date alone, dimmed. A dated assignment still Unaccepted or Accepted shows its status and date. Across an in-game day change an unchecked assigned task's status updates (Pin Tab and HUD).
+      *(add-assigned-task-dates 3.1, 3.3, 4.4)*
+
+- [ ] `0000011c` **Old assignments stay undated; no chip on a Tablet.** Assignments sent before this change load with no chip. A dated assignment accepted into a Tablet shows no chip there, and no row in a Tablet shows one.
+      *(add-assigned-task-dates 1.4, 3.5)*
+
+- [ ] `0000011d` **Date a task in the Assignment Desk's own document.** On the Assignment Desk's Editor tab, right-click a plain task: Add date, Change date and Clear date are offered like in a Notebook's editor, the picker works, and the row shows the chip. Click "Pull from Desk", stage that task and confirm the staged row shows the due date; send it and confirm the recipient receives it dated. Staged rows themselves offer no date entries.
+      *(add-assigned-task-dates 3.1, 3.4, 4.4)*
+
+- [ ] `0000011e` **An assigned task sent on goes out undated.** As the assignee, stage a Notebook holding an accepted dated assigned task: its staged row shows no chip. Send it to a third player: their Inbox row and the placed task have no due date.
+      *(add-assigned-task-dates 2.1, 3.4, 4.4)*
+
+- [ ] `0000011f` **A finished assigned task's pin reports a refused date.** Pin an accepted dated assigned task, complete it (with the Keep policy so the pin stays), then right-click its Pin Tab row. If a date entry is offered, choose it: the date does not change and an in-game error says the date can't be changed. (If no entry is offered, note that.)
+      *(add-assigned-task-dates 2.5, 3.2)*
+
+- [ ] `00000120` **The notice dialog shows the due date.** Open a sealed Task Notice for a dated task as its holder: the dialog row shows the chip in your Date order. Change your Date order setting, reopen the notice and confirm the chip follows it.
+      *(add-assigned-task-dates 3.4, 4.4)*
+
+- [ ] `00000121` **An unchecked assigned task stays Overdue and the assignee cannot clear it.** Accept a dated assignment and let its due date pass (or send one dated in the past). The row, its Pin Tab row and its HUD row show "Overdue (N days)" and the assignee has no way to clear or change the date. (Known and accepted: the assigner fixes it only by cancelling and resending.)
+      *(add-assigned-task-dates 4.4)*
