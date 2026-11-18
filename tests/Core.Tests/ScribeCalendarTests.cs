@@ -202,13 +202,14 @@ public class ScribeCalendarTests
 
     [Theory]
     [InlineData(1, 1)]
-    [InlineData(6, 6)]
-    [InlineData(7, 4)]
-    [InlineData(9, 5)]
-    [InlineData(12, 6)]
+    [InlineData(6, 3)]
+    [InlineData(7, 3)]
+    [InlineData(9, 3)]
+    [InlineData(10, 4)]
+    [InlineData(12, 4)]
     [InlineData(30, 6)]
     [InlineData(31, 6)]
-    public void ColumnsFor_SpreadsDaysAcrossTheFewestRows(int days, int expectedColumns) =>
+    public void ColumnsFor_MakesTheGridSquareish(int days, int expectedColumns) =>
         Assert.Equal(expectedColumns, ScribeCalendarMonth.ColumnsFor(days));
 
     [Theory]

@@ -29,8 +29,8 @@ namespace Scribe;
 /// </summary>
 internal sealed class ScribeCalendarContent : StatelessWidget
 {
-    /// <summary>Task lines a day box has room for, counting the "+N more" line.</summary>
-    public const int DayBoxLines = 3;
+    /// <summary>The fewest task lines a day box shows, counting the "+N more" line.</summary>
+    public const int MinDayBoxLines = 3;
 
     public ScribeCalendarContent(
         IReadOnlyList<ScribeReadRowData> rows,
@@ -53,8 +53,10 @@ internal sealed class ScribeCalendarContent : StatelessWidget
         SKBitmap? externalStampBitmap,
         bool readOnly,
         bool showSubtitleRow,
-        ScribeRowMenuHost rowMenu)
+        ScribeRowMenuHost rowMenu,
+        float gridHeight)
     {
+        GridHeight = gridHeight;
         Rows = rows;
         ListOrder = listOrder;
         FilterCounts = filterCounts;
@@ -101,6 +103,9 @@ internal sealed class ScribeCalendarContent : StatelessWidget
     public bool ReadOnly { get; }
     public bool ShowSubtitleRow { get; }
     public ScribeRowMenuHost RowMenu { get; }
+
+    /// <summary>The estimated height the month grid has to fill.</summary>
+    public float GridHeight { get; }
 
     public override Widget Build(BuildContext context)
     {
@@ -274,7 +279,11 @@ internal sealed class ScribeCalendarContent : StatelessWidget
         int columns = ScribeCalendarMonth.ColumnsFor(Month.Days.Count);
         float cellFont = Style.FontSize * 0.78f;
         float lineHeight = cellFont * 1.35f;
-        float cellHeight = lineHeight * (ScribeCalendarContent.DayBoxLines + 1) + 10f;
+        int rowCount = (Month.Days.Count + columns - 1) / columns;
+        float minCellHeight = lineHeight * (MinDayBoxLines + 1) + 10f;
+        // The boxes grow to fill the pane when the month's rows fit; a month too tall for it scrolls at the minimum.
+        float cellHeight = MathF.Max(minCellHeight, (GridHeight - 4f * (rowCount - 1)) / rowCount);
+        int boxLines = Math.Max(MinDayBoxLines, (int)((cellHeight - 10f) / lineHeight) - 1);
 
         var gridRows = new List<Widget>();
         for (int start = 0; start < Month.Days.Count; start += columns)
@@ -284,7 +293,7 @@ internal sealed class ScribeCalendarContent : StatelessWidget
             {
                 int index = start + i;
                 cells.Add(new Expanded(child: index < Month.Days.Count
-                    ? BuildDayBox(Month.Days[index], colors, cellFont, lineHeight, cellHeight)
+                    ? BuildDayBox(Month.Days[index], colors, cellFont, lineHeight, cellHeight, boxLines)
                     : new SizedBox(height: cellHeight)));
             }
             gridRows.Add(new Row(
@@ -308,9 +317,9 @@ internal sealed class ScribeCalendarContent : StatelessWidget
             children: pane);
     }
 
-    private Widget BuildDayBox(ScribeCalendarDay day, ColorScheme colors, float fontSize, float lineHeight, float cellHeight)
+    private Widget BuildDayBox(ScribeCalendarDay day, ColorScheme colors, float fontSize, float lineHeight, float cellHeight, int boxLines)
     {
-        var (shown, hidden) = ScribeCalendarMonth.Fit(day.BlockIndices.Count, DayBoxLines);
+        var (shown, hidden) = ScribeCalendarMonth.Fit(day.BlockIndices.Count, boxLines);
 
         var lines = new List<Widget>
         {

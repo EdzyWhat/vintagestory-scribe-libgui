@@ -106,7 +106,17 @@ public sealed class GuiDialogScribeCalendar : ScribeDialogBase
             externalStampBitmap: modSystem.GetGuiTextureBitmap(ScribeExternalInfoIcon.Asset),
             readOnly: ReadViewIsReadOnly,
             showSubtitleRow: modSystem.VisualTuning.ShowSubtitleRow,
-            rowMenu: RowMenu);
+            rowMenu: RowMenu,
+            gridHeight: EstimateMonthGridHeight());
+    }
+
+    /// <summary>The month grid's share of the central region: the region's height less the tab header, padding,
+    /// month title row and the Today button row.</summary>
+    private float EstimateMonthGridHeight()
+    {
+        float inner = host.GetLayout(modSystem.MySettings.PixelArtSize).InnerH;
+        float font = RowStyle.FontSize;
+        return MathF.Max(0f, inner - font * 8f);
     }
 
     private void OnFilterChanged(ScribeCalendarFilter picked)

@@ -38,7 +38,7 @@ A calendar stores the same document bytes as a Chalkboard. The block entity's st
 
 ## Risks / Trade-offs
 
-- **The Calendar view is the largest piece of new GUI.** The month grid has the most layout risk (wrapping to a world with a different days per month, small windows, crowded days). Mitigation: the layout is driven by the pure model, so the day count and wrapping are unit-tested; a minimum cell size decides columns, and the grid scrolls vertically if it cannot fit. Playtest covers sizes.
+- **The Calendar view is the largest piece of new GUI.** The month grid has the most layout risk (wrapping to a world with a different days per month, small windows, crowded days). Mitigation: the layout is driven by the pure model, so the day count and wrapping are unit-tested; the grid is the smallest square-ish block of columns, its boxes grow to fill the pane (showing more task lines), and it scrolls vertically at a minimum box height if it cannot fit. Playtest covers sizes.
 - **Day box content.** Task text is truncated in a day box; the list on the left is the full view. This is accepted.
 - **Block art is a placeholder.** The block will look like a chalkboard until item 7. Accepted and stated in the proposal.
 - **No task creation from the Calendar view (D4).** Players use the Edit tab until the follow-up.
