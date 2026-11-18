@@ -11,7 +11,7 @@ The Calendar SHALL be a placeable block that hosts one shared Scribe document, b
 placement, interaction, the server-authoritative editor lock, autosave, the guestbook, the title, every task
 kind, subtasks and per-player pins work as on the Chalkboard, with no new persistence format or
 synchronisation mechanism. It SHALL mount on a wall like a vanilla painting and need no floor beneath it. It
-SHALL have its own name, model, texture, interaction hints and default document title. It SHALL be available
+SHALL have its own name, model, texture, interaction hints and default document title, and its dialog SHALL use the same theme and page art as the Notebook and Lectern. It SHALL be available
 in the creative inventory. The document SHALL have no block cap and no pin cap.
 
 #### Scenario: Placing and opening
