@@ -136,7 +136,7 @@ public sealed partial class ScribeModSystem
         Trace("  complete: {0}'s pin on task {1} done {2} -> {3}", player.PlayerName, taskId, current.Value, nowDone);
 
         bool resolved = TryResolveDocHost(docId, out var docHost, player);
-        policy = CollapsePolicyForReadOnlySource(policy, resolved ? docHost : null);
+        policy = PolicyForSource(policy, resolved ? docHost : null);
 
         if (resolved)
         {
@@ -338,15 +338,16 @@ public sealed partial class ScribeModSystem
             docHost!.SetReadViewStateFromReader(filterCategory, collapsedGroupIds);
     }
 
-    /// <summary>Collapses a completion policy to <see cref="ScribeCompletionPolicy.Unpin"/> when the target is a
-    /// read-only (hard/fired) tablet, which can neither be reordered nor lose tasks and must not strand a pin on
-    /// the HUD. <c>Keep</c> is left alone; an editable or unresolvable (null) source keeps its policy. Read-only-ness
-    /// comes from the host's <see cref="ScribeDocumentPolicy.ReadOnly"/>.</summary>
-    private static ScribeCompletionPolicy CollapsePolicyForReadOnlySource(
+    /// <summary>The completion policy to apply to a task of <paramref name="host"/>'s document. A read-only
+    /// (hard/fired) tablet collapses every policy but <c>Keep</c> to <see cref="ScribeCompletionPolicy.Unpin"/>: it can
+    /// neither be reordered nor lose tasks and must not strand a pin on the HUD. Otherwise the host's policy maps
+    /// the player's choice (the calendar turns Delete into Sink). An unresolvable (null) source keeps the policy.</summary>
+    private static ScribeCompletionPolicy PolicyForSource(
         ScribeCompletionPolicy policy, IScribeDocumentHost? host)
     {
-        if (host is null || !host.Policy.ReadOnly) return policy;
-        return policy == ScribeCompletionPolicy.Keep ? policy : ScribeCompletionPolicy.Unpin;
+        if (host is null) return policy;
+        if (host.Policy.ReadOnly) return policy == ScribeCompletionPolicy.Keep ? policy : ScribeCompletionPolicy.Unpin;
+        return host.Policy.EffectiveCompletionPolicy(policy);
     }
 
     /// <summary>Resolves a docId to a host: registry first (Lecterns), else a transient host from a matching
@@ -402,7 +403,7 @@ public sealed partial class ScribeModSystem
         bool nowDone = !block.Done;
 
         // A read-only tablet collapses every mutating policy to Unpin, leaving a plain toggle.
-        policy = CollapsePolicyForReadOnlySource(policy, docHost);
+        policy = PolicyForSource(policy, docHost);
 
         var outcome = ScribeCompletion.ApplyGivenDone(docHost.Document, taskId, nowDone, policy, behavior);
         if (outcome.DocChanged) docHost.PersistFromReader();

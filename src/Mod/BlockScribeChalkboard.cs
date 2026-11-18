@@ -8,7 +8,7 @@ namespace Scribe;
 /// and the <c>side</c> variant in <c>chalkboard.json</c>; this class only opts out of the base's floor
 /// requirement and player-facing mesh rotation.
 /// </summary>
-public sealed class BlockScribeChalkboard : BlockScribeWritingStation
+public class BlockScribeChalkboard : BlockScribeWritingStation
 {
     protected override string InteractionsCacheKey => "scribeChalkboardBlockInteractions";
 

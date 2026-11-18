@@ -21,6 +21,16 @@ public readonly record struct ScribeDocumentPolicy
     /// (a hard or fired tablet).</summary>
     public bool ReadOnly { get; init; }
 
+    /// <summary>When <c>true</c>, a completion under the player's Delete policy behaves as Sink: the host never
+    /// removes a task by completing it (the calendar). A task can still be deleted by hand.</summary>
+    public bool DeleteBecomesSink { get; init; }
+
+    /// <summary>The completion policy to apply to a task of this document: <paramref name="policy"/> itself,
+    /// except <see cref="ScribeCompletionPolicy.Delete"/> becomes <see cref="ScribeCompletionPolicy.Sink"/>
+    /// when <see cref="DeleteBecomesSink"/> is set.</summary>
+    public ScribeCompletionPolicy EffectiveCompletionPolicy(ScribeCompletionPolicy policy) =>
+        DeleteBecomesSink && policy == ScribeCompletionPolicy.Delete ? ScribeCompletionPolicy.Sink : policy;
+
     /// <summary>The uncapped, editable policy reported by Lectern, Notebook, and Clockmaker's.</summary>
     public static readonly ScribeDocumentPolicy Unlimited = new();
 

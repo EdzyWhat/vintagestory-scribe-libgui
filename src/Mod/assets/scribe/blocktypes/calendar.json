@@ -1,0 +1,78 @@
+{
+	code: "calendar",
+	class: "BlockCalendar",
+	entityclass: "Calendar",
+
+	// Wall-mounted like the chalkboard: HorizontalAttachable picks the -<side> variant from the clicked wall
+	// face; BlockScribeCalendar opts out of the writing-station's floor requirement.
+	behaviors: [
+		{ name: "HorizontalAttachable" }
+	],
+
+	variantgroups: [
+		{ code: "side", loadFromProperties: "abstract/horizontalorientation" }
+	],
+
+	// The chalkboard's shape, reused until the calendar has its own model. The placed block renders through
+	// the block entity's rotated-mesh path; this rotation only orients the inventory/held/dropped item.
+	shapebytype: {
+		"*": {
+			base: "scribe:block/chalkboard/chalkboard",
+			rotateYByType: { "*-north": 0, "*-east": 270, "*-south": 180, "*-west": 90 }
+		}
+	},
+
+	// Every texture key the shape's faces reference must be declared here. Placeholder recolours of the
+	// chalkboard textures.
+	textures: {
+		"chalk": { base: "scribe:block/calendar/chalk" },
+		"slate": { base: "scribe:block/calendar/slate" },
+		"wood-h": { base: "scribe:block/calendar/wood-h" },
+		"wood-v": { base: "scribe:block/calendar/wood-v" }
+	},
+
+	creativeinventory: { "general": ["calendar-north"], "decorative": ["calendar-north"] },
+
+	blockmaterial: "Wood",
+	lightAbsorption: 0,
+	sidesolid: { all: false },
+	sideopaque: { all: false },
+	sideao: { all: false },
+	faceCullMode: "NeverCull",
+	replaceable: 5001,
+	resistance: 2,
+	rainPermeable: true,
+	materialDensity: 600,
+
+	// Painting-style: no collision (walk-through) and a thin selection slab bounded to the board, authored for
+	// the angle-0 (north) facing; the block entity rotates it to the placed facing.
+	collisionbox: null,
+	selectionbox: { x1: 0.125, y1: 0.05, z1: 0, x2: 0.875, y2: 0.925, z2: 0.06 },
+
+	sounds: {
+		place: "block/planks",
+		hit: "block/planks",
+		break: "block/planks",
+		walk: "walk/wood"
+	},
+
+	// Inventory icon pose; the negative x mirrors the board so its front faces the camera (safe with NeverCull).
+	guiTransform: {
+		translation: { x: 0, y: -0.45, z: 0 },
+		rotation: { x: -22, y: 158, z: 0 },
+		origin: { x: 0.5, y: 0.5, z: 0 },
+		scaleXyz: { x: -1.41, y: 1.41, z: 1.41 }
+	},
+	groundTransform: {
+		translation: { x: 0, y: 0, z: 0 },
+		rotation: { x: -90, y: 0, z: 0 },
+		origin: { x: 0.5, y: 0, z: 0 },
+		scale: 2.5
+	},
+	tpHandTransform: {
+		translation: { x: -1, y: -0.29, z: 0.05 },
+		rotation: { x: 3, y: 12, z: -25 },
+		origin: { x: 0.5, y: 0.5, z: 0 },
+		scale: 0.6
+	}
+}

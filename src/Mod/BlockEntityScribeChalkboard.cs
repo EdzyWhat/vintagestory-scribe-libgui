@@ -8,7 +8,7 @@ namespace Scribe;
 /// The Chalkboard's placed-block entity. A thin subclass of <see cref="BlockEntityScribeWritingStation"/>
 /// supplying only its page art, layout aspect, fallback title, mesh-cache key, and dialog.
 /// </summary>
-public sealed class BlockEntityScribeChalkboard : BlockEntityScribeWritingStation
+public class BlockEntityScribeChalkboard : BlockEntityScribeWritingStation
 {
     protected override ScribeBackdropSpec PageBackdrop => ScribeBackdrops.ChalkboardPage;
 

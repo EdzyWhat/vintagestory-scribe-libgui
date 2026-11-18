@@ -1,18 +1,18 @@
 ## 1. Core
 
-- [ ] 1.1 Add the pure calendar filter: which of All, Today, Upcoming, Past, Overdue, Completed, Incomplete, Undated a row belongs to, built on `ScribeDateRules.Classify` (notes and quest objectives only under All and Undated), plus the list ordering (date ascending, ties in document order, undated last); unit tests for each filter, the chip/filter agreement, ties, subtasks, a clamped date, completed and uncompletable rows.
-- [ ] 1.2 Add the pure month grid model: for a viewed year and month, the shape and today, the day cells (number, is-today, tasks bucketed by clamped date in document order), previous and next month crossing years, and whether the view is on today's month; unit tests for a uniform shape of several days-per-month values, a non-uniform shape, month and year rollover at both ends (year 1 and the maximum year), a day past the month's end, and today at the edges.
-- [ ] 1.3 Add `DeleteBecomesSink` to `ScribeDocumentPolicy` (false in `Unlimited`, `Tablet`, `UneditableTablet`) and the mapping that returns the effective completion policy; unit tests for all five policies with the flag on and off.
+- [x] 1.1 Add the pure calendar filter: which of All, Today, Upcoming, Past, Overdue, Completed, Incomplete, Undated a row belongs to, built on `ScribeDateRules.Classify` (notes and quest objectives only under All and Undated), plus the list ordering (date ascending, ties in document order, undated last); unit tests for each filter, the chip/filter agreement, ties, subtasks, a clamped date, completed and uncompletable rows.
+- [x] 1.2 Add the pure month grid model: for a viewed year and month, the shape and today, the day cells (number, is-today, tasks bucketed by clamped date in document order), previous and next month crossing years, and whether the view is on today's month; unit tests for a uniform shape of several days-per-month values, a non-uniform shape, month and year rollover at both ends (year 1 and the maximum year), a day past the month's end, and today at the edges.
+- [x] 1.3 Add `DeleteBecomesSink` to `ScribeDocumentPolicy` (false in `Unlimited`, `Tablet`, `UneditableTablet`) and the mapping that returns the effective completion policy; unit tests for all five policies with the flag on and off.
 
 ## 2. Block and host
 
-- [ ] 2.1 Add `BlockScribeCalendar` and `BlockEntityScribeCalendar` mirroring the Chalkboard (wall mount, hints, default title key, mesh cache key, policy `Unlimited with { DeleteBecomesSink = true }`, page art and aspect), register `BlockCalendar` and `Calendar` in `ScribeModSystem`, and add the block type JSON, placeholder texture and shape (a copy of the chalkboard shape with its own texture), the GUI background, and a creative inventory entry. No recipe, no handbook entry.
+- [x] 2.1 Add `BlockScribeCalendar` and `BlockEntityScribeCalendar` mirroring the Chalkboard (wall mount, hints, default title key, mesh cache key, policy `Unlimited with { DeleteBecomesSink = true }`, page art and aspect), register `BlockCalendar` and `Calendar` in `ScribeModSystem`, and add the block type JSON, placeholder texture and shape (a copy of the chalkboard shape with its own texture), the GUI background, and a creative inventory entry. No recipe, no handbook entry.
 - [ ] 2.2 Confirm the wall-mount behaviour matches the Chalkboard in all four directions and that breaking the wall breaks the block (in-game check; the existing `side` variant and rotation table are reused).
 
 ## 3. Delete behaves like Sink
 
-- [ ] 3.1 Apply the effective-policy mapping with the source document's policy at every place a Completion Policy enters `ScribeCompletion`: the dialog's read-view and editor completion, the server's `CompleteTaskForPlayer` and `CompleteUnpinnedTaskAtSource`, and any other caller found by searching for `ApplyLocal`, `ApplyGivenDone`, `Decide` and `ApplyDelete`; list the call sites in the commit.
-- [ ] 3.2 Atlas scenarios: a Delete-policy player completes a calendar task from the read path, from a pin (HUD and Pin Tab path) and unpinned at source, and the task stays checked and sunk; the same player deletes it by hand and it goes; a Notebook, Lectern and Chalkboard still delete on completion.
+- [x] 3.1 Apply the effective-policy mapping with the source document's policy at every place a Completion Policy enters `ScribeCompletion`: the dialog's read-view and editor completion, the server's `CompleteTaskForPlayer` and `CompleteUnpinnedTaskAtSource`, and any other caller found by searching for `ApplyLocal`, `ApplyGivenDone`, `Decide` and `ApplyDelete`; list the call sites in the commit.
+- [x] 3.2 Atlas scenarios: a Delete-policy player completes a calendar task from the read path, from a pin (HUD and Pin Tab path) and unpinned at source, and the task stays checked and sunk; the same player deletes it by hand and it goes; a Notebook, Lectern and Chalkboard still delete on completion.
 
 ## 4. Dialog
 

@@ -237,6 +237,9 @@ public sealed partial class ScribeModSystem : ModSystem
         // Chalkboard: wall-mounted cosmetic Lectern variant; names match chalkboard.json.
         api.RegisterBlockClass("BlockChalkboard", typeof(BlockScribeChalkboard));
         api.RegisterBlockEntityClass("Chalkboard", typeof(BlockEntityScribeChalkboard));
+        // Calendar: a wall-mounted Chalkboard variant; names match calendar.json.
+        api.RegisterBlockClass("BlockCalendar", typeof(BlockScribeCalendar));
+        api.RegisterBlockEntityClass("Calendar", typeof(BlockEntityScribeCalendar));
         api.RegisterItemClass("ItemScribeNotebook", typeof(ItemScribeNotebook));
         api.RegisterItemClass("ItemClockmakerNotebook", typeof(ItemClockmakerNotebook));
         api.RegisterItemClass("ItemScribeTablet", typeof(ItemScribeTablet));

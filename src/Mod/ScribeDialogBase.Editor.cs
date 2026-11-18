@@ -229,11 +229,12 @@ public abstract partial class ScribeDialogBase
 
         Guid taskId = block.TaskId;
         var behavior = modSystem.MySettings.SubtaskBehavior;
-        var outcome = ScribeCompletion.ApplyLocal(scratch, taskId, modSystem.MySettings.CompletionPolicy, behavior);
+        var policy = host.Policy.EffectiveCompletionPolicy(modSystem.MySettings.CompletionPolicy);
+        var outcome = ScribeCompletion.ApplyLocal(scratch, taskId, policy, behavior);
         if (!outcome.Toggled) return;
         bool nowDone = outcome.NowDone;
         isDirty = true;
-        TraceScroll($"complete {index} done={nowDone} policy={modSystem.MySettings.CompletionPolicy}");
+        TraceScroll($"complete {index} done={nowDone} policy={policy}");
         if (outcome.ShouldRemovePin)
         {
             foreach (var id in outcome.AffectedTaskIds)
@@ -244,7 +245,7 @@ public abstract partial class ScribeDialogBase
 
         bool rangeOrMove = outcome.AffectedTaskIds.Count > 1
             || outcome.DeletedTaskIds.Count > 0
-            || (nowDone && modSystem.MySettings.CompletionPolicy is ScribeCompletionPolicy.Delete
+            || (nowDone && policy is ScribeCompletionPolicy.Delete
                 or ScribeCompletionPolicy.Sink or ScribeCompletionPolicy.UnpinSink);
         if (rangeOrMove)
         {

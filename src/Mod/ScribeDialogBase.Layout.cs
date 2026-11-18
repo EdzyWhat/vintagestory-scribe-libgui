@@ -757,7 +757,7 @@ public abstract partial class ScribeDialogBase
     /// <summary>Read-view checkbox click: completes the task by TaskId via the lock-free <see cref="ScribeCompleteTaskMessage"/> (no editor lock held). A pinned task completes server-side store-first under the player's policy; otherwise it toggles the shared done flag, like the HUD.</summary>
     private void OnReadViewCompleteTask(Guid taskId)
     {
-        var policy = modSystem.MySettings.CompletionPolicy;
+        var policy = host.Policy.EffectiveCompletionPolicy(modSystem.MySettings.CompletionPolicy);
 
         // Optimistic-then-confirm: apply the completion to a local copy and refresh immediately, since an unpinned completion has no pin push to ride; the authoritative resync supersedes it.
         // Skipped on a permanently read-only source (hard/fired tablet): the server collapses mutating policies to Unpin there, so predicting a delete/sink would flash a removal the server refuses.

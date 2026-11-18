@@ -1,0 +1,237 @@
+using Scribe.Core;
+
+namespace Scribe.Core.Tests;
+
+// Tests for the calendar block's Core: the list filters and ordering, the month view model, and the
+// Delete-becomes-Sink policy flag (calendar-block and scribe-document-policy specs).
+public class ScribeCalendarTests
+{
+    private static ScribeDate D(int year, int month, int day) => ScribeDate.Create(year, month, day);
+
+    private static ScribeBlock Task(ScribeDate? date, bool done = false, string text = "Task", int depth = 0) =>
+        new(ScribeBlockKind.Task, text, done: done, depth: depth, date: date);
+
+    private static readonly UniformCalendarShape Shape = new(8);
+    private static readonly ScribeDate Today = D(3, 5, 4);
+
+    private static bool In(ScribeBlock b, ScribeCalendarFilter f) => ScribeCalendarFilterRules.Matches(b, f, Today, Shape);
+
+    // ---- filters ----
+
+    [Fact]
+    public void Filters_ChipAndFilterAgree_DueToday()
+    {
+        var task = Task(Today);
+        Assert.True(In(task, ScribeCalendarFilter.Today));
+        Assert.False(In(task, ScribeCalendarFilter.Upcoming));
+        Assert.False(In(task, ScribeCalendarFilter.Past));
+        Assert.False(In(task, ScribeCalendarFilter.Overdue));
+        Assert.True(In(task, ScribeCalendarFilter.Incomplete));
+        Assert.False(In(task, ScribeCalendarFilter.Undated));
+    }
+
+    [Fact]
+    public void Filters_Overdue_NeedsPastAndNotDone()
+    {
+        var overdue = Task(D(3, 5, 2));
+        var donePast = Task(D(3, 5, 2), done: true);
+        var tomorrow = Task(D(3, 5, 5));
+        Assert.True(In(overdue, ScribeCalendarFilter.Overdue));
+        Assert.True(In(overdue, ScribeCalendarFilter.Past));
+        Assert.False(In(donePast, ScribeCalendarFilter.Overdue));
+        Assert.True(In(donePast, ScribeCalendarFilter.Past));
+        Assert.True(In(donePast, ScribeCalendarFilter.Completed));
+        Assert.False(In(tomorrow, ScribeCalendarFilter.Overdue));
+        Assert.True(In(tomorrow, ScribeCalendarFilter.Upcoming));
+    }
+
+    [Fact]
+    public void Filters_UndatedAndAll()
+    {
+        var undated = Task(null);
+        Assert.True(In(undated, ScribeCalendarFilter.Undated));
+        Assert.True(In(undated, ScribeCalendarFilter.Incomplete));
+        Assert.False(In(undated, ScribeCalendarFilter.Today));
+        Assert.True(In(undated, ScribeCalendarFilter.All));
+    }
+
+    [Fact]
+    public void Filters_NotesAreOnlyUnderAllAndUndated_EvenWithAStoredDate()
+    {
+        var note = new ScribeBlock(ScribeBlockKind.Text, "Note", date: Today);
+        foreach (var filter in ScribeCalendarFilterRules.All)
+        {
+            bool expected = filter is ScribeCalendarFilter.All or ScribeCalendarFilter.Undated;
+            Assert.Equal(expected, In(note, filter));
+        }
+    }
+
+    [Fact]
+    public void Filters_ClampedDateComparesAtItsClampedDay()
+    {
+        // Day 30 in an 8-day month is the 8th; today is the 4th, so it is upcoming.
+        Assert.True(In(Task(D(3, 5, 30)), ScribeCalendarFilter.Upcoming));
+        Assert.False(In(Task(D(3, 5, 30)), ScribeCalendarFilter.Today));
+        // Today is the 4th; with today on the clamped last day, the same stored date is due today.
+        Assert.True(ScribeCalendarFilterRules.Matches(Task(D(3, 5, 30)), ScribeCalendarFilter.Today, D(3, 5, 8), Shape));
+    }
+
+    [Fact]
+    public void Count_CountsMatchingBlocks()
+    {
+        var blocks = new[] { Task(Today), Task(D(3, 5, 6)), Task(null), Task(D(3, 5, 1), done: true) };
+        Assert.Equal(4, ScribeCalendarFilterRules.Count(blocks, ScribeCalendarFilter.All, Today, Shape));
+        Assert.Equal(1, ScribeCalendarFilterRules.Count(blocks, ScribeCalendarFilter.Completed, Today, Shape));
+        Assert.Equal(1, ScribeCalendarFilterRules.Count(blocks, ScribeCalendarFilter.Undated, Today, Shape));
+    }
+
+    // ---- ordering ----
+
+    [Fact]
+    public void Ordered_DatedEarliestFirstThenUndated_TiesKeepDocumentOrder()
+    {
+        var blocks = new[]
+        {
+            Task(D(3, 5, 9), text: "a"),   // 0
+            Task(null, text: "b"),         // 1
+            Task(D(3, 5, 2), text: "c"),   // 2
+            Task(D(3, 5, 9), text: "d"),   // 3
+            Task(D(2, 12, 8), text: "e"),  // 4
+            Task(null, text: "f"),         // 5
+        };
+        var order = ScribeCalendarFilterRules.Ordered(blocks, ScribeCalendarFilter.All, Today, Shape);
+        Assert.Equal(new[] { 4, 2, 0, 3, 1, 5 }, order);
+    }
+
+    [Fact]
+    public void Ordered_AppliesTheFilter()
+    {
+        var blocks = new[] { Task(D(3, 5, 9)), Task(D(3, 5, 1)), Task(null) };
+        var order = ScribeCalendarFilterRules.Ordered(blocks, ScribeCalendarFilter.Overdue, Today, Shape);
+        Assert.Equal(new[] { 1 }, order);
+    }
+
+    [Fact]
+    public void Ordered_SubtasksAreListedLikeTasks()
+    {
+        var blocks = new[] { Task(null), Task(D(3, 5, 5), depth: 1) };
+        var order = ScribeCalendarFilterRules.Ordered(blocks, ScribeCalendarFilter.All, Today, Shape);
+        Assert.Equal(new[] { 1, 0 }, order);
+    }
+
+    // ---- month model ----
+
+    [Theory]
+    [InlineData(8)]
+    [InlineData(9)]
+    [InlineData(30)]
+    public void Month_HasOneDayPerWorldDay(int daysPerMonth)
+    {
+        var shape = new UniformCalendarShape(daysPerMonth);
+        var month = ScribeCalendarMonth.Build(3, 5, Array.Empty<ScribeBlock>(), Today, shape);
+        Assert.Equal(daysPerMonth, month.Days.Count);
+        Assert.Equal(1, month.Days[0].Day);
+        Assert.Equal(daysPerMonth, month.Days[^1].Day);
+    }
+
+    [Fact]
+    public void Month_MarksTodayAndHidesTodayButton_OnTodaysMonth()
+    {
+        var month = ScribeCalendarMonth.Build(3, 5, Array.Empty<ScribeBlock>(), Today, Shape);
+        Assert.True(month.IsTodaysMonth);
+        Assert.Equal(new[] { 4 }, month.Days.Where(d => d.IsToday).Select(d => d.Day));
+    }
+
+    [Fact]
+    public void Month_OtherMonth_HasNoTodayAndShowsTodayButton()
+    {
+        var month = ScribeCalendarMonth.Build(3, 6, Array.Empty<ScribeBlock>(), Today, Shape);
+        Assert.False(month.IsTodaysMonth);
+        Assert.DoesNotContain(month.Days, d => d.IsToday);
+        var sameMonthOtherYear = ScribeCalendarMonth.Build(4, 5, Array.Empty<ScribeBlock>(), Today, Shape);
+        Assert.False(sameMonthOtherYear.IsTodaysMonth);
+    }
+
+    [Fact]
+    public void Month_BucketsBlocksByClampedDate_InDocumentOrder()
+    {
+        var blocks = new[]
+        {
+            Task(D(3, 5, 2)),                 // 0 -> day 2
+            Task(D(3, 5, 30)),                // 1 -> clamped to day 8
+            Task(D(3, 6, 2)),                 // 2 -> another month
+            Task(D(3, 5, 2), done: true),     // 3 -> day 2
+            Task(null),                       // 4 -> undated
+            new(ScribeBlockKind.Text, "n", date: D(3, 5, 3)), // 5 -> a note, never shown
+            Task(D(3, 5, 8), depth: 1),       // 6 -> subtask on day 8
+        };
+        var month = ScribeCalendarMonth.Build(3, 5, blocks, Today, Shape);
+        Assert.Equal(new[] { 0, 3 }, month.Days[1].BlockIndices);
+        Assert.Equal(new[] { 1, 6 }, month.Days[7].BlockIndices);
+        Assert.Empty(month.Days[2].BlockIndices);
+    }
+
+    [Fact]
+    public void Month_TodayClampsInAShorterMonth()
+    {
+        var month = ScribeCalendarMonth.Build(3, 5, Array.Empty<ScribeBlock>(), D(3, 5, 30), Shape);
+        Assert.True(month.Days[^1].IsToday);
+    }
+
+    [Fact]
+    public void Month_OutOfRangeViewIsClamped()
+    {
+        var month = ScribeCalendarMonth.Build(0, 14, Array.Empty<ScribeBlock>(), Today, Shape);
+        Assert.Equal(1, month.Year);
+        Assert.Equal(12, month.Month);
+    }
+
+    [Theory]
+    [InlineData(3, 5, 3, 4)]
+    [InlineData(3, 1, 2, 12)]
+    [InlineData(1, 1, 1, 1)]
+    public void Previous_MovesOneMonthAndStopsAtYearOne(int year, int month, int expectedYear, int expectedMonth) =>
+        Assert.Equal((expectedYear, expectedMonth), ScribeCalendarMonth.Previous(year, month));
+
+    [Theory]
+    [InlineData(3, 5, 3, 6)]
+    [InlineData(3, 12, 4, 1)]
+    [InlineData(ScribeDate.MaxYear, 12, ScribeDate.MaxYear, 12)]
+    public void Next_MovesOneMonthAndStopsAtTheMaximumYear(int year, int month, int expectedYear, int expectedMonth) =>
+        Assert.Equal((expectedYear, expectedMonth), ScribeCalendarMonth.Next(year, month));
+
+    // ---- Delete becomes Sink ----
+
+    [Theory]
+    [InlineData(ScribeCompletionPolicy.Delete, ScribeCompletionPolicy.Sink)]
+    [InlineData(ScribeCompletionPolicy.Sink, ScribeCompletionPolicy.Sink)]
+    [InlineData(ScribeCompletionPolicy.Unpin, ScribeCompletionPolicy.Unpin)]
+    [InlineData(ScribeCompletionPolicy.Keep, ScribeCompletionPolicy.Keep)]
+    [InlineData(ScribeCompletionPolicy.UnpinSink, ScribeCompletionPolicy.UnpinSink)]
+    public void EffectiveCompletionPolicy_FlaggedHost_OnlyDeleteChanges(ScribeCompletionPolicy given, ScribeCompletionPolicy expected)
+    {
+        var policy = ScribeDocumentPolicy.Unlimited with { DeleteBecomesSink = true };
+        Assert.Equal(expected, policy.EffectiveCompletionPolicy(given));
+    }
+
+    [Theory]
+    [InlineData(ScribeCompletionPolicy.Delete)]
+    [InlineData(ScribeCompletionPolicy.Sink)]
+    [InlineData(ScribeCompletionPolicy.Unpin)]
+    [InlineData(ScribeCompletionPolicy.Keep)]
+    [InlineData(ScribeCompletionPolicy.UnpinSink)]
+    public void EffectiveCompletionPolicy_UnflaggedHost_ChangesNothing(ScribeCompletionPolicy given)
+    {
+        Assert.Equal(given, ScribeDocumentPolicy.Unlimited.EffectiveCompletionPolicy(given));
+        Assert.Equal(given, ScribeDocumentPolicy.Tablet.EffectiveCompletionPolicy(given));
+        Assert.Equal(given, ScribeDocumentPolicy.UneditableTablet.EffectiveCompletionPolicy(given));
+    }
+
+    [Fact]
+    public void ExistingPresets_DoNotFlagDeleteBecomesSink()
+    {
+        Assert.False(ScribeDocumentPolicy.Unlimited.DeleteBecomesSink);
+        Assert.False(ScribeDocumentPolicy.Tablet.DeleteBecomesSink);
+        Assert.False(ScribeDocumentPolicy.UneditableTablet.DeleteBecomesSink);
+    }
+}
