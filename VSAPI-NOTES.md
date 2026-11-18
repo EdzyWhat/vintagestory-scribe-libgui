@@ -1556,6 +1556,12 @@ Local, gitignored clones exist for lookups: **wiki at `./.wiki/`**, **source at 
 — `ripgrep` them before assuming a top-level summary is complete (the wiki and source already
 disagree on one Scribe-critical point — `ListView` variable-height rows).
 
+**Fact: nested `GestureDetector`s resolve a tap to the innermost one only.** The hit path is built
+innermost-first and `FindTarget` takes the first active target (see the row-level `MouseRegion` note
+above), so a day box with an outer tap (create) and an inner tap on its number and on each task line
+sends a click on the number or a task to the inner handler alone, and the rest of the box to the outer
+one. A task line may hold both `onTap` and the right-click `onPress`. (Calendar day click.)
+
 When we resolve a complex LibGUI layout bug or correct a LibGUI misconception, append a note here
 (same symptom-indexed style as the rest of this file), so it isn't re-derived. Known facts so far:
 

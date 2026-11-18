@@ -213,7 +213,7 @@ public abstract partial class ScribeDialogBase
     }
 
     /// <summary>Shows the standard locked message and returns true when another player holds the editor lock.</summary>
-    private bool RefuseWhileLockedByOther()
+    private protected bool RefuseWhileLockedByOther()
     {
         if (!host.IsLockedByOther(capi.World.Player.PlayerUID)) return false;
         capi.TriggerIngameError(this, "scribe-lectern-locked", Lang.Get("scribe:scribe-gui-locked"));

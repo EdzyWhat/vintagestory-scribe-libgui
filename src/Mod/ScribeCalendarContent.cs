@@ -24,8 +24,9 @@ namespace Scribe;
 /// The Calendar view: a filterable, date-ordered task list on the left and one month of day boxes on the
 /// right. A display of snapshots the dialog resolved (<see cref="ScribeReadRowData"/> per block, the Core month
 /// model and list order), so it holds no game API. The list reuses the read view's row widget, so checkboxes,
-/// pins, chips and the row menu behave exactly as in a Lectern's read view. Clicking a day or a task does
-/// nothing; right-click opens the row menu.
+/// pins, chips and the row menu behave exactly as in a Lectern's read view. In a day box a left-click on the
+/// number or a task filters the list to that day, a left-click on the rest of the box asks to create a task
+/// there, and right-click on a task opens the row menu.
 /// </summary>
 internal sealed class ScribeCalendarContent : StatelessWidget
 {
@@ -56,10 +57,18 @@ internal sealed class ScribeCalendarContent : StatelessWidget
         ScribeRowMenuHost rowMenu,
         float gridHeight,
         int? selectedDay,
-        Action<int> onDayClicked)
+        Action<int> onDayFilter,
+        Action<int> onDayCreate,
+        string? createTitle,
+        Action<string> onCreateSubmit,
+        Action onCreateCancel)
     {
         SelectedDay = selectedDay;
-        OnDayClicked = onDayClicked;
+        OnDayFilter = onDayFilter;
+        OnDayCreate = onDayCreate;
+        CreateTitle = createTitle;
+        OnCreateSubmit = onCreateSubmit;
+        OnCreateCancel = onCreateCancel;
         GridHeight = gridHeight;
         Rows = rows;
         ListOrder = listOrder;
@@ -111,8 +120,19 @@ internal sealed class ScribeCalendarContent : StatelessWidget
     /// <summary>The day of the viewed month the list is filtered to, if any; its box is highlighted.</summary>
     public int? SelectedDay { get; }
 
-    /// <summary>Called with a day number when a day box is tapped.</summary>
-    public Action<int> OnDayClicked { get; }
+    /// <summary>Called with a day number when its number or one of its tasks is tapped.</summary>
+    public Action<int> OnDayFilter { get; }
+
+    /// <summary>Called with a day number when the empty part of its box is tapped.</summary>
+    public Action<int> OnDayCreate { get; }
+
+    /// <summary>The create popup's title (the date) while it is open, else null.</summary>
+    public string? CreateTitle { get; }
+
+    /// <summary>Called with the entered text when the create popup's Create is chosen.</summary>
+    public Action<string> OnCreateSubmit { get; }
+
+    public Action OnCreateCancel { get; }
 
     /// <summary>The estimated height the month grid has to fill.</summary>
     public float GridHeight { get; }
@@ -134,13 +154,25 @@ internal sealed class ScribeCalendarContent : StatelessWidget
         var header = ScribeTabHeader.Build(colors, Style,
             "scribe:calendar-view-label", "scribe:calendar-view-subtitle", ShowSubtitleRow);
 
-        return ScribeTextDefaults.Wrap(Style.TaskFontFamily, Style.FontSize, new Padding(
+        Widget content = new Padding(
             EdgeInsets.Ltrb(10, 4, 10, 10),
             child: new Column(
                 spacing: 0,
                 crossAxisAlignment: CrossAxisAlignment.Stretch,
                 mainAxisSize: MainAxisSize.Max,
-                children: new Widget[] { header, new Expanded(child: new Padding(EdgeInsets.Only(top: 8f), child: body)) })));
+                children: new Widget[] { header, new Expanded(child: new Padding(EdgeInsets.Only(top: 8f), child: body)) }));
+
+        if (CreateTitle is { } title)
+        {
+            content = new Stack(children: new Widget[]
+            {
+                content,
+                new Positioned(left: 0f, right: 0f, top: 0f, bottom: 0f,
+                    child: new ScribeCalendarCreatePopup(title, Style, OnCreateSubmit, OnCreateCancel)),
+            });
+        }
+
+        return ScribeTextDefaults.Wrap(Style.TaskFontFamily, Style.FontSize, content);
     }
 
     // ---- left: filters and the task list ----
@@ -326,20 +358,25 @@ internal sealed class ScribeCalendarContent : StatelessWidget
 
         var lines = new List<Widget>
         {
-            new Text(day.Day.ToString(), new TextStyle
+            new Row(mainAxisSize: MainAxisSize.Max, children: new Widget[]
             {
-                FontSize = fontSize,
-                Weight = day.IsToday ? FontWeight.Bold : FontWeight.Normal,
-                // Primary is a dark green that vanishes on the dark boards; the border already marks today.
-                Color = day.IsToday ? colors.OnSurface : colors.OnSurfaceVariant,
-                FontFamily = ScribeTaskFont.ButtonFamily,
+                new GestureDetector(
+                    onTap: _ => OnDayFilter(day.Day),
+                    child: new Text(day.Day.ToString(), new TextStyle
+                    {
+                        FontSize = fontSize,
+                        Weight = day.IsToday ? FontWeight.Bold : FontWeight.Normal,
+                        // Primary is a dark green that vanishes on the dark boards; the border already marks today.
+                        Color = day.IsToday ? colors.OnSurface : colors.OnSurfaceVariant,
+                        FontFamily = ScribeTaskFont.ButtonFamily,
+                    })),
             }),
         };
         for (int i = 0; i < shown; i++)
         {
             var row = Rows[day.BlockIndices[i]];
             lines.Add(new ScribeCalendarDayTask(row, fontSize, lineHeight, colors.OnSurface, RowMenu,
-                key: new ValueKey<Guid>(row.TaskId)));
+                () => OnDayFilter(day.Day), key: new ValueKey<Guid>(row.TaskId)));
         }
         if (hidden > 0)
         {
@@ -355,7 +392,7 @@ internal sealed class ScribeCalendarContent : StatelessWidget
         return new SizedBox(
             height: cellHeight,
             child: new GestureDetector(
-                onTap: _ => OnDayClicked(day.Day),
+                onTap: _ => OnDayCreate(day.Day),
                 child: new Container(
                 style: new BoxStyle
                 {
@@ -375,14 +412,15 @@ internal sealed class ScribeCalendarContent : StatelessWidget
 
 /// <summary>
 /// One task line inside a month day box: the task's text on a single ellipsised line, dimmed with a thin line
-/// through it once checked. Right-click opens the row menu; a left click does nothing.
+/// through it once checked. Right-click opens the row menu; a left click runs <see cref="OnTap"/>.
 /// </summary>
 internal sealed class ScribeCalendarDayTask : StatefulWidget
 {
     public ScribeCalendarDayTask(ScribeReadRowData data, float fontSize, float lineHeight, Vector4 textColor,
-        ScribeRowMenuHost rowMenu, Gui.Widgets.Framework.Key? key = null)
+        ScribeRowMenuHost rowMenu, Action onTap, Gui.Widgets.Framework.Key? key = null)
         : base(key)
     {
+        OnTap = onTap;
         Data = data;
         FontSize = fontSize;
         LineHeight = lineHeight;
@@ -395,6 +433,7 @@ internal sealed class ScribeCalendarDayTask : StatefulWidget
     public float LineHeight { get; }
     public Vector4 TextColor { get; }
     public ScribeRowMenuHost RowMenu { get; }
+    public Action OnTap { get; }
 
     public override State CreateState() => new ScribeCalendarDayTaskState();
 }
@@ -444,6 +483,7 @@ internal sealed class ScribeCalendarDayTaskState : State<ScribeCalendarDayTask>
         }
 
         return menu.Wrap(new GestureDetector(
+            onTap: _ => Widget.OnTap(),
             onPress: e => menu.Secondary(e, context),
             child: new SizedBox(height: Widget.LineHeight, child: line)));
     }

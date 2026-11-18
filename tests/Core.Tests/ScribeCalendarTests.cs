@@ -221,6 +221,54 @@ public class ScribeCalendarTests
     public void Fit_ReservesTheLastLineForTheOverflowCount(int tasks, int lines, int shown, int hidden) =>
         Assert.Equal((shown, hidden), ScribeCalendarMonth.Fit(tasks, lines));
 
+    // ---- adding a dated task ----
+
+    [Fact]
+    public void TryAddDatedTask_InsertsADatedPlainTaskAtTheIndex()
+    {
+        var doc = new ScribeDocument();
+        doc.AddTask("a");
+        doc.AddTask("b");
+        Assert.True(doc.TryAddDatedTask("  Plant flax ", D(3, 5, 9), 1));
+        var block = doc.Blocks[1];
+        Assert.Equal(ScribeBlockKind.Task, block.Kind);
+        Assert.Equal("Plant flax", block.Text);
+        Assert.Equal(D(3, 5, 9), block.Date);
+        Assert.False(block.RepeatYearly);
+        Assert.Equal(0, block.Depth);
+        Assert.Equal(new[] { "a", "Plant flax", "b" }, doc.Blocks.Select(x => x.Text));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData(null)]
+    public void TryAddDatedTask_RefusesBlankText(string? text)
+    {
+        var doc = new ScribeDocument();
+        Assert.False(doc.TryAddDatedTask(text, D(3, 5, 9), 0));
+        Assert.Empty(doc.Blocks);
+    }
+
+    [Fact]
+    public void TryAddDatedTask_ClipsOverLongTextAndRefusesBadIndex()
+    {
+        var doc = new ScribeDocument();
+        Assert.True(doc.TryAddDatedTask(new string('x', ScribeDocumentCodec.MaxTaskTextLength + 50), D(3, 5, 9), 0));
+        Assert.Equal(ScribeDocumentCodec.MaxTaskTextLength, doc.Blocks[0].Text.Length);
+        Assert.False(doc.TryAddDatedTask("late", D(3, 5, 9), 5));
+        Assert.Single(doc.Blocks);
+    }
+
+    [Fact]
+    public void TryAddDatedTask_IsNotCappedByTheCalendarPolicy()
+    {
+        var policy = ScribeDocumentPolicy.Unlimited with { DeleteBecomesSink = true };
+        var doc = new ScribeDocument();
+        for (int i = 0; i < 300; i++) Assert.True(doc.TryAddDatedTask("t" + i, D(3, 5, 9), doc.Blocks.Count));
+        Assert.True(policy.CanAdd(doc.BlockCount));
+    }
+
     // ---- Delete becomes Sink ----
 
     [Theory]

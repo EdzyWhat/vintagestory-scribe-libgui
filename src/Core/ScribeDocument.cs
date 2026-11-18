@@ -176,6 +176,21 @@ public sealed class ScribeDocument
     public bool InsertTask(int index, string text) =>
         TryInsert(index, new ScribeBlock(ScribeBlockKind.Task, text));
 
+    /// <summary>
+    /// Inserts a plain Task dated <paramref name="date"/> at <paramref name="insertIndex"/>, for a view that
+    /// creates tasks without the editor. The text is trimmed and clipped to
+    /// <see cref="ScribeDocumentCodec.MaxTaskTextLength"/>; the task is unpinned-by-default and does not repeat.
+    /// Returns false (unchanged) for blank text or an out-of-range index.
+    /// </summary>
+    public bool TryAddDatedTask(string? text, ScribeDate date, int insertIndex)
+    {
+        string clean = (text ?? "").Trim();
+        if (clean.Length == 0) return false;
+        if (clean.Length > ScribeDocumentCodec.MaxTaskTextLength)
+            clean = clean.Substring(0, ScribeDocumentCodec.MaxTaskTextLength);
+        return TryInsert(insertIndex, new ScribeBlock(ScribeBlockKind.Task, clean, date: date));
+    }
+
     /// <summary>Adds a freeform text section to the end. Blank/empty text is allowed.</summary>
     public bool AddTextSection(string? text) => InsertTextSection(_blocks.Count, text);
 

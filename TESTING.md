@@ -1170,5 +1170,13 @@ set stay applied while it's collapsed — you only need it expanded to *move* a 
 
 - [ ] `00000137` **Month and filter survive tabs; day change.** Browse to another month and pick a filter, switch to Pinned and back: the same month and filter show. Leave the Calendar open while the in-game day changes (advance time): today's border and the chips update without reopening. Also try a world with a different days-per-month setting if you have one: the grid wraps to that many days.
       *(add-calendar-block 4.1, 4.3)*
-- [ ] `00000138` **Click a day to filter.** Click a day box: the list shows only that day's tasks, the box gets a heavier border and every filter pill goes inactive. Click it again (or a pill) to clear. Change months with a day selected, then come back: the highlight returns on that month.
+- [ ] `00000138` **Click a day to filter.** Click a day's number (or a task on it): the list shows only that day's tasks, the box gets a heavier border and every filter pill goes inactive. Click it again (or a pill) to clear. Change months with a day selected, then come back: the highlight returns on that month.
       *(add-calendar-block 4.5)*
+
+## add-calendar-day-click
+
+- [ ] `00000139` **Click the empty part of a day.** Click blank space inside a day box (not its number, not a task): a popup titled "New task: <date>" opens with a text field already focused. Type text and press Enter (or click Create): the popup closes, the list filters to that day and the task shows on that day. *(add-calendar-day-click 3.1, 3.2)*
+- [ ] `0000013a` **Cancel and blank create.** Open the popup, then press Escape, click Cancel, or click outside the card: nothing is created and the previous filter stays. With an empty field, Enter and Create do nothing. *(add-calendar-day-click 3.1)*
+- [ ] `0000013b` **Click a task and the number.** Left-click a task on a day: the list filters to that day (no menu, no toggle). Right-click it: the row menu still opens. Click the number or a task of the already-selected day: the filter clears. *(add-calendar-day-click 1.2)*
+- [ ] `0000013c` **Create under a lock.** With a second player holding the Edit tab, click empty space in a day, then try creating: you get the "in use" message and no task appears. Also check a crowded day (many tasks): the number and tasks still filter, and any free pixel creates. *(add-calendar-day-click 2.2, 5.2)*
+

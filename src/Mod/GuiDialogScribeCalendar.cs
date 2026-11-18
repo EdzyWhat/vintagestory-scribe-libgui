@@ -23,6 +23,9 @@ public sealed class GuiDialogScribeCalendar : ScribeDialogBase
     /// <summary>The day the list is filtered to; while set, no filter pill is active.</summary>
     private (int Year, int Month, int Day)? selectedDay;
 
+    /// <summary>The day the create popup is open for, if any.</summary>
+    private (int Year, int Month, int Day)? createDay;
+
     /// <summary>The month being viewed, or null to follow today's month.</summary>
     private (int Year, int Month)? viewedMonth;
 
@@ -117,7 +120,14 @@ public sealed class GuiDialogScribeCalendar : ScribeDialogBase
             rowMenu: RowMenu,
             gridHeight: EstimateMonthGridHeight(),
             selectedDay: selectedDay is { } sel && sel.Year == year && sel.Month == month ? sel.Day : null,
-            onDayClicked: day => OnDayClicked(year, month, day));
+            onDayFilter: day => OnDayFilter(year, month, day),
+            onDayCreate: day => OnDayCreate(year, month, day),
+            createTitle: createDay is { } c
+                ? Lang.Get("scribe:calendar-create-title",
+                    ScribeWorldCalendar.Format(capi.World, ScribeDate.Create(c.Year, c.Month, c.Day), DateOrder))
+                : null,
+            onCreateSubmit: OnCreateSubmit,
+            onCreateCancel: OnCreateCancel);
     }
 
     /// <summary>The month grid's share of the central region: the region's height less the tab header, padding,
@@ -138,9 +148,53 @@ public sealed class GuiDialogScribeCalendar : ScribeDialogBase
     }
 
     /// <summary>Filters the list to one day; tapping the selected day again clears it.</summary>
-    private void OnDayClicked(int year, int month, int day)
+    private void OnDayFilter(int year, int month, int day)
     {
         selectedDay = selectedDay == (year, month, day) ? null : (year, month, day);
+        if (IsOpened()) ForceRebuild();
+    }
+
+    /// <summary>Opens the create popup for a day. Refused (with the usual message) while another player holds the
+    /// editor or the document is read-only.</summary>
+    private void OnDayCreate(int year, int month, int day)
+    {
+        if (ReadViewIsReadOnly || RefuseWhileLockedByOther()) return;
+        createDay = (year, month, day);
+        if (IsOpened()) ForceRebuild();
+    }
+
+    private void OnCreateCancel()
+    {
+        createDay = null;
+        if (IsOpened()) RebuildBody();
+    }
+
+    /// <summary>Adds the task to an optimistic copy of the document, sends it, and filters the list to its day.</summary>
+    private void OnCreateSubmit(string text)
+    {
+        if (createDay is not { } day) return;
+        if (RefuseWhileLockedByOther()) return;
+        var date = ScribeDate.Create(day.Year, day.Month, day.Day);
+        var insert = ScribePlayerSettings.NormalizeNewTaskInsert(modSystem.MySettings.NewTaskInsert);
+
+        var bytes = ScribeDocumentCodec.Serialize(host.Document);
+        if (ScribeDocumentCodec.TryDeserialize(bytes, out var copy) && copy is not null
+            && copy.TryAddDatedTask(text, date, copy.InsertIndex(insert)))
+        {
+            host.ApplyLocalOptimisticEdit(copy);
+        }
+        capi.Network.GetChannel(ScribeModSystem.NetworkChannelName).SendPacket(new ScribeAddDatedTaskMessage
+        {
+            DocId = host.Document.DocId.ToByteArray(),
+            Text = text,
+            Year = day.Year,
+            Month = day.Month,
+            Day = day.Day,
+            Insert = (int)insert,
+        });
+
+        selectedDay = day;
+        createDay = null;
         if (IsOpened()) ForceRebuild();
     }
 

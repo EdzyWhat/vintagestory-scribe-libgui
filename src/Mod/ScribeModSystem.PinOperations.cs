@@ -288,6 +288,40 @@ public sealed partial class ScribeModSystem
     }
 
     /// <summary>
+    /// Adds one plain Task dated <paramref name="year"/>/<paramref name="month"/>/<paramref name="day"/> to a
+    /// document from a read view. Resolves the document and refuses (the document unchanged) when another player
+    /// holds the editor lock (the player is told), the document is read-only, the text is blank or the date is
+    /// invalid. The position follows <paramref name="insert"/> against the server's own document. Every outcome
+    /// re-sends the authoritative document (<see cref="IScribeDocumentHost.PersistFromReader"/>) so the sender's
+    /// optimistic copy is replaced. Public for the integration suite.
+    /// </summary>
+    public void AddDatedTaskForPlayer(IServerPlayer player, Guid docId, string? text, int year, int month, int day,
+        ScribeNewTaskInsert insert)
+    {
+        if (sapi is null) return;
+        if (!TryResolveDocHost(docId, out var docHost, player))
+        {
+            Trace("  add-dated-task: source unresolvable for doc {0} — ignored", docId);
+            return;
+        }
+
+        if (docHost!.IsEditorLockHeldByOther(player.PlayerUID))
+        {
+            player.SendIngameError("scribe-lectern-locked", Lang.Get("scribe:scribe-gui-locked"));
+            docHost.PersistFromReader();
+            return;
+        }
+
+        bool changed = !docHost.Policy.ReadOnly
+            && ScribeDate.TryCreate(year, month, day, out var date)
+            && docHost.Policy.CanAdd(docHost.Document.BlockCount)
+            && docHost.Document.TryAddDatedTask(text, date, docHost.Document.InsertIndex(insert));
+
+        docHost.PersistFromReader();
+        Trace("  add-dated-task: {0}", changed ? "applied" : "refused");
+    }
+
+    /// <summary>
     /// Reorders the acting player's own pin list into a client-supplied order (unknown/duplicate ids
     /// ignored, omitted pins preserved). Never touches document block order or another player's list.
     /// Re-pushes when the order changed. Public for the integration suite.

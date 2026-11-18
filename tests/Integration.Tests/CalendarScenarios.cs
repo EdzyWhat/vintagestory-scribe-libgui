@@ -96,4 +96,47 @@ public class CalendarScenarios : AtlasScenarioBase
 
         Assert.Null(board.Document.FindByTaskId(a));
     }
+
+    // ── Adding a dated task from the Calendar view ─────────────────────────────────────────────────
+
+    [AtlasScenario(RollbackWorld = true)]
+    public async Task Adding_a_dated_task_lands_dated_at_the_new_task_position()
+    {
+        var player = await World.JoinPlayer("CalAddDated");
+        var (cal, docId, a, b) = await Seed<BlockEntityScribeCalendar>(player, World.Spawn.Offset(5, 0, 0), "scribe:calendar-north");
+
+        Mod.AddDatedTaskForPlayer(player.Player, docId, "  Plant flax ", 3, 5, 9, ScribeNewTaskInsert.Top);
+        Mod.AddDatedTaskForPlayer(player.Player, docId, "Reap flax", 3, 6, 2, ScribeNewTaskInsert.Bottom);
+
+        var texts = cal.Document.Blocks.Select(x => x.Text).ToArray();
+        Assert.Equal(new[] { "Plant flax", "A", "B", "Reap flax" }, texts);
+        Assert.Equal(ScribeDate.Create(3, 5, 9), cal.Document.Blocks[0].Date);
+        Assert.Equal(ScribeDate.Create(3, 6, 2), cal.Document.Blocks[3].Date);
+        Assert.False(cal.Document.Blocks[0].RepeatYearly);
+        Assert.Equal(new[] { a, b }, cal.Document.Blocks.Skip(1).Take(2).Select(x => x.TaskId));
+    }
+
+    [AtlasScenario(RollbackWorld = true)]
+    public async Task Adding_a_dated_task_is_refused_while_another_player_holds_the_editor()
+    {
+        var holder = await World.JoinPlayer("CalAddHolder");
+        var (cal, docId, _, _) = await Seed<BlockEntityScribeCalendar>(holder, World.Spawn.Offset(5, 0, 0), "scribe:calendar-north");
+        var other = await World.JoinPlayer("CalAddOther");
+
+        Mod.AddDatedTaskForPlayer(other.Player, docId, "Blocked", 3, 5, 9, ScribeNewTaskInsert.Top);
+
+        Assert.Equal(2, cal.Document.Blocks.Count);
+    }
+
+    [AtlasScenario(RollbackWorld = true)]
+    public async Task Adding_a_dated_task_with_blank_text_or_a_bad_date_creates_nothing()
+    {
+        var player = await World.JoinPlayer("CalAddBlank");
+        var (cal, docId, _, _) = await Seed<BlockEntityScribeCalendar>(player, World.Spawn.Offset(5, 0, 0), "scribe:calendar-north");
+
+        Mod.AddDatedTaskForPlayer(player.Player, docId, "   ", 3, 5, 9, ScribeNewTaskInsert.Top);
+        Mod.AddDatedTaskForPlayer(player.Player, docId, "Bad month", 3, 13, 9, ScribeNewTaskInsert.Top);
+
+        Assert.Equal(2, cal.Document.Blocks.Count);
+    }
 }

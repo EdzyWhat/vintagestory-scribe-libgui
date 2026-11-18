@@ -287,7 +287,8 @@ public sealed partial class ScribeModSystem : ModSystem
             .RegisterMessageType<ScribeQuestDecisionSetMessage>()
             .RegisterMessageType<ScribeSetReadViewStateMessage>()
             .RegisterMessageType<ScribeKnownPlayersSyncMessage>()
-            .RegisterMessageType<ScribeSetTaskDateMessage>();
+            .RegisterMessageType<ScribeSetTaskDateMessage>()
+            .RegisterMessageType<ScribeAddDatedTaskMessage>();
     }
 
     /// <summary>Server-side pin store accessor. Null on the client.</summary>
@@ -438,6 +439,7 @@ public sealed partial class ScribeModSystem : ModSystem
         channel.SetMessageHandler<ScribeDismissQuestPromptMessage>(OnServerReceivedDismissQuestPrompt);
         channel.SetMessageHandler<ScribeSetReadViewStateMessage>(OnServerReceivedSetReadViewState);
         channel.SetMessageHandler<ScribeSetTaskDateMessage>(OnServerReceivedSetTaskDate);
+        channel.SetMessageHandler<ScribeAddDatedTaskMessage>(OnServerReceivedAddDatedTask);
 
         // Persist/load the pin + settings stores with the save game (the WaypointMapLayer pattern).
         api.Event.SaveGameLoaded += OnSaveGameLoaded;

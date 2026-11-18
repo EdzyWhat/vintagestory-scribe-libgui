@@ -85,7 +85,7 @@ Calendar Handbook (TheJimmyBlaze) and Wall Calendar (nikok).
 | 3 | Notebook dating: Add/Change/Clear date and Repeat yearly in the row menu, date chip, date picker | 1, 2 |
 | 4a | `add-pinned-task-dates`: the pin snapshot carries the date, Pin Tab and HUD rows show the date chip, HUD chips follow the day | 2, 3 |
 | 4b | `add-date-reminders`: reminding chip colour, opt-in chat alerts, login summary, reminder Settings | 4a |
-| 5 | `add-calendar-block`: wall block, split view (filterable list plus month view), Today button. Read-only month view: clicking a day to create a task, and the editor's look around a calendar, are a follow-up | 2, 3 |
+| 5 | `add-calendar-block`: wall block, split view (filterable list plus month view), Today button. Month view: clicking a day to create a task is `add-calendar-day-click`; the editor's look around a calendar is a follow-up | 2, 3 |
 | 5b | `add-repeat-cadences`: Repeat submenu (Does not repeat, Daily, Monthly, Yearly, Custom), Custom window with end rules, completing a repeating task creates the next instance | 3, 5 |
 | 6 | Year view: 12-month grid, year navigation (world start to 10 years ahead), Today button | 5 |
 | 7 | Calendar block face: month name, day grid, today marker, marks on days with tasks | 5 |
@@ -96,8 +96,9 @@ Calendar Handbook (TheJimmyBlaze) and Wall Calendar (nikok).
   overdue, completed, incomplete, undated.
 - **Right side:** the month view or the year view.
 - **Month view:** day rectangles with the day number top-left, wrapped to fit the world's days per
-  month (there are no weekdays). Today has an accent border. Click a day to create a task, click a
-  task to edit it, right-click for the row menu, previous and next month, a way into the year view, and
+  month (there are no weekdays). Today has an accent border. Click a day's number or a task to filter the
+  list to that day, click empty space in a day to create a plain task dated for it (a small popup),
+  right-click for the row menu, previous and next month, a way into the year view, and
   a Today button, always shown, on one row with previous, next and the left-aligned title.
 - **Year view:** 12 small months with day numbers. Days with tasks are shaded, stronger with more
   tasks. Clicking a month opens it. Previous and next year, and a Today button.

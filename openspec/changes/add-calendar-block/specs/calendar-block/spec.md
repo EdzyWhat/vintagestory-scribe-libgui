@@ -82,14 +82,13 @@ and next buttons and the title SHALL share one row above the grid, in that order
 - **WHEN** the world's date changes while the dialog is open
 - **THEN** the today border and the list statuses update without reopening
 
-### Requirement: The Calendar view offers the row menu and does not create tasks
+### Requirement: The Calendar view offers the row menu and creates dated tasks only from a day
 
 Right-clicking a task, in the list or on a day, SHALL open the standard row menu with its date entries (Add
 date or Change date and Clear date, Pin or Unpin, Delete), offered on every plain Task of a Calendar
-document, with the existing refusals (such as a locked editor). Left-clicking a task SHALL NOT create or
-open anything, and left-clicking a day SHALL only filter the list to that day (see the day filter
-requirement). Tasks SHALL be created and their text edited in the Edit tab, as on the
-Chalkboard.
+document, with the existing refusals (such as a locked editor). Left-clicking a task in the list SHALL NOT
+create or open anything. Text editing of existing tasks SHALL stay in the Edit tab, as on the Chalkboard.
+Left-clicks on a day box are specified by the day click requirements.
 
 #### Scenario: Row menu
 - **WHEN** a player right-clicks a dated task on a day
@@ -98,10 +97,6 @@ Chalkboard.
 #### Scenario: Dating an undated task
 - **WHEN** a player right-clicks an undated task in the list and chooses Add date
 - **THEN** the date picker opens, and on confirming the task moves from "Undated" to its day
-
-#### Scenario: Clicking does not create
-- **WHEN** a player left-clicks an empty day
-- **THEN** no task is created and no editor opens
 
 ### Requirement: Clicking a day filters the list to that day
 
