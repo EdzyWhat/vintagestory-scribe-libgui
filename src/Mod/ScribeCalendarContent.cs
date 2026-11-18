@@ -256,35 +256,28 @@ internal sealed class ScribeCalendarContent : StatelessWidget
         var navStyle = new TextStyle { FontSize = 14f, Color = colors.OnPrimary, FontFamily = ScribeTaskFont.ButtonFamily };
         Widget NavButton(string glyph, Action onTap) => new Button(child: new Text(glyph, navStyle), onTap: _ => onTap());
 
+        // One row, as in Google Calendar: Today, previous, next, then the month title left-aligned.
         var header = new Row(
             spacing: 6f,
             crossAxisAlignment: CrossAxisAlignment.Center,
             mainAxisSize: MainAxisSize.Max,
             children: new Widget[]
             {
+                NavButton(Lang.Get("scribe:calendar-today"), OnToday),
                 NavButton("<", OnPreviousMonth),
-                // Centered by the text's own alignment: a Center here would claim the whole pane's height.
-                new Expanded(child: new Text(MonthTitle, new TextStyle
+                NavButton(">", OnNextMonth),
+                new Expanded(child: new Padding(EdgeInsets.Only(left: 4f), child: new Text(MonthTitle, new TextStyle
                 {
                     FontSize = Style.FontSize * 1.05f,
                     Weight = FontWeight.Bold,
                     Color = colors.OnSurface,
                     FontFamily = ScribeTaskFont.ButtonFamily,
                     SoftWrap = true,
-                    Align = TextAlignment.Center,
-                })),
-                NavButton(">", OnNextMonth),
+                    Align = TextAlignment.Left,
+                }))),
             });
 
         var pane = new List<Widget> { header };
-        if (!Month.IsTodaysMonth)
-        {
-            // A Row centers it without claiming the pane's height (a Center would).
-            pane.Add(new Row(
-                mainAxisAlignment: MainAxisAlignment.Center,
-                mainAxisSize: MainAxisSize.Max,
-                children: new Widget[] { NavButton(Lang.Get("scribe:calendar-today"), OnToday) }));
-        }
 
         int columns = ScribeCalendarMonth.ColumnsFor(Month.Days.Count);
         float cellFont = Style.FontSize * 0.78f;

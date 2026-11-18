@@ -1149,7 +1149,7 @@ set stay applied while it's collapsed — you only need it expanded to *move* a 
 - [ ] `00000130` **Place and open.** Place a Calendar against a wall on each of the four sides, then right-click it: it hangs like a Chalkboard, faces outward, can be walked through, breaks when its wall is removed, and opens on a Calendar view (task list left, month right) with the Edit, Pinned and Guest Book tabs still in the nav column.
       *(add-calendar-block 2.2, 4.1)*
 
-- [ ] `00000131` **Month view layout.** Open a Calendar: the title shows the month name and year (Year 1 is the first), one box per day wrapped into rows, today's box has an accent border, no Today button shows. Click `>` through the end of a year and `<` back: the year rolls over, a Today button appears off today's month and returns you to it.
+- [ ] `00000131` **Month view layout.** Open a Calendar: the title shows the month name and year (Year 1 is the first), one box per day wrapped into rows, today's box has an accent border; Today, `<` and `>` sit on one row left of the title. Click `>` through the end of a year and `<` back: the year rolls over, and Today returns you to today's month.
       *(add-calendar-block 4.3)*
 
 - [ ] `00000132` **Fill it with dated tasks.** In the Edit tab add several tasks, then date them from the row menu (some today, some earlier, some later, two on one day, one checked, one left undated). Back in the Calendar view each dated task shows on its day in the month, a checked one dimmed with a line through it, and a day with more tasks than fit shows "+N more".

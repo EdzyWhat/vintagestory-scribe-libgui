@@ -59,20 +59,20 @@ wrapped into rows to fit the world's days per month (no weekdays). The viewed mo
 month. Today's rectangle SHALL have an accent border. Each day SHALL list its tasks by their text, completed
 tasks struck through and dimmed, and show a count when its tasks do not all fit. The title SHALL show the
 month name and the displayed year (years count from 1). Previous and next buttons SHALL move one month,
-crossing years. A Today button SHALL appear whenever the viewed month is not today's month and SHALL return to
-it. A stored day past the end of its month SHALL show on the month's last day.
+crossing years. A Today button SHALL always be shown and SHALL return to today's month. The Today, previous
+and next buttons and the title SHALL share one row above the grid, in that order, with the title left-aligned. A stored day past the end of its month SHALL show on the month's last day.
 
 #### Scenario: Opening
 - **WHEN** a player opens a Calendar
-- **THEN** the month view shows today's month with today's day bordered and no Today button
+- **THEN** the month view shows today's month with today's day bordered
 
 #### Scenario: Navigating
 - **WHEN** a player clicks next on the last month of a year
-- **THEN** the view shows the first month of the next year and a Today button appears
+- **THEN** the view shows the first month of the next year
 
 #### Scenario: Returning to today
 - **WHEN** a player clicks Today
-- **THEN** the view shows today's month and the Today button disappears
+- **THEN** the view shows today's month
 
 #### Scenario: Crowded day
 - **WHEN** a day holds more tasks than fit its rectangle

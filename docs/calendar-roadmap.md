@@ -98,7 +98,7 @@ Calendar Handbook (TheJimmyBlaze) and Wall Calendar (nikok).
 - **Month view:** day rectangles with the day number top-left, wrapped to fit the world's days per
   month (there are no weekdays). Today has an accent border. Click a day to create a task, click a
   task to edit it, right-click for the row menu, previous and next month, a way into the year view, and
-  a Today button when not on today's month.
+  a Today button, always shown, on one row with previous, next and the left-aligned title.
 - **Year view:** 12 small months with day numbers. Days with tasks are shaded, stronger with more
   tasks. Clicking a month opens it. Previous and next year, and a Today button.
 - **Block face:** drawn in the world following the vanilla Sign's text renderer. This is new
