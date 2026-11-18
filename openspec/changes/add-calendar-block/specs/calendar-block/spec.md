@@ -86,8 +86,9 @@ it. A stored day past the end of its month SHALL show on the month's last day.
 
 Right-clicking a task, in the list or on a day, SHALL open the standard row menu with its date entries (Add
 date or Change date and Clear date, Pin or Unpin, Delete), offered on every plain Task of a Calendar
-document, with the existing refusals (such as a locked editor). Left-clicking an empty day or a task SHALL
-NOT create or open anything. Tasks SHALL be created and their text edited in the Edit tab, as on the
+document, with the existing refusals (such as a locked editor). Left-clicking a task SHALL NOT create or
+open anything, and left-clicking a day SHALL only filter the list to that day (see the day filter
+requirement). Tasks SHALL be created and their text edited in the Edit tab, as on the
 Chalkboard.
 
 #### Scenario: Row menu
@@ -98,9 +99,24 @@ Chalkboard.
 - **WHEN** a player right-clicks an undated task in the list and chooses Add date
 - **THEN** the date picker opens, and on confirming the task moves from "Undated" to its day
 
-#### Scenario: Clicking does nothing
+#### Scenario: Clicking does not create
 - **WHEN** a player left-clicks an empty day
 - **THEN** no task is created and no editor opens
+
+### Requirement: Clicking a day filters the list to that day
+
+Left-clicking a day box SHALL filter the list to the tasks dated that day (by clamped date, done or not),
+highlight that day's box with a heavier border, and leave no filter pill active. Clicking the highlighted day
+again, or any filter pill, SHALL clear the day filter. The selection SHALL survive changing the viewed month
+(the highlight shows only while that month is viewed) and tab switches.
+
+#### Scenario: Selecting a day
+- **WHEN** a player clicks day 9 of the viewed month
+- **THEN** the list shows only the tasks dated day 9, the day 9 box is highlighted and no pill is active
+
+#### Scenario: Clearing the day
+- **WHEN** a day is selected and the player clicks a filter pill
+- **THEN** the pill's filter applies and no day is highlighted
 
 ### Requirement: Completing a task on a Calendar never deletes it
 

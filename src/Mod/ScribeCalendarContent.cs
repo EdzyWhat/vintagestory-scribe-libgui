@@ -36,7 +36,7 @@ internal sealed class ScribeCalendarContent : StatelessWidget
         IReadOnlyList<ScribeReadRowData> rows,
         IReadOnlyList<int> listOrder,
         IReadOnlyDictionary<ScribeCalendarFilter, int> filterCounts,
-        ScribeCalendarFilter activeFilter,
+        ScribeCalendarFilter? activeFilter,
         Action<ScribeCalendarFilter> onFilterChanged,
         ScribeCalendarMonth month,
         string monthTitle,
@@ -54,8 +54,12 @@ internal sealed class ScribeCalendarContent : StatelessWidget
         bool readOnly,
         bool showSubtitleRow,
         ScribeRowMenuHost rowMenu,
-        float gridHeight)
+        float gridHeight,
+        int? selectedDay,
+        Action<int> onDayClicked)
     {
+        SelectedDay = selectedDay;
+        OnDayClicked = onDayClicked;
         GridHeight = gridHeight;
         Rows = rows;
         ListOrder = listOrder;
@@ -85,7 +89,7 @@ internal sealed class ScribeCalendarContent : StatelessWidget
     public IReadOnlyList<ScribeReadRowData> Rows { get; }
     public IReadOnlyList<int> ListOrder { get; }
     public IReadOnlyDictionary<ScribeCalendarFilter, int> FilterCounts { get; }
-    public ScribeCalendarFilter ActiveFilter { get; }
+    public ScribeCalendarFilter? ActiveFilter { get; }
     public Action<ScribeCalendarFilter> OnFilterChanged { get; }
     public ScribeCalendarMonth Month { get; }
     public string MonthTitle { get; }
@@ -103,6 +107,12 @@ internal sealed class ScribeCalendarContent : StatelessWidget
     public bool ReadOnly { get; }
     public bool ShowSubtitleRow { get; }
     public ScribeRowMenuHost RowMenu { get; }
+
+    /// <summary>The day of the viewed month the list is filtered to, if any; its box is highlighted.</summary>
+    public int? SelectedDay { get; }
+
+    /// <summary>Called with a day number when a day box is tapped.</summary>
+    public Action<int> OnDayClicked { get; }
 
     /// <summary>The estimated height the month grid has to fill.</summary>
     public float GridHeight { get; }
@@ -348,22 +358,25 @@ internal sealed class ScribeCalendarContent : StatelessWidget
             }));
         }
 
+        bool selected = SelectedDay == day.Day;
         return new SizedBox(
             height: cellHeight,
-            child: new Container(
+            child: new GestureDetector(
+                onTap: _ => OnDayClicked(day.Day),
+                child: new Container(
                 style: new BoxStyle
                 {
                     Color = colors.SurfaceHigh with { W = 1f },
                     CornerRadius = new Vector4(4f),
-                    BorderThickness = day.IsToday ? 2f : 1f,
-                    BorderColor = day.IsToday ? colors.Primary : colors.Border,
+                    BorderThickness = selected || day.IsToday ? 2f : 1f,
+                    BorderColor = selected ? colors.OnSurface : day.IsToday ? colors.Primary : colors.Border,
                     Padding = EdgeInsets.Symmetric(horizontal: 4f, vertical: 2f),
                 },
                 child: new Column(
                     spacing: 0,
                     crossAxisAlignment: CrossAxisAlignment.Stretch,
                     mainAxisSize: MainAxisSize.Max,
-                    children: lines)));
+                    children: lines))));
     }
 }
 

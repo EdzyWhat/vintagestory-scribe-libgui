@@ -1170,3 +1170,5 @@ set stay applied while it's collapsed — you only need it expanded to *move* a 
 
 - [ ] `00000137` **Month and filter survive tabs; day change.** Browse to another month and pick a filter, switch to Pinned and back: the same month and filter show. Leave the Calendar open while the in-game day changes (advance time): today's border and the chips update without reopening. Also try a world with a different days-per-month setting if you have one: the grid wraps to that many days.
       *(add-calendar-block 4.1, 4.3)*
+- [ ] `00000138` **Click a day to filter.** Click a day box: the list shows only that day's tasks, the box gets a heavier border and every filter pill goes inactive. Click it again (or a pill) to clear. Change months with a day selected, then come back: the highlight returns on that month.
+      *(add-calendar-block 4.5)*

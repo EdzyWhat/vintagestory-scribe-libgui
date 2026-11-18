@@ -19,7 +19,8 @@
 - [x] 4.1 Add `ScribeLecternView.Calendar`, `GuiDialogScribeCalendar` (thin subclass with the Chalkboard-style theme seams as needed), the landing-view override, the nav button, and view switching that keeps the viewed month and filter for the life of the dialog.
 - [x] 4.2 Build the left list: filter pills (reusing the pill widget and style of the read view), rows under the date-sorted order with date chips, the "Undated" section, the empty state, right-click for the row menu, struck-through and dimmed completed rows.
 - [x] 4.3 Build the month view: title with month name and displayed year, previous and next, Today button shown only off today's month, day boxes wrapped to the world's days per month, today's accent border, task text and "+N" overflow, completed tasks struck through and dimmed, vertical scroll when the grid cannot fit; the view rebuilds when the in-game date changes (reuse `ShouldRebuildForDayChange`).
-- [x] 4.4 Right-click a task in the list or on a day opens the standard row menu with date entries on every plain Task; left-clicking a day or a task does nothing.
+- [x] 4.4 Right-click a task in the list or on a day opens the standard row menu with date entries on every plain Task; left-clicking a task does nothing.
+- [x] 4.5 Left-clicking a day filters the list to that day: highlighted box, no active pill, click again or a pill to clear, selection kept across month changes.
 
 ## 5. Lang and docs
 

@@ -20,6 +20,9 @@ public sealed class GuiDialogScribeCalendar : ScribeDialogBase
 {
     private ScribeCalendarFilter filter = ScribeCalendarFilter.All;
 
+    /// <summary>The day the list is filtered to; while set, no filter pill is active.</summary>
+    private (int Year, int Month, int Day)? selectedDay;
+
     /// <summary>The month being viewed, or null to follow today's month.</summary>
     private (int Year, int Month)? viewedMonth;
 
@@ -78,9 +81,14 @@ public sealed class GuiDialogScribeCalendar : ScribeDialogBase
 
         var counts = ScribeCalendarFilterRules.All.ToDictionary(
             f => f, f => ScribeCalendarFilterRules.Count(blocks, f, today, shape));
-        var order = ScribeCalendarFilterRules.Ordered(blocks, filter, today, shape);
-
         var (year, month) = viewedMonth ?? (today.Year, today.Month);
+        IReadOnlyList<int> order;
+        if (selectedDay is { } picked)
+        {
+            var pickedMonth = ScribeCalendarMonth.Build(picked.Year, picked.Month, blocks, today, shape);
+            order = pickedMonth.Days[Math.Min(picked.Day, pickedMonth.Days.Count) - 1].BlockIndices;
+        }
+        else order = ScribeCalendarFilterRules.Ordered(blocks, filter, today, shape);
         var monthModel = ScribeCalendarMonth.Build(year, month, blocks, today, shape);
         string title = Lang.Get("scribe:calendar-month-title",
             Lang.Get("month-" + (EnumMonth)monthModel.Month), monthModel.Year);
@@ -89,7 +97,7 @@ public sealed class GuiDialogScribeCalendar : ScribeDialogBase
             rows: rows,
             listOrder: order,
             filterCounts: counts,
-            activeFilter: filter,
+            activeFilter: selectedDay is null ? filter : null,
             onFilterChanged: OnFilterChanged,
             month: monthModel,
             monthTitle: title,
@@ -107,7 +115,9 @@ public sealed class GuiDialogScribeCalendar : ScribeDialogBase
             readOnly: ReadViewIsReadOnly,
             showSubtitleRow: modSystem.VisualTuning.ShowSubtitleRow,
             rowMenu: RowMenu,
-            gridHeight: EstimateMonthGridHeight());
+            gridHeight: EstimateMonthGridHeight(),
+            selectedDay: selectedDay is { } sel && sel.Year == year && sel.Month == month ? sel.Day : null,
+            onDayClicked: day => OnDayClicked(year, month, day));
     }
 
     /// <summary>The month grid's share of the central region: the region's height less the tab header, padding,
@@ -121,8 +131,16 @@ public sealed class GuiDialogScribeCalendar : ScribeDialogBase
 
     private void OnFilterChanged(ScribeCalendarFilter picked)
     {
-        if (filter == picked) return;
+        if (filter == picked && selectedDay is null) return;
         filter = picked;
+        selectedDay = null;
+        if (IsOpened()) ForceRebuild();
+    }
+
+    /// <summary>Filters the list to one day; tapping the selected day again clears it.</summary>
+    private void OnDayClicked(int year, int month, int day)
+    {
+        selectedDay = selectedDay == (year, month, day) ? null : (year, month, day);
         if (IsOpened()) ForceRebuild();
     }
 
