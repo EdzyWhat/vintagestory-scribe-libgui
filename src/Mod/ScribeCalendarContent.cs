@@ -318,7 +318,8 @@ internal sealed class ScribeCalendarContent : StatelessWidget
             {
                 FontSize = fontSize,
                 Weight = day.IsToday ? FontWeight.Bold : FontWeight.Normal,
-                Color = day.IsToday ? colors.Primary : colors.OnSurfaceVariant,
+                // Primary is a dark green that vanishes on the dark boards; the border already marks today.
+                Color = day.IsToday ? colors.OnSurface : colors.OnSurfaceVariant,
                 FontFamily = ScribeTaskFont.ButtonFamily,
             }),
         };
