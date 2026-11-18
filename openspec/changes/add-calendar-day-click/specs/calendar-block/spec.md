@@ -3,7 +3,7 @@
 ### Requirement: The Calendar view offers the row menu and creates dated tasks only from a day
 
 Right-clicking a task, in the list or on a day, SHALL open the standard row menu with its date entries (Add
-date or Change date and Clear date, Pin or Unpin, Delete), offered on every plain Task of a Calendar
+date or Change date and Clear date, Pin or Unpin, Delete), offered on every datable row (a Task, Tracker or Link not placed by an assignment) of a Calendar
 document, with the existing refusals (such as a locked editor). Left-clicking a task in the list SHALL NOT
 create or open anything. Text editing of existing tasks SHALL stay in the Edit tab, as on the Chalkboard.
 Left-clicks on a day box are specified by the day click requirements.

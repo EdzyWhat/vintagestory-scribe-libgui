@@ -6,7 +6,10 @@ The row menu SHALL offer **Add date** on an undated datable task and **Change da
 dated datable task, in the read view and the editor view of a Notebook, Clockmaker's Notebook, Lectern,
 Chalkboard or Scriptorium document, and in the editor view of the Assignment Desk's own document (the Desk's
 Editor tab; the Desk has no read view). A row is datable when it is a Task, a Tracker or a Link (not a note,
-craft or quest objective) that was not placed by an assignment. Date entries SHALL form their own
+craft or quest objective) that was not placed by an assignment, except on the Assignment Desk's Editor tab,
+where only a Task is datable because an assignment carries a due date for a plain Task only. A Craft's
+generated ingredient Trackers are Trackers and are datable like any other. A Link that opens a quest is a
+Link and is datable like any other. Date entries SHALL form their own
 group between the pin entries and Delete. They SHALL NOT be offered when the task is not datable, in a read
 view whose document is read-only (a hard or fired Tablet), on a wet Tablet, or on a staged row of the
 Assignment Desk's Create Assignments tab. A depth-1 subtask is datable. The Pin Tab offers the date entries
@@ -31,37 +34,84 @@ capability states.
 - **THEN** the menu has no date entries
 
 #### Scenario: The Assignment Desk's own document
-- **WHEN** a player right-clicks a task, tracker or link on the Assignment Desk's Editor tab
+- **WHEN** a player right-clicks a task on the Assignment Desk's Editor tab
 - **THEN** the menu lists the date entries like a Notebook's editor does
+
+#### Scenario: A tracker or link on the Assignment Desk's Editor tab
+- **WHEN** a player right-clicks a tracker or a link on the Assignment Desk's Editor tab
+- **THEN** the menu has no date entries
+
+#### Scenario: A craft's ingredient tracker
+- **WHEN** a player right-clicks an ingredient tracker under a Craft in a Notebook
+- **THEN** the menu lists the date entries like any tracker's, and the date survives the Craft's ingredients being reconciled or its batch size changing
+
+#### Scenario: A quest link
+- **WHEN** a player right-clicks a Link that opens a quest in a Notebook
+- **THEN** the menu lists the date entries like any link's, and a dated quest link shows the same chip
 
 #### Scenario: Scriptorium and Chalkboard documents
 - **WHEN** a player right-clicks a task in the read view of a Scriptorium's document or a Chalkboard
 - **THEN** the menu lists the date entries like a Notebook's
 
 #### Scenario: A task placed by an assignment
-- **WHEN** a player right-clicks an accepted assigned task in a Notebook
+- **WHEN** a player right-clicks an accepted assigned task, or an assigned tracker or link, in a Notebook
 - **THEN** the menu has no date entries
 
 #### Scenario: A subtask
 - **WHEN** a player right-clicks a depth-1 subtask in the read view
 - **THEN** the menu lists the date entries
 
+### Requirement: The Repeat yearly entry
+
+On a dated plain Task (a Task not placed by an assignment) the date group SHALL include **Repeat yearly**, a
+checkbox entry that shows whether the task repeats and, when chosen, toggles it and leaves the menu open. The
+menu SHALL show the document's current state of the flag and of the date entries at all times, including after
+another player changes them, while Pin and Unpin keep the label the menu opened with. **Repeat yearly** SHALL
+NOT be offered on an undated task, or on a Tracker or a Link, dated or not.
+
+#### Scenario: Repeat yearly stays open
+- **WHEN** a player chooses Repeat yearly on a dated task
+- **THEN** the task's repeat state flips, the entry shows the new state, and the menu stays open
+
+#### Scenario: Two quick toggles
+- **WHEN** a player chooses Repeat yearly twice in a row in the read view before the server replies
+- **THEN** the task ends up as it started, not set twice
+
+#### Scenario: Another player changes the date while the menu is open
+- **WHEN** a menu is open on an undated task and another player dates it
+- **THEN** the open menu shows Change date, Clear date and Repeat yearly instead of Add date
+
+#### Scenario: The task loses its date while the menu is open
+- **WHEN** a menu is open with Repeat yearly and another player clears the task's date
+- **THEN** the open menu shows Add date and no Repeat yearly
+
+#### Scenario: A refused toggle shows the true state
+- **WHEN** a player chooses Repeat yearly in the read view while another player holds the editor lock
+- **THEN** the standard locked message appears and the menu, still open, shows the state it had before
+
+#### Scenario: No repeat on a dated tracker or link
+- **WHEN** a player right-clicks a dated tracker or a dated link
+- **THEN** the menu lists Change date and Clear date and no repeat entry
+
 ### Requirement: Date chip content and status
 
 A Task, Tracker or Link block that has a date SHALL show a chip, whether it is a plain row or an assigned task (an assigned
 task shows the due date its assigner gave it, in whatever state the assignment is in). The chip is shown
-under its text containing the date, in the player's Date order with
+under the row's content (a Task's text, a Tracker's counter and item name, a Link's label or item name)
+containing the date, in the player's Date order with
 years counted from 1, and its status: "Due today" on the day, "in 1 day" or "in N days" before it, "Overdue
 (1 day)" or "Overdue (N days)" after it while unchecked, counted from the task's date clamped to its month's
-end. A checked task SHALL show only the date. The chip sits under the task text as for any dated task; on an
+end. A checked task SHALL show only the date. The chip sits under the row's content as for any dated task; on an
 assigned task the assigned-info marker (the scroll icon at the row's leading edge) keeps its slot. Chips
 SHALL show on: the read and editor rows of a Notebook, Clockmaker's Notebook, Lectern, Chalkboard,
 Scriptorium and the Assignment Desk's own document; the Pin Tab (in a dialog that offers dates) and the HUD,
 built from the pin's snapshot (see `pinned-task-tab` and `pinned-task-hud`); the Inbox and Sent Assignment
 History rows (see `inbox-tab`); the staged rows of the Assignment Desk's Create Assignments tab (see
-`assignment-multi-item-creation`); and the rows of the Task Notice dialog (see `task-notice-item`). Undated
+`assignment-multi-item-creation`); and the rows of the Task Notice dialog (see `task-notice-item`). The
+assignment surfaces (Inbox, Sent Assignment History, staged rows and Task Notice) show a chip for a plain Task
+only, as those capabilities state, because an assignment carries a due date for a plain Task only. Undated
 rows and other block kinds (notes, crafts, quest objectives) SHALL show no chip, and no row in a Tablet shows a chip. A depth-1 subtask's chip
-SHALL sit under its own text.
+SHALL sit under its own content.
 
 #### Scenario: Upcoming task
 - **WHEN** a task is dated 3 days from today and unchecked
@@ -105,7 +155,7 @@ SHALL sit under its own text.
 - **THEN** its chip shows only the date
 
 #### Scenario: A pinned dated task shows its chip on the pin surfaces
-- **WHEN** a dated plain task is pinned
+- **WHEN** a dated task, tracker or link is pinned
 - **THEN** its Pin Tab row (outside a Tablet) and its HUD row show the same status and date the Notebook row
   shows
 
@@ -115,23 +165,30 @@ SHALL sit under its own text.
 
 #### Scenario: A dated tracker shows its chip
 - **WHEN** a tracker is dated 3 days from today and unchecked
-- **THEN** its row shows the chip "in 3 days" and the date under its text and counter
+- **THEN** its row shows the chip "in 3 days" and the date under its counter and item name
 
 #### Scenario: A dated link shows its chip
 - **WHEN** a link is dated today and unchecked
 - **THEN** its row shows the chip "Due today" and the date, and opening the link does not change the date
 
+#### Scenario: A dated tracker staged for assignment shows no due date
+- **WHEN** an assigner stages a dated Tracker from a Notebook on the Assignment Desk's Create Assignments tab
+- **THEN** its staged row shows no chip, and it is sent without a due date
+
 ### Requirement: The server applies one date operation at a time
 
 A read-view date change SHALL be sent as one operation: set a date (keeping the task's repeat state), clear
-the date, or set the repeat state. The server SHALL refuse a change when the document cannot be resolved,
-the task id is unknown, the row is not datable, the document is read-only, the date is invalid (month
+the date, or set the repeat state. A *plain Task* is a Task that was not placed by an assignment. The server
+SHALL refuse a set or clear when the document cannot be resolved, the task id is unknown, the row is not
+datable, the document is read-only, and a repeat change when the row is not a plain Task, the date is invalid (month
 outside 1 to 12, day outside 1 to 255, year outside 1 to 9999), or another player holds the editor lock. On
 every refusal the server SHALL send the authoritative document to the player who sent the change, so the
 player's view shows the true state. A refusal for the editor lock SHALL also show the standard locked
-message. A refusal because the row exists but is not datable (a note, craft, quest objective or assigned task) or because
-the document is read-only SHALL also send the sender an in-game error that the task's date can't be
-changed. The other refusals (unresolvable document, unknown task, invalid date) show no message. A change
+message. A refusal because the row exists but is not datable (a note, craft, quest objective or assigned row), a repeat
+change for a row that is not a plain Task (a Tracker or Link, setting or clearing the flag, dated or not), or
+because the document is read-only SHALL also send the sender an in-game error that the task's date can't be
+changed. The row-kind check comes before the no-op check: a repeat change on a Tracker or Link is refused with
+the error even when it would change nothing. The other refusals (unresolvable document, unknown task, invalid date) show no message. A change
 that leaves the task as it already is (setting the date it has, clearing an undated task, a repeat change on
 an undated task or to the value it already has) SHALL show no message. A change that is not refused SHALL be
 persisted for every viewer.
@@ -150,9 +207,17 @@ persisted for every viewer.
 - **THEN** the task is unchanged, no message is shown, and the sender's view shows the unchanged task
 
 #### Scenario: Not a datable task
-- **WHEN** the server receives a set-date for a note, a craft, a quest objective or an assigned task
+- **WHEN** the server receives a set-date for a note, a craft, a quest objective, an assigned task or an assigned tracker
 - **THEN** the task is unchanged, the sender's view shows the unchanged task, and the sender sees an in-game
   error that the date can't be changed
+
+#### Scenario: The server dates a tracker or a link
+- **WHEN** the server receives a set-date for a tracker or a link that is not assigned, and later a clear
+- **THEN** the date is stored and persisted, then cleared, and no message is shown
+
+#### Scenario: The server refuses repeat on a tracker or link
+- **WHEN** the server receives a repeat change, setting or clearing the flag, for a tracker or a link
+- **THEN** the row is unchanged, the sender's view shows the unchanged row, and the sender sees the in-game error that the date can't be changed
 
 #### Scenario: Read-only document
 - **WHEN** the server receives a set-date for a task on a hard or fired Tablet
@@ -177,17 +242,16 @@ persisted for every viewer.
 
 ## ADDED Requirements
 
-### Requirement: Repeat is offered on plain Tasks only
+### Requirement: A Tracker or Link never repeats
 
-A repeat entry (Repeat yearly, or the Repeat submenu that replaces it) SHALL be offered only on a dated plain
-Task. A dated Tracker or Link SHALL NOT be offered it, and the server SHALL refuse a repeat change for a row
-that is not a plain Task without changing the row. The refusal SHALL send the sender the authoritative
-document and the in-game error that the date can't be changed.
+Repeating SHALL apply to plain Tasks only. A Tracker or Link that carries a stored repeat flag (for example
+from an imported JSON document) SHALL ignore it: checking such a row does not roll its date over or uncheck
+it, and it is never offered a repeat entry.
 
-#### Scenario: No repeat on a dated tracker
-- **WHEN** a player right-clicks a dated tracker
-- **THEN** the menu lists Change date and Clear date and no repeat entry
+#### Scenario: A stored repeat flag on a tracker
+- **WHEN** a tracker with a date in the past and a stored repeat flag is checked
+- **THEN** it stays checked on its date and no next instance is created
 
-#### Scenario: The server refuses repeat on a link
-- **WHEN** the server receives a repeat change for a dated link
-- **THEN** the link is unchanged and the sender sees the in-game error
+#### Scenario: Imported dates become visible
+- **WHEN** a document that already holds a dated tracker (from an import or a Scriptorium copy) is opened
+- **THEN** the tracker shows its chip, appears on the Calendar and classifies like any dated task

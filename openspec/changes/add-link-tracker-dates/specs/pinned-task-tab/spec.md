@@ -5,7 +5,7 @@ In a dialog that offers dates (every Scribe dialog with a Pin Tab except a Table
 for a Task, Tracker or Link that has a date SHALL show the same date chip a Notebook row shows, built from the pin's
 snapshot (so it appears with the source document unloaded): for an unchecked task the status and the date,
 and for a checked task the date alone, dimmed. The date SHALL be formatted in the viewing player's Date
-order with years counted from 1. The chip sits beneath the task text, wraps with it, and does not change the
+order with years counted from 1. The chip sits beneath the row's content (a Task's text, a Tracker's counter and item name, a Link's name), wraps with it, and does not change the
 row's other controls; a row without a chip is exactly as tall as it was before dates. A pin of an accepted
 assigned task shows the chip for the due date its assigner gave it, like any dated task, beneath the text
 with the assigned-info marker keeping its leading slot. Rows of other kinds (notes, crafts, quest objectives), undated rows and orphaned pins
@@ -48,7 +48,15 @@ across a day change updates on its next rebuild.
 
 #### Scenario: A pinned dated tracker shows its date
 - **WHEN** the Pin Tab lists a pinned tracker dated for three days from today
-- **THEN** its row shows the status and the date beneath the text, and its have/need counter is unchanged
+- **THEN** its row shows the status and the date beneath its counter and item name, and its have/need counter is unchanged
+
+#### Scenario: A pinned dated link shows its date
+- **WHEN** the Pin Tab lists a pinned link dated for three days from today
+- **THEN** its row shows the status and the date beneath the link's name
+
+#### Scenario: Dating or clearing a pinned tracker or link
+- **WHEN** a pinned tracker or link is dated, changed or cleared from its Notebook while the Pin Tab is open
+- **THEN** the row's chip appears, changes or disappears without reopening the Pin Tab
 
 ### Requirement: Pin Tab rows can be dated from the row menu
 
@@ -60,7 +68,7 @@ and Set, Clear date, Today and Cancel SHALL behave as in a Notebook. Choosing Se
 the date operation to the server by the pin's owner document and task, whether or not the document is
 loaded on the client. The row's chip SHALL change when the server's refreshed pin set arrives, not before.
 The date entries SHALL NOT be offered on a Pin Tab in a Tablet, on a pin of a note, craft or
-quest objective, on a pin of an accepted assigned task, or on an orphaned pin. A pin of an assigned task that
+quest objective, on a pin of an accepted assigned task, or on an orphaned pin. A pin of an assigned task, tracker or link that
 has since been completed no longer records that it was assigned, so what the menu offers for it is
 unspecified; whenever such a change is sent, the server SHALL refuse it, leave the pin's date as it was, and
 the pinning player SHALL see an in-game error saying the task's date can't be changed. A discarded assigned
@@ -84,6 +92,10 @@ task's pin is orphaned and offers no entries.
 #### Scenario: The source document is gone or unresolvable
 - **WHEN** the server cannot find the pinned task's document
 - **THEN** it ignores the operation and the pin's date does not change
+
+#### Scenario: Dating a pinned link from the Pin Tab
+- **WHEN** a player right-clicks the Pin Tab row of an undated pinned link and chooses Add date, then Set
+- **THEN** the date is applied to the link in its document, and the row, the HUD row and the Notebook row show it
 
 #### Scenario: Repeat yearly on the Pin Tab
 - **WHEN** a player right-clicks a dated pin

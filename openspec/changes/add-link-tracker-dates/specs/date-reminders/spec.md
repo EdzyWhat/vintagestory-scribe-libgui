@@ -31,9 +31,21 @@ A pinned Task, Tracker or Link whose snapshot has a date and is not done SHALL b
 - **WHEN** a pinned tracker is dated today, unchecked, and the in-game time passes the reminder time
 - **THEN** it is reminding, and checking it stops it
 
+#### Scenario: A met tracker still reminds until it is checked
+- **WHEN** a pinned tracker is dated today, its carried count has reached its target, and it is unchecked
+- **THEN** it is reminding, because reminding follows the checked flag, and checking it stops it
+
 #### Scenario: A dated note does not remind
 - **WHEN** a pinned text note carries a date that has passed
 - **THEN** it is not reminding
+
+#### Scenario: A dated craft does not remind
+- **WHEN** a pinned craft carries a date that has passed
+- **THEN** it is not reminding
+
+#### Scenario: Reminding follows a changed date on a tracker or link
+- **WHEN** a pinned tracker is reminding and its date is cleared, or moved to a future date whose moment has not come
+- **THEN** it stops reminding at the next evaluation, and its chip returns to the status for its new date
 
 #### Scenario: Lowering Remind days ahead
 - **WHEN** a pin dated in 3 days is reminding with Remind days ahead 3, and the player sets Remind days ahead to 1
@@ -46,3 +58,66 @@ A pinned Task, Tracker or Link whose snapshot has a date and is not done SHALL b
 #### Scenario: Midnight
 - **WHEN** Reminder time is midnight
 - **THEN** a pin starts reminding at the start of its reminder day, in the world's day
+
+### Requirement: Chat reminders are opt-in and fire once per date
+With Chat reminders on, a pin that is reminding and has not reminded for its current date, because time passed since the previous evaluation, SHALL cause one chat line naming the pin and its status. The name is the pin's *display text*, the text its row shows on the HUD: a Task's text; a Tracker's have/need counter followed by its item's name (the count is the player's carried count when it can be taken, else the pin's last-known count); a Link's label or its item's name. The name or text is shortened to 60 characters (the counter is not counted) and has markup characters escaped. A pin that is already due, a pin whose date or checked state just changed, and a pin that starts reminding because Reminder time or Remind days ahead changed SHALL be recorded without a chat line. The client SHALL record the date it reminded for on the pin through the server, whether or not Chat reminders is on, and SHALL remember in the session which (task, date) it already recorded or announced so that a slow, lost or refused record cannot repeat the line within the session. A pin SHALL NOT cause a second line for the same date within a session; across sessions the recorded date decides, so a date that was replaced as the recorded date by another date's reminder can remind again, and a lost or refused record repeats the line after a relog. When several pins start reminding in the same evaluation, one line SHALL state how many came due instead of one line each (the single line is used for one pin). The line wording needs no plural forms. With Chat reminders off, nothing is written to chat, the chip state still applies, and turning Chat reminders on later writes nothing for dates already recorded.
+
+#### Scenario: A tracker's line shows its counter and item
+- **WHEN** a pinned tracker for 40 flax, of which 12 are carried, starts reminding with Chat reminders on
+- **THEN** the chat line names it with "12 / 40" and the flax's name, and its status
+
+#### Scenario: A link's line shows its name
+- **WHEN** a pinned link to a Handbook page or an item starts reminding with Chat reminders on
+- **THEN** the chat line names it with the link's label or the item's name, not a blank
+
+#### Scenario: A link or tracker whose item cannot be resolved
+- **WHEN** a pinned tracker's item no longer exists (a removed mod)
+- **THEN** the chat line names it with the stored item code, not a blank
+
+#### Scenario: One line per date
+- **WHEN** a reminding pin stays reminding across several in-game days and a relog
+- **THEN** exactly one chat line was written for it
+
+#### Scenario: A new date reminds again
+- **WHEN** a reminded pin's task is given a different date and that date's reminder moment arrives
+- **THEN** a new chat line is written
+
+#### Scenario: Dated A, then B, then A again
+- **WHEN** a pin reminded for date A, was changed to date B (whose moment had not come) and then back to A, in the same session
+- **THEN** no new line is written, because A is still recorded and in the session set
+
+#### Scenario: Dated A, B reminds, then A again
+- **WHEN** a pin reminded for A, was changed to B and reminded for B, and is then changed back to A
+- **THEN** A is already due when it returns, so the reminder is recorded without a chat line
+
+#### Scenario: Chat reminders off
+- **WHEN** a pin starts reminding with Chat reminders off
+- **THEN** no chat line is written, its chip shows the due-today colour, and the reminder is recorded
+
+#### Scenario: Chat turned on later
+- **WHEN** a pin reminded silently with Chat reminders off and the player turns Chat reminders on
+- **THEN** no line is written for that date
+
+#### Scenario: A record that the server refuses
+- **WHEN** the server ignores the record for a pin
+- **THEN** the client does not write the line or send the record again for that task and date in the session
+
+#### Scenario: Several at once
+- **WHEN** three pins start reminding in the same evaluation, for example after the world time is set forward
+- **THEN** one line states that three tasks came due, and one message records all three
+
+#### Scenario: Already due when pinned, dated or unchecked
+- **WHEN** a player pins a task that is already overdue, a task's date is changed to one already past, or an overdue task is unchecked
+- **THEN** the reminder is recorded and no chat line is written
+
+#### Scenario: A setting change does not announce
+- **WHEN** the player raises Remind days ahead from 0 to 2 while a pin is dated tomorrow, and the pin starts reminding
+- **THEN** the reminder is recorded and no chat line is written
+
+#### Scenario: A reminder moment during an undo window
+- **WHEN** a HUD row is checked and in its undo window when its pin's reminder moment passes
+- **THEN** the row's chip stays in its checked form, and a chat line is written if Chat reminders is on
+
+#### Scenario: A re-pinned task
+- **WHEN** a player unpins a reminded task and pins it again while it is still due
+- **THEN** the pin has no recorded date and the reminder is recorded without a chat line

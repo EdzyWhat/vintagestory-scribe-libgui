@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: HUD rows show the pinned task's date
-A HUD row for a Task, Tracker or Link that has a date SHALL show a date chip beneath the task text, built from the
+A HUD row for a Task, Tracker or Link that has a date SHALL show a date chip beneath the row's content (a Task's text, a Tracker's counter and item name, a Link's name), built from the
 pin's snapshot so it appears with the source document unloaded: for an unchecked task the status and the
 date, and for a checked task the date alone, dimmed with the rest of a resting checked row. The date SHALL be
 formatted in the player's Date order with years counted from 1. The chip SHALL use the HUD's own palette of
@@ -46,4 +46,16 @@ applies to the task text only, not to the chip.
 
 #### Scenario: A pinned dated tracker shows its date on the HUD
 - **WHEN** a player pins a tracker dated for tomorrow
-- **THEN** its HUD row shows the status ("in 1 day") and the date beneath the text, and its have/need counter is unchanged
+- **THEN** its HUD row shows the status ("in 1 day") and the date beneath its counter and item name, and its have/need counter is unchanged
+
+#### Scenario: A pinned dated link shows its date on the HUD
+- **WHEN** a player pins a link dated for tomorrow
+- **THEN** its HUD row shows the status and the date beneath the link's name, and the name still opens its Handbook page
+
+#### Scenario: A tracker's chip wraps within the row width
+- **WHEN** a pinned dated tracker's row has a counter and a long chip
+- **THEN** the chip wraps beneath the content within the configured row width and the row grows to fit
+
+#### Scenario: Dating or clearing a pinned tracker or link
+- **WHEN** a player dates, changes or clears the date of an already pinned tracker or link from its Notebook
+- **THEN** its HUD chip appears, changes or disappears when the server's refreshed pin set arrives

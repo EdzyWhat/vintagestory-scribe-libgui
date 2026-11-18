@@ -29,8 +29,8 @@ in the creative inventory. The document SHALL have no block cap and no pin cap.
 ### Requirement: The Calendar view shows a filterable task list beside a month view
 
 The dialog's landing view SHALL be the Calendar view, split into a left list and a right month view. The list
-SHALL show the block's top-level and sub tasks ordered by date, earliest first, with each task's date chip
-under its text; undated tasks SHALL appear in an "Undated" section after the dated ones. It SHALL offer filter
+SHALL show the block's top-level and sub tasks ordered by date, earliest first, with each row's date chip
+under its row text (the text its Notebook row shows: a Task's text, a Tracker's have/need counter and item name, a Link's label or item name); undated tasks SHALL appear in an "Undated" section after the dated ones. It SHALL offer filter
 pills: All, Today, Upcoming, Past, Overdue, Completed, Incomplete and Undated. Today, Upcoming, Past and
 Overdue SHALL use the same date status rules as the date chip, so a task lands in the filter its chip names.
 Completed and Incomplete SHALL follow the task's done flag. A filter that matches nothing SHALL show an empty
@@ -56,8 +56,8 @@ state. Notes and quest objectives, which cannot be completed, SHALL appear only 
 
 The month view SHALL draw one rectangle per day of the viewed month, with the day number at the top left,
 wrapped into rows to fit the world's days per month (no weekdays). The viewed month SHALL open on today's
-month. Today's rectangle SHALL have an accent border. Each day SHALL list its tasks by their text, completed
-tasks struck through and dimmed, and show a count when its tasks do not all fit. The title SHALL show the
+month. Today's rectangle SHALL have an accent border. Each day SHALL list its rows by their row text (as in the list), completed
+rows struck through and dimmed, and show a count when its tasks do not all fit. The title SHALL show the
 month name and the displayed year (years count from 1). Previous and next buttons SHALL move one month,
 crossing years. A Today button SHALL always be shown and SHALL return to today's month. The Today, previous
 and next buttons and the title SHALL share one row above the grid, in that order, with the title left-aligned. A stored day past the end of its month SHALL show on the month's last day.
@@ -78,6 +78,10 @@ and next buttons and the title SHALL share one row above the grid, in that order
 - **WHEN** a day holds more tasks than fit its rectangle
 - **THEN** the rectangle shows the tasks that fit and a count of the rest
 
+#### Scenario: A tracker or link on its day
+- **WHEN** a dated Tracker for 40 flax (12 carried) and a dated Link to a Handbook page fall on the same day
+- **THEN** the day lists "12 / 40" with the item's name and the link's label, and the list shows the same text under each row's chip
+
 #### Scenario: A new in-game day
 - **WHEN** the world's date changes while the dialog is open
 - **THEN** the today border and the list statuses update without reopening
@@ -85,7 +89,7 @@ and next buttons and the title SHALL share one row above the grid, in that order
 ### Requirement: The Calendar view offers the row menu and creates dated tasks only from a day
 
 Right-clicking a task, in the list or on a day, SHALL open the standard row menu with its date entries (Add
-date or Change date and Clear date, Pin or Unpin, Delete), offered on every plain Task of a Calendar
+date or Change date and Clear date, Pin or Unpin, Delete), offered on every datable row (a Task, Tracker or Link not placed by an assignment) of a Calendar
 document, with the existing refusals (such as a locked editor). Left-clicking a task in the list SHALL NOT
 create or open anything. Text editing of existing tasks SHALL stay in the Edit tab, as on the Chalkboard.
 Left-clicks on a day box are specified by the day click requirements.
