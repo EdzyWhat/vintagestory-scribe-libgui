@@ -49,6 +49,7 @@
 	"scribe-external-all-locked": "Jemand wollte dir eine Aufgabe zuweisen, aber deine Scribe-Objekte sind gesperrt und können nicht beschrieben werden.",
 	"scribe-external-target-full": "Jemand wollte dir eine Aufgabe zuweisen, aber dein Scribe-Objekt ist voll.",
 	"scribe-gui-locked": "Ein anderer Spieler nimmt gerade Änderungen vor.",
+	"scribe-gui-date-refused": "Das Datum dieser Aufgabe kann nicht geändert werden.",
 	"scribe-gui-rowmenu-edit": "Bearbeiten",
 	"scribe-gui-rowmenu-pin": "Anheften",
 	"scribe-gui-rowmenu-unpin": "Lösen",

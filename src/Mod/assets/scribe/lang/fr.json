@@ -49,6 +49,7 @@
 	"scribe-external-all-locked": "Quelqu'un a essayé de vous attribuer une tâche, mais vos objets Scribe sont verrouillés et ne peuvent pas être écrits.",
 	"scribe-external-target-full": "Quelqu'un a essayé de vous attribuer une tâche, mais votre objet Scribe est plein.",
 	"scribe-gui-locked": "Un autre joueur est en train de modifier.",
+	"scribe-gui-date-refused": "La date de cette tâche ne peut pas être modifiée.",
 	"scribe-gui-rowmenu-edit": "Modifier",
 	"scribe-gui-rowmenu-pin": "Épingler",
 	"scribe-gui-rowmenu-unpin": "Désépingler",

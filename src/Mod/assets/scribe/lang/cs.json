@@ -49,6 +49,7 @@
 	"scribe-external-all-locked": "Někdo se vám pokusil přidat úkol, ale vaše předměty Scribe jsou uzamčené a nelze do nich psát.",
 	"scribe-external-target-full": "Někdo se vám pokusil přidat úkol, ale váš předmět Scribe je plný.",
 	"scribe-gui-locked": "Jiný hráč právě provádí úpravy.",
+	"scribe-gui-date-refused": "Datum tohoto úkolu nelze změnit.",
 	"scribe-gui-rowmenu-edit": "Upravit",
 	"scribe-gui-rowmenu-pin": "Připnout",
 	"scribe-gui-rowmenu-unpin": "Odepnout",

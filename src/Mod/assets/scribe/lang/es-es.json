@@ -49,6 +49,7 @@
 	"scribe-external-all-locked": "Alguien intentó añadirte una tarea, pero tus objetos de Scribe están bloqueados y no se puede escribir en ellos.",
 	"scribe-external-target-full": "Alguien intentó añadirte una tarea, pero tu objeto de Scribe está lleno.",
 	"scribe-gui-locked": "Otro jugador está realizando modificaciones.",
+	"scribe-gui-date-refused": "No se puede cambiar la fecha de esta tarea.",
 	"scribe-gui-rowmenu-edit": "Editar",
 	"scribe-gui-rowmenu-pin": "Fijar",
 	"scribe-gui-rowmenu-unpin": "Desfijar",

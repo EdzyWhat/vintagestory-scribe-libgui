@@ -49,6 +49,7 @@
 	"scribe-external-all-locked": "有人试图给你分配一项任务，但你的 Scribe 物品已锁定，无法在其中书写。",
 	"scribe-external-target-full": "有人试图给你分配一项任务，但你的 Scribe 物品已满。",
 	"scribe-gui-locked": "另一位玩家正在编辑。",
+	"scribe-gui-date-refused": "无法更改此任务的日期。",
 	"scribe-gui-rowmenu-edit": "编辑",
 	"scribe-gui-rowmenu-pin": "固定",
 	"scribe-gui-rowmenu-unpin": "取消固定",

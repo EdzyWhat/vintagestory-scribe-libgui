@@ -34,15 +34,34 @@ public static class ScribeDateRules
     public static bool IsDatable(ScribeBlock block) =>
         block.Kind == ScribeBlockKind.Task && block.Assignment is null;
 
-    /// <summary>Whether a pin shows a date chip: a live (not orphaned) Task pin with a date. The pin has no
-    /// assignment clause: a date cannot be set on an assignment block and placing an assignment drops it.</summary>
+    /// <summary>Whether <paramref name="block"/> shows a date chip: a Task with a date, assigned or not. An
+    /// assigned task shows the due date its assigner sent but is never datable (<see cref="IsDatable"/>).</summary>
+    public static bool ShowsDate(ScribeBlock block) =>
+        block.Kind == ScribeBlockKind.Task && block.Date is not null;
+
+    /// <summary>Whether a refused date operation is reported to the player: the task exists and cannot be dated
+    /// (<see cref="IsDatable"/>) or its document is read-only. A missing task is never reported.</summary>
+    public static bool ShouldReportDateRefusal(ScribeBlock? task, bool documentReadOnly) =>
+        task is not null && (!IsDatable(task) || documentReadOnly);
+
+    /// <summary>The due date to send with a staged block: its date when it is a plain Task (no assignment), else
+    /// null. An accepted assigned task sends none, so the original assigner's due date never reaches a new
+    /// recipient.</summary>
+    public static ScribeDate? DueDateToSend(ScribeBlock block) =>
+        block.Kind == ScribeBlockKind.Task && block.Assignment is null ? block.Date : null;
+
+    /// <summary>Whether a pin shows a date chip: a live (not orphaned) Task pin with a date, assigned or not.</summary>
     public static bool PinShowsDate(ScribePinnedRef pin) =>
         pin.Kind == ScribeBlockKind.Task && pin.Date is not null && !pin.Orphaned;
 
-    /// <summary>Whether the Pin Tab offers date entries on a pin: a live (not orphaned) Task pin, dated or not.
-    /// The server re-checks the block, so a stale snapshot changes nothing.</summary>
+    /// <summary>Whether the Pin Tab offers date entries on a pin: a live (not orphaned) Task pin that is not an
+    /// accepted assignment, dated or not. The server re-checks the block, so a stale snapshot changes nothing.</summary>
     public static bool PinCanDate(ScribePinnedRef pin) =>
-        pin.Kind == ScribeBlockKind.Task && !pin.Orphaned;
+        pin.Kind == ScribeBlockKind.Task && !pin.Orphaned && !pin.IsAcceptedAssignment;
+
+    /// <summary>Whether an Inbox or Sent History row's date chip is drawn as done (date alone, dimmed): the
+    /// assignment is in a terminal state. A live assignment (Sent, Unaccepted, Accepted) shows its status.</summary>
+    public static bool AssignmentChipIsDone(ScribeAssignmentState state) => state.IsTerminal();
 
     /// <summary>Whether a surface that stays open across days rebuilds its date chips: the in-game day changed
     /// (forward or backward) since <paramref name="lastDay"/> and a displayed pin is dated.</summary>

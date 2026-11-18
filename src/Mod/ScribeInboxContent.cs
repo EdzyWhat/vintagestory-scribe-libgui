@@ -26,7 +26,7 @@ internal readonly record struct ScribeInboxRowData(
     string? DisplayName = null, string? AcceptedDate = null, string? DeclinedDate = null,
     string? CancelledDate = null, string? DiscardedDate = null, string? CompletedDate = null,
     string? AcceptedIntoLabel = null, string? ReceivedDate = null,
-    string? RedirectedFromUid = null, string? RedirectedDate = null)
+    string? RedirectedFromUid = null, string? RedirectedDate = null, ScribeRowChip? DueChip = null)
 {
     /// <summary>The row's label: <see cref="Text"/> is blank for Tracker/Link/Craft rows (see
     /// <see cref="ScribeAssignmentStore.TryCreate"/>), so <see cref="DisplayName"/> wins when present.</summary>
@@ -346,6 +346,8 @@ internal sealed class ScribeInboxRowState : State<ScribeInboxRow>
             });
 
         var children = new List<Widget> { collapsedRow };
+        // The due date sits on its own line under the text, in a collapsed and an expanded row alike.
+        if (data.DueChip is { } dueChip) children.Add(BuildDueLine(dueChip, data, style));
         if (Widget.Expanded) children.Add(BuildExpandedDetail(context, data, colors, style));
 
         return new Padding(
@@ -356,6 +358,13 @@ internal sealed class ScribeInboxRowState : State<ScribeInboxRow>
                 spacing: 4f,
                 children: children));
     }
+
+    /// <summary>The due-date line under the row text, indented past the chevron (and the subtask indent).</summary>
+    private static Widget BuildDueLine(ScribeRowChip chip, ScribeInboxRowData data, ScribeRowStyle style) =>
+        new Padding(
+            EdgeInsets.Only(left: style.ControlSize + style.CheckboxTextGap + (data.Depth > 0 ? style.SubtaskIndent : 0f)),
+            child: ScribeTaskFont.OffsetWrap(style.TaskFontFamily, style.FontSize * 0.82f,
+                new Text(chip.Text, new TextStyle { Color = ScribeRowConstants.DateChipColor(chip.Kind), SoftWrap = true })));
 
     /// <summary>Assigner, dates, and the legal actions for the viewer's role. A terminal state shows metadata
     /// plus only the delete control.</summary>

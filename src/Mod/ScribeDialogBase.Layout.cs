@@ -493,15 +493,15 @@ public abstract partial class ScribeDialogBase
         _                          => BuildReadContent(),
     };
 
-    /// <summary>The viewer's Date order, read fresh each build so a settings change shows on the next rebuild.</summary>
     /// <summary>The date chip a read or editor row shows for <paramref name="b"/>; null when the dialog shows no
-    /// row dates, the block is not datable or has no date.</summary>
+    /// row dates or the block is not a Task with a date. An assigned task shows the due date it was sent with.</summary>
     private ScribeRowChip? BuildRowChip(ScribeBlock b)
     {
-        if (!SupportsRowDates || !ScribeDateRules.IsDatable(b)) return null;
+        if (!SupportsRowDates || !ScribeDateRules.ShowsDate(b)) return null;
         return ScribeRowChips.For(capi.World, b.Date, b.Done, b.IsCompletable, DateOrder);
     }
 
+    /// <summary>The viewer's Date order, read fresh each build so a settings change shows on the next rebuild.</summary>
     private protected ScribeDateOrder DateOrder => modSystem.MySettings.DateOrder;
 
     /// <summary>The live row style, derived from current settings each build (not cached at open) so a font-scale change repaints the open dialog. Passes through <see cref="DecorateRowStyle"/> for tier-specific behavior.</summary>
@@ -549,8 +549,7 @@ public abstract partial class ScribeDialogBase
     /// <summary>Whether the Read View / Editor renders the shared Row 2 subtitle + Row 3 tab header. True by default; only <see cref="GuiDialogScribeTablet"/> turns it off.</summary>
     private protected virtual bool SupportsTabHeader => true;
 
-    /// <summary>Whether the row menu offers dates and the rows show a date chip. True by default; the Tablet and the
-    /// Assignment Desk turn it off. A client-side hint only: the server decides what it applies.</summary>
+    /// <summary>Whether the row menu offers dates and the rows show a date chip. True by default; the Tablet turns it off. A client-side hint only: the server decides what it applies.</summary>
     private protected virtual bool SupportsRowDates => true;
 
     /// <summary>Whether EDITOR rows make their Link/Tracker/Craft name label click-to-open-Handbook. False by default (surfaces with a read view activate links there); the tablet, with no read/edit split, overrides it true.</summary>

@@ -369,7 +369,8 @@ public abstract partial class ScribeDialogBase
                 AcceptedIntoLabel: b.Assignment.AcceptedIntoLabel,
                 ReceivedDate: OptionalAssignmentDate(b.Assignment.ReceivedDate, b.Assignment.ReceivedTimestamp),
                 RedirectedFromUid: b.Assignment.RedirectedFromUid,
-                RedirectedDate: OptionalAssignmentDate(b.Assignment.RedirectedDate, b.Assignment.RedirectedTimestamp)))
+                RedirectedDate: OptionalAssignmentDate(b.Assignment.RedirectedDate, b.Assignment.RedirectedTimestamp),
+                DueChip: InboxDueChip(b)))
             .ToList();
 
         return new ScribeInboxContent(
@@ -542,6 +543,13 @@ public abstract partial class ScribeDialogBase
             .ToList();
     }
 
+    /// <summary>The due-date chip of an Inbox or Sent History row: null for a record without a due date. A record in a
+    /// terminal state shows the date alone, dimmed.</summary>
+    private ScribeRowChip? InboxDueChip(ScribeBlock record) =>
+        ScribeDateRules.ShowsDate(record)
+            ? ScribeRowChips.ForDueDate(capi.World, record.Date, ScribeDateRules.AssignmentChipIsDone(record.Assignment!.State), DateOrder)
+            : null;
+
     /// <summary>This player's Sent assignments as rows for <see cref="ScribeInboxContent"/>, newest-batch-first like the Inbox.</summary>
     private protected List<ScribeInboxRowData> ComputeSentAssignmentRows() =>
         NewestBatchFirst(modSystem.MySentAssignments.Where(b => b.Assignment is not null))
@@ -559,7 +567,8 @@ public abstract partial class ScribeDialogBase
                 CompletedDate: OptionalAssignmentDate(b.Assignment.CompletedDate, b.Assignment.CompletedTimestamp),
                 ReceivedDate: OptionalAssignmentDate(b.Assignment.ReceivedDate, b.Assignment.ReceivedTimestamp),
                 RedirectedFromUid: b.Assignment.RedirectedFromUid,
-                RedirectedDate: OptionalAssignmentDate(b.Assignment.RedirectedDate, b.Assignment.RedirectedTimestamp)))
+                RedirectedDate: OptionalAssignmentDate(b.Assignment.RedirectedDate, b.Assignment.RedirectedTimestamp),
+                DueChip: InboxDueChip(b)))
             .ToList();
 
     /// <summary>Builds the Sent Assignment History tab: the player's read-only Sent history with state pills, separate from Create

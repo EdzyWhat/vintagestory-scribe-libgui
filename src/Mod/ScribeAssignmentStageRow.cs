@@ -98,6 +98,14 @@ internal sealed class ScribeAssignmentStageRow : StatelessWidget
         Widget textChild = Data.IsItemKind
             ? BuildItemContent(colors, style)
             : ScribeTaskTextDisplay.Build(Data.Text, style, colors.OnSurface);
+        // A plain Task's due date shows read-only under the text, as it will arrive.
+        if (Data.Chip is not null)
+        {
+            textChild = new Column(
+                crossAxisAlignment: CrossAxisAlignment.Stretch,
+                mainAxisSize: MainAxisSize.Min,
+                children: new Widget[] { textChild, ScribeDateChipView.Build(Data.Chip, style) });
+        }
         children.Add(new Expanded(child: textChild));
 
         float subtaskIndent = Data.Depth > 0 ? style.SubtaskIndent : 0f;

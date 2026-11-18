@@ -49,6 +49,7 @@
 	"scribe-external-all-locked": "Someone tried to add you a task, but your Scribe items are locked and can't be written in.",
 	"scribe-external-target-full": "Someone tried to add you a task, but your Scribe item is full.",
 	"scribe-gui-locked": "Another player is making edits.",
+	"scribe-gui-date-refused": "This task's date can't be changed.",
 	"scribe-gui-rowmenu-edit": "Edit",
 	"scribe-gui-rowmenu-pin": "Pin",
 	"scribe-gui-rowmenu-unpin": "Unpin",

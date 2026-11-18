@@ -230,7 +230,7 @@ public sealed partial class ScribeModSystem
                 targetItemCode: record.TargetItemCode, targetQuantity: record.TargetQuantity,
                 currentQuantity: record.CurrentQuantity, linkTarget: record.LinkTarget, linkLabel: record.LinkLabel,
                 recipeSignature: record.RecipeSignature, linkDescription: record.LinkDescription,
-                assignment: record.Assignment!.Clone());
+                assignment: record.Assignment!.Clone(), date: record.Date);
             targetDoc.InsertAssignedBlock(
                 targetDoc.InsertIndexForBatch(placed.Assignment!.BatchId, (ScribeNewTaskInsert)message.NewTaskInsert),
                 placed);

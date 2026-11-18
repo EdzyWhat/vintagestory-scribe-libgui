@@ -572,13 +572,13 @@ public class ScribeAssignmentStoreTests
     }
 
     [Fact]
-    public void TryDeserializeList_V10Blob_FailSafesEmpty()
+    public void TryDeserializeList_V11Blob_FailSafesEmpty()
     {
         using var ms = new MemoryStream();
         using (var w = new BinaryWriter(ms, System.Text.Encoding.UTF8, leaveOpen: true))
         {
             w.Write("SASN"u8.ToArray());
-            w.Write((byte)10);
+            w.Write((byte)11);
             w.Write(0);
         }
 

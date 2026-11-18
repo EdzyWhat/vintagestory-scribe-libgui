@@ -7,8 +7,8 @@ using Vintagestory.API.Common;
 namespace Integration.Tests;
 
 /// <summary>
-/// Dates and repeat flags travel with copies (Scriptorium copy and append, JSON import, the clipboard codecs)
-/// and never ride an assignment: the batch row has no date field and the placed task has none.
+/// Dates and repeat flags travel with copies (Scriptorium copy and append, JSON import, the clipboard codecs);
+/// an assignment carries only a due date, never a repeat flag (see AssignedTaskDateScenarios).
 /// </summary>
 public class DatedTaskTransferScenarios : AtlasScenarioBase
 {
@@ -106,16 +106,8 @@ public class DatedTaskTransferScenarios : AtlasScenarioBase
         Assert.True(viaTsv.Blocks[0].RepeatYearly);
     }
 
-    [AtlasScenario]
-    public void AssignmentBatchRow_CarriesNoDate()
-    {
-        var names = typeof(ScribeAssignmentBatchRow).GetProperties().Select(p => p.Name).ToList();
-        Assert.DoesNotContain("Date", names);
-        Assert.DoesNotContain("RepeatYearly", names);
-    }
-
     [AtlasScenario(RollbackWorld = true)]
-    public async Task AssignmentPlacement_DropsTheDate()
+    public async Task AssignmentPlacement_OfAnUndatedRow_StaysUndated()
     {
         var assigner = await World.JoinPlayer("XferAssigner");
         var assignee = await World.JoinPlayer("XferAssignee");

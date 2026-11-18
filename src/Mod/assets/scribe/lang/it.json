@@ -49,6 +49,7 @@
 	"scribe-external-all-locked": "Qualcuno ha provato ad assegnarti un'attività, ma i tuoi oggetti Scribe sono bloccati e non possono essere scritti.",
 	"scribe-external-target-full": "Qualcuno ha provato ad assegnarti un'attività, ma il tuo oggetto Scribe è pieno.",
 	"scribe-gui-locked": "Un altro giocatore sta apportando modifiche.",
+	"scribe-gui-date-refused": "La data di questa attività non può essere modificata.",
 	"scribe-gui-rowmenu-edit": "Modifica",
 	"scribe-gui-rowmenu-pin": "Fissa",
 	"scribe-gui-rowmenu-unpin": "Rimuovi pin",

@@ -49,6 +49,7 @@
 	"scribe-external-all-locked": "誰かがあなたにタスクを追加しようとしましたが、お持ちのScribeアイテムはロックされていて書き込めません。",
 	"scribe-external-target-full": "誰かがあなたにタスクを追加しようとしましたが、あなたのScribeアイテムは満杯です。",
 	"scribe-gui-locked": "別のプレイヤーが編集中です。",
+	"scribe-gui-date-refused": "このタスクの日付は変更できません。",
 	"scribe-gui-rowmenu-edit": "編集",
 	"scribe-gui-rowmenu-pin": "ピン留め",
 	"scribe-gui-rowmenu-unpin": "ピン留め解除",

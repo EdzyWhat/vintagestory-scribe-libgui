@@ -49,6 +49,7 @@
 	"scribe-external-all-locked": "Någon försökte ge dig en uppgift, men dina Scribe-föremål är låsta och kan inte skrivas i.",
 	"scribe-external-target-full": "Någon försökte ge dig en uppgift, men ditt Scribe-föremål är fullt.",
 	"scribe-gui-locked": "En annan spelare gör ändringar.",
+	"scribe-gui-date-refused": "Den här uppgiftens datum kan inte ändras.",
 	"scribe-gui-rowmenu-edit": "Redigera",
 	"scribe-gui-rowmenu-pin": "Fäst",
 	"scribe-gui-rowmenu-unpin": "Lossa",

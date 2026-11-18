@@ -91,7 +91,7 @@ public sealed partial class ScribeModSystem
                     kind: (ScribeBlockKind)row.Kind, targetItemCode: row.TargetItemCode, targetQuantity: row.TargetQuantity,
                     linkTarget: row.LinkTarget, linkLabel: row.LinkLabel, linkDescription: row.LinkDescription,
                     recipeSignature: row.RecipeSignature, depth: row.Depth, batchId: batchId,
-                    assignedTimestamp: timestamp))
+                    assignedTimestamp: timestamp, dueDate: row.DueDate()))
             {
                 Trace("send-assignment-batch from {0}: row rejected (duplicate id, blank text, or store full)", fromPlayer.PlayerName);
                 continue;
@@ -161,7 +161,7 @@ public sealed partial class ScribeModSystem
             sealedDoc.AppendAssignedBlock(new ScribeBlock((ScribeBlockKind)row.Kind, row.Text ?? "", depth: row.Depth,
                 taskId: assignmentId, targetItemCode: row.TargetItemCode, targetQuantity: row.TargetQuantity,
                 linkTarget: row.LinkTarget, linkLabel: row.LinkLabel, recipeSignature: row.RecipeSignature,
-                linkDescription: row.LinkDescription, assignment: assignment));
+                linkDescription: row.LinkDescription, assignment: assignment, date: row.DueDate()));
 
             // Parallel Sent-state record with the sealed block's id: visible to the Assigner now, hidden from the
             // Assignee's Inbox until the notice reaches them (OnTaskNoticeProximityTick -> TryMarkReceived).
@@ -169,7 +169,7 @@ public sealed partial class ScribeModSystem
                 kind: (ScribeBlockKind)row.Kind, targetItemCode: row.TargetItemCode, targetQuantity: row.TargetQuantity,
                 linkTarget: row.LinkTarget, linkLabel: row.LinkLabel, linkDescription: row.LinkDescription,
                 recipeSignature: row.RecipeSignature, depth: row.Depth, batchId: batchId,
-                assignedTimestamp: timestamp);
+                assignedTimestamp: timestamp, dueDate: row.DueDate());
 
             createdCount++;
             if (message.DeleteFromSource && TryReadGuid(row.SourceTaskId, out var sourceTaskId))
@@ -365,7 +365,7 @@ public sealed partial class ScribeModSystem
             targetItemCode: record.TargetItemCode, targetQuantity: record.TargetQuantity,
             currentQuantity: record.CurrentQuantity, linkTarget: record.LinkTarget, linkLabel: record.LinkLabel,
             recipeSignature: record.RecipeSignature, linkDescription: record.LinkDescription,
-            assignment: record.Assignment!.Clone());
+            assignment: record.Assignment!.Clone(), date: record.Date);
         // The accepting player's New Task Insert preference arrives as a wire byte (it is client-local).
         // A placed sibling from the same batch wins over Top/Bottom so subtasks stay with their parent.
         doc.InsertAssignedBlock(

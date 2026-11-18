@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- **A due date now travels with an assigned task.** Date a task before sending it from the Assignment Desk (in the source item, or on the Desk's Editor tab) and the recipient sees the same date chip on the task in their Notebook, Pin Tab and HUD, and everyone sees it on the Inbox and Sent History rows, the staged row and the Task Notice. The date is fixed when you send; nobody can change it afterward, and the assignee cannot clear it. Repeating dates are sent as plain dates.
+
+### Changed
+- **Going back to an older Scribe build after this one loses every player's assignment records**, because the assignment save format changed (back up the world first). A client without this version connecting to a server with it, or the reverse, drops the due date without a warning, and an older client's Inbox may show empty until it is updated.
+
 ## [1.4.5] - 2026-10-26
 
 ### Changed

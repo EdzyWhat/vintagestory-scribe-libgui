@@ -24,8 +24,6 @@ public sealed class GuiDialogScribeAssignmentDesk : ScribeDialogBase
     /// <summary>The owning block-entity, typed so the staging slot can reach its inventory.</summary>
     private readonly BlockEntityAssignmentDesk assignmentDesk;
 
-    private protected override bool SupportsRowDates => false;
-
     /// <summary>Bridges the staging slot widget to the block-entity inventory. Created lazily on first build,
     /// disposed in <see cref="OnGuiClosed"/>, and subscribed to <see cref="ScribeDialogBase.RebuildBody"/> so a
     /// staged item change re-renders the picker (same contract as the Scriptorium's).</summary>
@@ -187,7 +185,11 @@ public sealed class GuiDialogScribeAssignmentDesk : ScribeDialogBase
                     Index: i, Kind: b.Kind, Done: b.Done, Pinned: false, TaskId: b.TaskId, Text: b.Text,
                     DisplayStack: stack, DisplayName: name,
                     TargetQuantity: b.TargetQuantity, CurrentQuantity: b.CurrentQuantity, LinkTarget: b.LinkTarget,
-                    Depth: b.Depth);
+                    Depth: b.Depth,
+                    // Only a plain Task's due date is sent, so only it previews as a chip (unchecked, as it arrives).
+                    Chip: ScribeDateRules.DueDateToSend(b) is { } due
+                        ? ScribeRowChips.ForDueDate(capi.World, due, done: false, DateOrder)
+                        : null);
             })
             .Where(r => !r.IsTask || !string.IsNullOrWhiteSpace(r.Text))
             .ToList();
@@ -364,20 +366,7 @@ public sealed class GuiDialogScribeAssignmentDesk : ScribeDialogBase
 
         var rows = stagedBlocksCache
             .Where(b => selectedTaskIds.Contains(b.TaskId))
-            .Select(b => new ScribeAssignmentBatchRow
-            {
-                AssignmentId = Guid.NewGuid().ToByteArray(),
-                SourceTaskId = b.TaskId.ToByteArray(),
-                Kind = (byte)b.Kind,
-                Text = b.Text,
-                TargetItemCode = b.TargetItemCode,
-                TargetQuantity = b.TargetQuantity,
-                LinkTarget = b.LinkTarget,
-                LinkLabel = b.LinkLabel,
-                LinkDescription = b.LinkDescription,
-                RecipeSignature = b.RecipeSignature,
-                Depth = b.Depth,
-            })
+            .Select(ScribeAssignmentBatchRow.FromStagedBlock)
             .ToList();
         if (rows.Count == 0) return;
 

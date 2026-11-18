@@ -33,6 +33,12 @@ internal static class ScribeRowChips
                 Lang.Get("scribe:" + text.StatusLangKey, text.Count), formatted);
         return new ScribeRowChip(line, status.Kind);
     }
+
+    /// <summary>The chip for a record or read-only preview that shows an assignment's due date: an Inbox or Sent
+    /// History row, a staged row or a Task Notice row. Not gated by a dialog's date support; a <paramref name="done"/>
+    /// row shows the date alone, dimmed.</summary>
+    public static ScribeRowChip? ForDueDate(IWorldAccessor world, ScribeDate? date, bool done, ScribeDateOrder order) =>
+        For(world, date, done, completable: true, order);
 }
 
 /// <summary>Builds the one steady line a read or editor row shows under its task text for a dated task. Always

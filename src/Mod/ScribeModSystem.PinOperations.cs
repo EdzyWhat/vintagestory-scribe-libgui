@@ -244,7 +244,7 @@ public sealed partial class ScribeModSystem
     /// Applies one date operation to a task from a read view, by identity. Resolves the document and refuses (the
     /// document unchanged) when another player holds the editor lock (the player is told), the document is
     /// read-only, the task is unknown or not datable, or the date is invalid; a repeat change on an undated task
-    /// is ignored. An accepted change persists through the host. Every refusal re-sends the authoritative document
+    /// is ignored. A task that exists but is not datable, or a read-only document, also tells the player. An accepted change persists through the host. Every refusal re-sends the authoritative document
     /// (<see cref="IScribeDocumentHost.PersistFromReader"/>) so the sender's optimistic copy reverts. Public for the
     /// integration suite.
     /// </summary>
@@ -263,6 +263,13 @@ public sealed partial class ScribeModSystem
             player.SendIngameError("scribe-lectern-locked", Lang.Get("scribe:scribe-gui-locked"));
             docHost.PersistFromReader();
             return;
+        }
+
+        // A task that exists but cannot be dated (an assigned task, a note) or sits in a read-only document is
+        // reported. Invalid dates, unknown tasks and no-op changes stay silent.
+        if (ScribeDateRules.ShouldReportDateRefusal(docHost.Document.FindByTaskId(taskId), docHost.Policy.ReadOnly))
+        {
+            player.SendIngameError("scribe-date-refused", Lang.Get("scribe:scribe-gui-date-refused"));
         }
 
         bool changed = !docHost.Policy.ReadOnly && operation switch

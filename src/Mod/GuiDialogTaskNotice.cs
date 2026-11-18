@@ -125,7 +125,10 @@ public sealed class GuiDialogTaskNotice : GuiBase
                 Index: i, Kind: b.Kind, Done: false, Pinned: false, TaskId: b.TaskId, Text: b.Text,
                 DisplayStack: displayStack, DisplayName: displayName,
                 TargetQuantity: b.TargetQuantity, CurrentQuantity: 0, LinkTarget: b.LinkTarget, Depth: b.Depth,
-                IsAcceptedAssignment: false);
+                IsAcceptedAssignment: false,
+                Chip: ScribeDateRules.ShowsDate(b)
+                    ? ScribeRowChips.ForDueDate(capi.World, b.Date, done: false, DateOrder)
+                    : null);
         }).ToList();
 
         Widget body = new ScribeReadContent(

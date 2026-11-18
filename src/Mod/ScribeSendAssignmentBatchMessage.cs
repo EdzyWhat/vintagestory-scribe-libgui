@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using ProtoBuf;
+using Scribe.Core;
 
 namespace Scribe;
 
@@ -48,6 +50,47 @@ public sealed class ScribeAssignmentBatchRow
 
     [ProtoMember(11)]
     public int Depth { get; set; }
+
+    /// <summary>The assigner's due date: <see cref="Year"/>, <see cref="Month"/> and <see cref="Day"/>,
+    /// all zero when the row has none. Only a Task row's is kept.</summary>
+    [ProtoMember(12)]
+    public int Year { get; set; }
+
+    [ProtoMember(13)]
+    public int Month { get; set; }
+
+    [ProtoMember(14)]
+    public int Day { get; set; }
+
+    /// <summary>Builds the row sent for a staged block: a fresh assignment id, the block's content and, for a
+    /// plain Task, its due date. The repeat flag is never sent.</summary>
+    public static ScribeAssignmentBatchRow FromStagedBlock(ScribeBlock block)
+    {
+        var due = ScribeDateRules.DueDateToSend(block);
+        return new ScribeAssignmentBatchRow
+        {
+            AssignmentId = Guid.NewGuid().ToByteArray(),
+            SourceTaskId = block.TaskId.ToByteArray(),
+            Kind = (byte)block.Kind,
+            Text = block.Text,
+            TargetItemCode = block.TargetItemCode,
+            TargetQuantity = block.TargetQuantity,
+            LinkTarget = block.LinkTarget,
+            LinkLabel = block.LinkLabel,
+            LinkDescription = block.LinkDescription,
+            RecipeSignature = block.RecipeSignature,
+            Depth = block.Depth,
+            Year = due?.Year ?? 0,
+            Month = due?.Month ?? 0,
+            Day = due?.Day ?? 0,
+        };
+    }
+
+    /// <summary>The row's due date, or null when it is not a Task row or the parts are not a valid date.</summary>
+    public ScribeDate? DueDate() =>
+        (ScribeBlockKind)Kind == ScribeBlockKind.Task && ScribeDate.TryCreate(Year, Month, Day, out var date)
+            ? date
+            : null;
 }
 
 /// <summary>

@@ -54,6 +54,9 @@ public sealed class ScribeAssignmentStore
     /// row's label lives on <paramref name="targetItemCode"/>/<paramref name="linkTarget"/> and its own
     /// Text is blank.</para>
     ///
+    /// <para><paramref name="dueDate"/>: the assigner's due date, kept on the record's <see cref="ScribeBlock.Date"/>
+    /// and never repeating. Distinct from the <paramref name="assignedDate"/> text, which records when it was sent.</para>
+    ///
     /// <para><paramref name="batchId"/>: one fresh <see cref="Guid"/> per send call, shared by every row that
     /// call creates, so clients can group a batch unambiguously. See <see cref="ScribeAssignment.BatchId"/>.</para>
     /// </summary>
@@ -62,11 +65,11 @@ public sealed class ScribeAssignmentStore
         ScribeBlockKind kind = ScribeBlockKind.Task, string? targetItemCode = null, int targetQuantity = 1,
         string? linkTarget = null, string? linkLabel = null, string? linkDescription = null,
         string? recipeSignature = null, int depth = 0, Guid batchId = default,
-        double? assignedTimestamp = null)
+        double? assignedTimestamp = null, ScribeDate? dueDate = null)
         => TryCreateCore(assignmentId, assignerUid, targetPlayerUid, taskText, assignedDate,
             ScribeAssignmentState.Unaccepted, seen: false, acceptedDate: null, out record,
             kind, targetItemCode, targetQuantity, linkTarget, linkLabel, linkDescription,
-            recipeSignature, depth, batchId, assignedTimestamp, acceptedTimestamp: null);
+            recipeSignature, depth, batchId, assignedTimestamp, acceptedTimestamp: null, dueDate);
 
     /// <summary>
     /// Send-time counterpart of <see cref="TryCreate"/> for Task Notices: creates a record in the
@@ -79,18 +82,18 @@ public sealed class ScribeAssignmentStore
         ScribeBlockKind kind = ScribeBlockKind.Task, string? targetItemCode = null, int targetQuantity = 1,
         string? linkTarget = null, string? linkLabel = null, string? linkDescription = null,
         string? recipeSignature = null, int depth = 0, Guid batchId = default,
-        double? assignedTimestamp = null)
+        double? assignedTimestamp = null, ScribeDate? dueDate = null)
         => TryCreateCore(assignmentId, assignerUid, targetPlayerUid, taskText, assignedDate,
             ScribeAssignmentState.Sent, seen: false, acceptedDate: null, out record,
             kind, targetItemCode, targetQuantity, linkTarget, linkLabel, linkDescription,
-            recipeSignature, depth, batchId, assignedTimestamp, acceptedTimestamp: null);
+            recipeSignature, depth, batchId, assignedTimestamp, acceptedTimestamp: null, dueDate);
 
     private bool TryCreateCore(Guid assignmentId, string assignerUid, string targetPlayerUid, string taskText,
         string assignedDate, ScribeAssignmentState state, bool seen, string? acceptedDate, out ScribeBlock? record,
         ScribeBlockKind kind, string? targetItemCode, int targetQuantity,
         string? linkTarget, string? linkLabel, string? linkDescription,
         string? recipeSignature, int depth, Guid batchId,
-        double? assignedTimestamp, double? acceptedTimestamp)
+        double? assignedTimestamp, double? acceptedTimestamp, ScribeDate? dueDate)
     {
         record = null;
         if (string.IsNullOrWhiteSpace(assignerUid) || string.IsNullOrWhiteSpace(targetPlayerUid)) return false;
@@ -110,7 +113,8 @@ public sealed class ScribeAssignmentStore
         };
         var block = new ScribeBlock(kind, text, depth: depth, taskId: assignmentId, assignment: assignment,
             targetItemCode: targetItemCode, targetQuantity: targetQuantity, linkTarget: linkTarget,
-            linkLabel: linkLabel, recipeSignature: recipeSignature, linkDescription: linkDescription);
+            linkLabel: linkLabel, recipeSignature: recipeSignature, linkDescription: linkDescription,
+            date: dueDate);
         _records[assignmentId] = block;
         record = block;
         return true;
@@ -235,11 +239,12 @@ public sealed class ScribeAssignmentStore
     // Format versions (each appends fields; see the "vN+" tags in WriteRecordList):
     // v2 RecipeSignature, v3 BatchId, v4 per-transition date strings, v5 AcceptedIntoLabel,
     // v6 HiddenFromAssignee/Assigner, v7 ReceivedDate, v8 RedirectedFromUid/Date,
-    // v9 eight optional numeric timestamps (bool has + double, so null is distinct from day 0).
+    // v9 eight optional numeric timestamps (bool has + double, so null is distinct from day 0),
+    // v10 the optional due date (bool has + int year, byte month, byte day).
     // Reads accept any version in [MinVersion, Version]. A field absent from an older blob defaults to
     // null/false/"" because it genuinely did not exist then; only BatchId (pre-v3) is synthesized, by
     // DeriveLegacyBatchId, so old multi-item batches keep grouping.
-    private const byte Version = 9;
+    private const byte Version = 10;
     private const byte MinVersion = 1;
 
     /// <summary>Serializes one player's view (<see cref="Sent"/> or <see cref="Received"/>) for the
@@ -371,6 +376,14 @@ public sealed class ScribeAssignmentStore
             WriteOptionalDouble(w, assignment.CompletedTimestamp);  // v9+
             WriteOptionalDouble(w, assignment.ReceivedTimestamp);   // v9+
             WriteOptionalDouble(w, assignment.RedirectedTimestamp); // v9+
+            bool hasDueDate = block.Date is not null;
+            w.Write(hasDueDate); // v10+
+            if (hasDueDate)
+            {
+                w.Write(block.Date!.Value.Year);
+                w.Write((byte)block.Date.Value.Month);
+                w.Write((byte)block.Date.Value.Day);
+            }
         }
     }
 
@@ -431,10 +444,12 @@ public sealed class ScribeAssignmentStore
                 RedirectedTimestamp = ReadOptionalDouble(r, version),
             };
 
+            var dueDate = version >= 10 ? ReadOptionalDueDate(r) : null;
+
             list.Add(new ScribeBlock(kind, text, depth: depth, taskId: taskId,
                 targetItemCode: targetItemCode, targetQuantity: targetQuantity, currentQuantity: currentQuantity,
                 linkTarget: linkTarget, linkLabel: linkLabel, recipeSignature: recipeSignature,
-                assignment: assignment, linkDescription: linkDescription));
+                assignment: assignment, linkDescription: linkDescription, date: dueDate));
         }
         records = list;
         return true;
@@ -475,6 +490,18 @@ public sealed class ScribeAssignmentStore
     /// predates timestamps.</summary>
     private static double? ReadOptionalDouble(BinaryReader r, int version, int minVersion = 9) =>
         version >= minVersion ? (r.ReadBoolean() ? r.ReadDouble() : null) : null;
+
+    /// <summary>Reads the v10 due date: a has-value flag, then year, month and day. A stored date that
+    /// <see cref="ScribeDate.TryCreate"/> rejects loads as undated; its bytes are still consumed, so the
+    /// records after it read correctly.</summary>
+    private static ScribeDate? ReadOptionalDueDate(BinaryReader r)
+    {
+        if (!r.ReadBoolean()) return null;
+        int year = r.ReadInt32();
+        int month = r.ReadByte();
+        int day = r.ReadByte();
+        return ScribeDate.TryCreate(year, month, day, out var date) ? date : null;
+    }
 
     private static byte[] ReadExactly(BinaryReader r, int count)
     {

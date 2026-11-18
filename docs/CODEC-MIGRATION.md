@@ -299,8 +299,8 @@ older-blob tests, `RoundTrip_PreservesDateAndRepeatYearly` and
 `TryDeserialize_InvalidStoredDate_LoadsUndated_AndKeepsTheRestOfTheDocument`.
 
 Rebuild paths: `ScribeDocument.CloneBlockWithNewTaskId` (Scriptorium replace and append) and the import
-validator's Degrade keep the date. The Assignment Desk capture and assignment placement deliberately build
-blocks without one (assignments carry no dates).
+validator's Degrade keep the date. The Assignment Desk capture sends the date of a plain Task and
+assignment placement restores it from the store record (see the assignment store's v10 below).
 
 ### Worked example: v8 → v9 (`ScribeAssignmentStore`)
 
@@ -316,9 +316,25 @@ distinct from real `TotalDays == 0`.
 //                  ReceivedTimestamp? | RedirectedTimestamp?
 ```
 
-A v8 blob loads with all eight timestamps null (baked identity strings unchanged). A v10 blob fail-safes
+A v8 blob loads with all eight timestamps null (baked identity strings unchanged). A newer blob fail-safes
 empty. Covered by `TryDeserializeList_V8Blob_LoadsWithNullTimestamps` and
 `RoundTrip_SerializeList_PreservesMixedTimestampsIncludingZero`.
+
+### Worked example: v9 → v10 (`ScribeAssignmentStore`)
+
+v10 appends the assigner's due date after the v9 timestamps, inside each record: `bool hasDueDate`, then (only
+when true) `int year`, `byte month` and `byte day`. The record's `ScribeBlock.Date` carries it; the repeat flag
+is never stored. The values are read through `ScribeDate.TryCreate`; an out-of-range date loads **undated**, and
+because the fields are consumed either way the records after it stay aligned.
+
+```text
+// v9  per-record: ...v8... | ...timestamps (eight, optional)
+// v10 per-record: ...v9... | hasDueDate | [year | month | day]
+```
+
+A v9 blob loads undated. A blob newer than v10 is rejected and the store loads empty. Covered by
+`Codec_AV9BlobLoadsUndated`, `Codec_RoundTripsTheDueDate_InTheListAndTheStore`,
+`Codec_AnInvalidStoredDueDateLoadsUndated_AndFollowingRecordsStayIntact` and `Codec_GoldenBytes_OfADatedV10Record`.
 
 ### Worked example: v9 → v10 (`ScribePinCodec`)
 
@@ -428,8 +444,8 @@ older-blob tests, `RoundTrip_PreservesDateAndRepeatYearly` and
 `TryDeserialize_InvalidStoredDate_LoadsUndated_AndKeepsTheRestOfTheDocument`.
 
 Rebuild paths: `ScribeDocument.CloneBlockWithNewTaskId` (Scriptorium replace and append) and the import
-validator's Degrade keep the date. The Assignment Desk capture and assignment placement deliberately build
-blocks without one (assignments carry no dates).
+validator's Degrade keep the date. The Assignment Desk capture sends the date of a plain Task and
+assignment placement restores it from the store record (see the assignment store's v10 below).
 
 ### Worked example: v8 → v9 (`ScribeAssignmentStore`)
 
@@ -445,9 +461,25 @@ distinct from real `TotalDays == 0`.
 //                  ReceivedTimestamp? | RedirectedTimestamp?
 ```
 
-A v8 blob loads with all eight timestamps null (baked identity strings unchanged). A v10 blob fail-safes
+A v8 blob loads with all eight timestamps null (baked identity strings unchanged). A newer blob fail-safes
 empty. Covered by `TryDeserializeList_V8Blob_LoadsWithNullTimestamps` and
 `RoundTrip_SerializeList_PreservesMixedTimestampsIncludingZero`.
+
+### Worked example: v9 → v10 (`ScribeAssignmentStore`)
+
+v10 appends the assigner's due date after the v9 timestamps, inside each record: `bool hasDueDate`, then (only
+when true) `int year`, `byte month` and `byte day`. The record's `ScribeBlock.Date` carries it; the repeat flag
+is never stored. The values are read through `ScribeDate.TryCreate`; an out-of-range date loads **undated**, and
+because the fields are consumed either way the records after it stay aligned.
+
+```text
+// v9  per-record: ...v8... | ...timestamps (eight, optional)
+// v10 per-record: ...v9... | hasDueDate | [year | month | day]
+```
+
+A v9 blob loads undated. A blob newer than v10 is rejected and the store loads empty. Covered by
+`Codec_AV9BlobLoadsUndated`, `Codec_RoundTripsTheDueDate_InTheListAndTheStore`,
+`Codec_AnInvalidStoredDueDateLoadsUndated_AndFollowingRecordsStayIntact` and `Codec_GoldenBytes_OfADatedV10Record`.
 
 ### Worked example: v9 → v10 (`ScribePinCodec`)
 
@@ -767,7 +799,7 @@ Type · Done · Text · Special · Count · Depth
 | Codec | Kind | Current | Accepted | Migration method / stability rule |
 |---|---|---|---|---|
 | `ScribeDocumentCodec` | binary (save/sync) | v14 | v5–v14 (progressive reads) | `ApplyPreV6Defaults` — defaults Tracker/Link per-block fields (v6) + guide-page `LinkLabel` (v7) + Craft `RecipeSignature` (v8); v9 assignment then reads behind `version >= 9`, v10 `TargetPlayerUid` behind `version >= 10`, v11 `LinkDescription` behind `version >= 11`, v12 `ExtraInfo` behind `version >= 12`, v13 assigned timestamp (after ExtraInfo, not inside the assignment blob) behind `version >= 13`, v14 optional date + repeat flag behind `version >= 14` (an invalid stored date reads as undated) |
-| `ScribeAssignmentStore` | binary (save/sync) | v9 | v1–v9 (progressive reads) | v2 recipe signature, v3 `BatchId` (legacy v1/v2 synthesized via `DeriveLegacyBatchId`), v4–v8 optional strings (transition dates, destination label, hidden-flags, received date, redirect), v9 eight optional timestamps (`bool has` + `double`; missing = null, `0` is a real day) |
+| `ScribeAssignmentStore` | binary (save/sync) | v10 | v1–v10 (progressive reads) | v2 recipe signature, v3 `BatchId` (legacy v1/v2 synthesized via `DeriveLegacyBatchId`), v4–v8 optional strings (transition dates, destination label, hidden-flags, received date, redirect), v9 eight optional timestamps (`bool has` + `double`; missing = null, `0` is a real day), v10 optional due date (`bool has` + year, month, day; an invalid date reads as undated) |
 | `HistoryStore` | binary (item attribute) | v4 | v1–v4 (progressive reads) | `ApplyV2ToV3Migrations` — assigns a synthetic negative-sequence `InGameTimestamp` (preserving existing order) to any v1/v2 payload; `ApplyV3ToV4Migrations` — marks v1–v3 entries `Baked` with empty fact fields; v2's `EntryId` reads behind `version >= 2`, v3's timestamp behind `version >= 3`, v4's schema/facts behind `version >= 4` |
 | `PendingHistoryStore` | binary (savegame) | v2 | v1–v2 (progressive reads) | SPHS v1 stores the SHST-v3 per-entry layout (baked sentences); v2 matches SHST v4 (schema + live facts). A v3+ pending blob is rejected (fail-safe empty load) |
 | `GuestbookStore` | binary (block entity) | v2 | v1–v2 (progressive reads) | v1 is name + identity date string + note (no timestamp); v2 appends `bool hasTimestamp` + optional `double` so a missing timestamp (`null`) is distinct from real `TotalDays == 0`. A v0 or v3+ blob is rejected (fail-safe empty load) |

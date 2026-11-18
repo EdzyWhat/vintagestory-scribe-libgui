@@ -49,6 +49,7 @@
 	"scribe-external-all-locked": "Хтось спробував додати вам завдання, але ваші предмети Scribe заблоковані, і в них не можна писати.",
 	"scribe-external-target-full": "Хтось спробував додати вам завдання, але ваш предмет Scribe заповнений.",
 	"scribe-gui-locked": "Інший гравець вносить зміни.",
+	"scribe-gui-date-refused": "Дату цього завдання змінити не можна.",
 	"scribe-gui-rowmenu-edit": "Редагувати",
 	"scribe-gui-rowmenu-pin": "Закріпити",
 	"scribe-gui-rowmenu-unpin": "Відкріпити",
