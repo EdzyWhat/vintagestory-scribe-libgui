@@ -28,7 +28,7 @@ Optional History flavor keys (omit freely, keep contiguous from `-0` if any extr
 - `scribe-pvp-verb-damage-*`
 - `scribe-pvp-verb-generic-0-participle` and any other `*-participle` override
 
-Every locale SHALL include at least `scribe-mob-death-0` (a literal death sentence, not a joke), `scribe-pvp-verb-generic-0` (a literal verb), `scribe-pvp-death-message`, `scribe-pvp-kill-message`, `death-generic`, `death-slain-by`, the boss and storm-strength keys, and `date-format`.
+Every locale SHALL include at least `scribe-mob-death-0` (a literal death sentence, not a joke), `scribe-pvp-verb-generic-0` (a literal verb), `scribe-pvp-death-message`, `scribe-pvp-kill-message`, `death-generic`, `death-slain-by`, the boss and storm-strength keys, `date-format`, `date-format-dmy`, `date-format-mdy`, and `date-format-ymd`.
 
 #### Scenario: A short locale still produces a History death line
 - **WHEN** a locale file ships only `scribe-mob-death-0` from the mob-death pool, and a player using that language views a live creature-death History row
@@ -39,7 +39,7 @@ Every locale SHALL include at least `scribe-mob-death-0` (a literal death senten
 - **THEN** those extra keys are not present in the shipped file
 
 ### Requirement: Placeholders and handbook VTML survive translation
-Every translated value SHALL preserve the same `{0}` / `{1}` / `{2}` (and any further) placeholders as the English source, in number and index, though word order around them MAY change. Handbook and crafting-info values SHALL preserve VTML structure: tag names (`<strong>`, `<em>`, `<br>`, `<hotkey>`, `<a>`), `handbook://` link targets, and hotkey ids. A locale SHALL NOT inject extra markup (for example `<font color="…">`) that the English source does not have. `_comment-*` keys in `en.json` are translator notes and SHALL NOT be copied into other locale files.
+Every translated value SHALL preserve the same `{0}` / `{1}` / `{2}` (and any further) placeholders as the English source, in number and index, though word order around them MAY change. The exception is the three fixed-order date templates: `date-format-dmy`, `date-format-mdy` and `date-format-ymd` SHALL keep their placeholders in the order their key names, where `{0}` is the day, `{1}` the month and `{2}` the year: `{0}` `{1}` `{2}` for `-dmy`, `{1}` `{0}` `{2}` for `-mdy`, and `{2}` `{1}` `{0}` for `-ymd`, so a player's chosen Date order is never undone by a translation; only the surrounding words (such as the word for "Year") MAY be translated. Handbook and crafting-info values SHALL preserve VTML structure: tag names (`<strong>`, `<em>`, `<br>`, `<hotkey>`, `<a>`), `handbook://` link targets, and hotkey ids. A locale SHALL NOT inject extra markup (for example `<font color="…">`) that the English source does not have. `_comment-*` keys in `en.json` are translator notes and SHALL NOT be copied into other locale files.
 
 #### Scenario: A handbook page keeps its links
 - **WHEN** a player whose client language is not English opens a Scribe handbook guide that contains `handbook://` links in English
@@ -48,6 +48,10 @@ Every translated value SHALL preserve the same `{0}` / `{1}` / `{2}` (and any fu
 #### Scenario: A date format can reorder parts
 - **WHEN** a locale translates `date-format`
 - **THEN** the value still includes `{0}`, `{1}`, and `{2}` (day, localized month name, year), which MAY appear in a different order than English
+
+#### Scenario: A fixed-order date template keeps its order
+- **WHEN** a locale translates `date-format-mdy`
+- **THEN** the value has `{1}` before `{0}` before `{2}`, with only the surrounding words translated
 
 ### Requirement: Missing keys fall back to English; present-but-wrong keys are forbidden
 A key omitted from a locale file SHALL render in English via the game's default-locale fallback. A key present in a locale file SHALL be a translation of the current English meaning of that key, not an outdated meaning and not the English string copied through as a stand-in. Existing community files used as seeds (C4B Spanish, Arquimago Portuguese) SHALL be meaning-audited against current `en.json` before shipping: every overlapping key SHALL be checked, not only keys the seed is missing. A seed value whose English source was rewritten in place (for example a tablet capacity of 10 instead of 15, or a handbook page that grew from a Lectern-only intro into a full tour) SHALL be re-translated even though the key name did not change. Filling new keys while leaving rewritten keys in their old wording SHALL NOT count as current.

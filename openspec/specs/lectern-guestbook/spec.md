@@ -2,7 +2,9 @@
 
 ## Purpose
 TBD - created by archiving change add-lectern-guestbook. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: Server records a visitor entry on GUI open
 When a player opens the Lectern GUI, the server SHALL record a visitor entry consisting of the
 player's display name, the current in-game calendar **date only** (no time component) as an
@@ -69,7 +71,7 @@ The tab SHALL display entries as a two-column table (plus an editable Note field
 
 #### Scenario: Date of visit is date-only
 - **WHEN** a player's entry is displayed
-- **THEN** the Date of visit shows only the in-game date (e.g. "8 August, Year 0") with no time component
+- **THEN** the Date of visit shows only the in-game date (e.g. "8 August, Year 1") with no time component
 
 #### Scenario: Tab is 4th in the nav column, not the default view
 - **WHEN** a player opens the Lectern dialog
@@ -107,7 +109,7 @@ in-game timestamp in. This allows the Desk (v0.3) to reuse the same types withou
 
 ### Requirement: Guestbook visit dates with a timestamp follow the viewer
 When the Guestbook tab draws an entry that carries a real in-game timestamp, the system SHALL
-format that entry's Date of visit from the timestamp via `scribe:date-format` and the vanilla
+format that entry's Date of visit from the timestamp via the viewer's Date order template (`scribe:date-format` under Language default) and the vanilla
 month-name keys in the viewing player's current locale. The date SHALL remain date-only (no time
 of day). An entry that has no timestamp (a v1 blob) SHALL keep showing its stored identity date
 string. Player-authored note text SHALL remain the author's typed string.
@@ -224,4 +226,3 @@ Guest Book tab's own title ("Guest Book") instead of "Read".
 #### Scenario: Interaction help text
 - **WHEN** a player looks at a placed Lectern
 - **THEN** its right-click interaction hint reads "Guest Book"
-

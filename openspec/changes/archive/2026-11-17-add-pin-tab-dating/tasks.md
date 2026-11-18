@@ -12,4 +12,5 @@
 ## 3. Tests and verification
 
 - [x] 3.1 Atlas scenario: a second player pins a task; the first player sets, changes and clears its date by `(DocId, TaskId)` through `SetTaskDateForPlayer`; the pin's snapshot changes for the holder each time, and a lock held by another player refuses the change.
-- [ ] 3.2 Run `./build/verify.sh --no-restage`; add `TESTING.md` items: date a pin from the Pin Tab (add, change, clear), no Repeat yearly on the Pin Tab, no date entries on an orphaned pin, a note pin and the Tablet's and Assignment Desk's Pin Tab, the locked-by-another-player message.
+- [x] 3.2 Run `./build/verify.sh --no-restage`; add `TESTING.md` items: date a pin from the Pin Tab (add, change, clear), no Repeat yearly on the Pin Tab, no date entries on an orphaned pin, a note pin and the Tablet's and Assignment Desk's Pin Tab, the locked-by-another-player message.
+  - Confirmed 2026-11-17: TESTING.md `00000115` "(no note)" (submission 2026-11-17T16-37-54)

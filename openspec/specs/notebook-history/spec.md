@@ -2,7 +2,9 @@
 
 ## Purpose
 TBD - created by archiving change notebook-history-tab. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: History store persists seven event kinds in the ItemStack
 The system SHALL maintain a `HistoryStore` per Notebook, serialized as `SHST v4` binary in
 `ItemStack.Attributes["scribeHistory"]`. The store SHALL record entries of the following kinds:
@@ -413,13 +415,13 @@ typed string. `Crafted` and `PickedUp` rows SHALL continue to render from the ki
 
 #### Scenario: Live dates follow the viewer's date format
 - **WHEN** a live-schema entry is shown on the History tab
-- **THEN** its calendar date is built from the stored in-game timestamp via `scribe:date-format`
+- **THEN** its calendar date is built from the stored in-game timestamp via the viewer's Date order template (`scribe:date-format` under Language default)
   and the vanilla month-name keys in the viewer's locale, not from a server-formatted date string
 
 ### Requirement: History calendar dates with a real timestamp follow the viewer
 When the History tab draws any entry whose stored in-game timestamp is a real calendar day (a
 non-negative `Calendar.TotalDays` value captured at record time), the system SHALL format that
-row's calendar date from the timestamp via `scribe:date-format` and the vanilla month-name keys
+row's calendar date from the timestamp via the viewer's Date order template (`scribe:date-format` under Language default) and the vanilla month-name keys
 in the viewing player's current locale. This SHALL apply to `Crafted`, `PickedUp`, and `Manual`
 rows as well as live-schema system rows, including legacy-baked rows that already carry a real
 timestamp (`SHST` v3 and later). Kind labels and `Manual` body text are unchanged by this

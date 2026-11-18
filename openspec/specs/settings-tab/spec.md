@@ -55,8 +55,8 @@ dividers: a Mod Behavior section, a Window Appearance section, and a HUD Appeara
 Behavior section SHALL contain task-policy dropdowns (completion, tracker completion, subtask,
 new-task insert), the mute-UI-sounds toggle, and Clockmaker timer prefs (Timer disappears and Alarm
 Volume) — always shown, not gated on the Clockmaker trait. The Window Appearance section SHALL contain
-the Pixel Art Display toggle, Pixel Art Size, window font-size scale, the **task font selector**, and
-the cuneiform tablets / press-in toggles. The HUD Appearance section SHALL contain the collapsed-HUD
+the Pixel Art Display toggle, Pixel Art Size, window font-size scale, the **task font selector**, the
+**Date order** dropdown, and the cuneiform tablets / press-in toggles. The HUD Appearance section SHALL contain the collapsed-HUD
 toggle, storm-corruption toggle, HUD icons, HUD settings-gear toggle, HUD anchor, HUD maximum rows,
 HUD row width, HUD horizontal and vertical offsets, and the HUD font-size scale.
 
@@ -74,6 +74,16 @@ HUD row width, HUD horizontal and vertical offsets, and the HUD font-size scale.
 #### Scenario: Sections are visually separated
 - **WHEN** the settings surface is shown
 - **THEN** a horizontal divider separates each of the three sections from the next
+
+#### Scenario: Date order appears under Window Appearance
+- **WHEN** the settings surface is shown
+- **THEN** the Date order dropdown is present in the Window Appearance section, with its localized
+  label, helptext and the options Language default, Day-Month-Year, Month-Day-Year and Year-Month-Day
+
+#### Scenario: Changing Date order updates open views
+- **WHEN** a player changes Date order while a History, Guest Book, Inbox or Pin Tab view is open in
+  another Scribe dialog
+- **THEN** that view's timestamp-built dates show the new order without reopening the dialog
 
 ### Requirement: Each preference maps to a labeled input control
 The settings surface SHALL expose one input control per preference: the completion policy and the HUD

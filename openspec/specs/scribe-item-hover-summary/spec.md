@@ -2,7 +2,9 @@
 
 ## Purpose
 TBD - created by archiving change refine-scribe-hover-tooltips. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: Item-slot hover shows a compact Scribe document summary
 
 Hovering an item stack in a Scriptorium, Assignment Desk, or Inbox restricted inventory slot
@@ -57,7 +59,7 @@ SHALL NOT alter the stack, the document, or any inventory state.
 ### Requirement: Task Notice assigned date with a timestamp follows the viewer
 When a sealed Task Notice hover card (or the matching Accept-dialog / held-item "Assigned by"
 line) draws an assigned date that carries a real in-game timestamp, the system SHALL format that
-date from the timestamp via `scribe:date-format` and the vanilla month-name keys in the viewing
+date from the timestamp via the viewer's Date order template (`scribe:date-format` under Language default) and the vanilla month-name keys in the viewing
 player's current locale. A notice whose assignment has no timestamp SHALL keep showing its
 stored identity date string.
 
@@ -112,4 +114,3 @@ dimmed inventory tab.
 - **WHEN** the player hovers an item slot while the Scriptorium dialog body is shaded by low light
 - **THEN** the summary card is shaded to match (at reduced hover strength), consistent with the
   nav-button and other Scribe tooltips
-

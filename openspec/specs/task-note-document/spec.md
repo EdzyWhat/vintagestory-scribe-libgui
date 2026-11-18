@@ -5,7 +5,9 @@
 TBD - created via spec sync from change `skeuomorphic-lectern-gui`. The base
 task-note-document requirements are owned by the not-yet-synced `add-lectern-block` change;
 this file currently holds only the requirements added by `skeuomorphic-lectern-gui`.
+
 ## Requirements
+
 ### Requirement: Assignment field carries assigner, state, and assigned date
 Every block SHALL carry an optional assignment reference (absent by default) that, when present,
 records the assigner's player UID, the current assignment state (one of the six states defined
@@ -15,7 +17,7 @@ through serialization. The bare identifier previously reserved for this purpose 
 semantics-free field) is replaced by this richer type — no prior shipped save ever populated the
 old field, so no migration path is required. A document blob written before the timestamp field
 SHALL load with the identity date string and no timestamp. When a timestamp is present, surfaces
-that show the assigned date SHALL format it in the viewing player's locale via `scribe:date-format`.
+that show the assigned date SHALL format it in the viewing player's locale via the viewer's Date order template (`scribe:date-format` under Language default).
 
 #### Scenario: A new block has no assignment
 - **WHEN** a task or text section is added
@@ -341,4 +343,3 @@ Adding a link SHALL follow the same ordering and identifier rules as any other b
 - **WHEN** a link referencing the Handbook page for `game:ingot-copper` is added to a document
 - **THEN** the document gains one `Link` block with `LinkTarget` `game:ingot-copper` and a distinct
   `TaskId`
-

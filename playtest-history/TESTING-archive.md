@@ -5621,3 +5621,85 @@ regression checks specific to this change's scoped-to-the-input approach.
       - **Still broken 2026-09-08:** The multicode child's drag handle is vertically misaligned with
         its bullseye and text, and its pinned row lacks the pinned highlight in Editor view.
       - **Confirmed 2026-09-08** (submission 2026-09-08T11-20-24): "(no note)"
+
+## retired-obsolete-items-2026-11-17
+
+> Open items whose latest verdict was Obsolete (the feature changed or the test was dropped by
+> the user), moved out of the live `TESTING.md`.
+
+- [ ] `000000db` **Check Create Assignments' info button size.** On a Hybrid-delivery server, open
+      Create Assignments; confirm the delivery-info button (the "i" icon next to Local
+      Inboxes/Send a Notice) now visually matches the height of those two buttons, with its icon
+      only slightly bigger than before (not proportionally huge). *(unify-tab-header-layout 16.3)*
+      - **Obsolete 2026-09-10** superseded by Round 5 (17.1): the info button is now
+        DELIBERATELY 1px-per-side smaller than the two buttons beside it, not an exact height
+        match — see `000000df`.
+
+- [ ] `000000dc` **Check notice slots + delete-checkbox reposition.** On a Hybrid-delivery server,
+      confirm the two notice slots now sit directly above the Local Inboxes/Send a Notice group,
+      and the delete-from-source checkbox+label now appear on the SAME row as that group, to its
+      right. *(unify-tab-header-layout 16.4)*
+      - **Obsolete 2026-09-10** superseded by Round 5 (17.2): the checkbox no longer shares a row
+        with the delivery toggle at all — see `000000e0`. The notice-slots half of this item is
+        still current and re-derived as `000000de`.
+
+- [ ] `000000dd` **Check delete-checkbox fallback on non-Hybrid.** On an AlwaysPhysical or
+      AlwaysInstant delivery-mode server (no Local Inboxes/Send a Notice toggle), confirm the
+      delete-from-source checkbox still renders on its own line rather than being dropped.
+      *(unify-tab-header-layout 16.4)*
+      - **Obsolete 2026-09-10** superseded by Round 5 (17.2): the checkbox always stands alone
+        now (Hybrid or not), so there is no longer a separate fallback case to test — see
+        `000000e0`, which now covers both delivery modes.
+
+- [ ] `00000099` **Check completion always uses HUD.** Trigger a quest completion under any
+      Accept Policy setting — confirm it always renders as the HUD banner, never the popup
+      modal. *(rework-quest-accept-notification-styles 5.6)*
+      - **Obsolete 2026-09-06** (submission 2026-09-06T17-13-03): "Obsolete - we removed Quest
+        checkboxes." — `quest-link-icon-and-color` removed the completion checkbox from Quest
+        Link rows; dropped per direct user call.
+
+- [ ] `0000009d` **Check retuned completion-prompt colors/labels.** Trigger a completion-prompt
+      — confirm the same retuned colors/labels/glow treatment as the accept banner, with its
+      own two-line title ("Mark quest done:" in gold, then the off-white quest name plus "?").
+      *(rework-quest-accept-notification-styles 6.6)*
+      - **Obsolete 2026-09-06** (submission 2026-09-06T17-13-03): "Obsolete - we removed Quest
+        checkboxes." — `quest-link-icon-and-color` removed the completion checkbox from Quest
+        Link rows; dropped per direct user call.
+
+- [ ] `0000006c` **Check fail-closed on a broken patch target.** Simulate a future `gui` signature
+      change (e.g. a debug build that makes `Register` unresolvable) — confirm Scribe logs the
+      fail-closed warning and the client still starts normally instead of crashing.
+      *(strengthen-harfbuzz-linux-fix 3.2)*
+      - **Obsolete 2026-09-05** (submission 2026-09-05T22-19-48): "This is a silly test. Make it
+        obsolete so it can go away." — deliberately breaking the `gui` patch target isn't worth
+        the effort to simulate; dropped per direct user call.
+
+- [ ] `a535f0a1` **Stamp reads from above.** Put Scribe items in both slots and press Copy — the wooden
+  ```
+  stamp reads as a stamp seen from ABOVE (knob + round base, no red underside), not squished; it is
+  larger than the slot and its size tracks the Pixel Art Size setting.
+  *(add-transcribe-copy-paste 8.5)*
+  - **Obsolete 2026-08-16** — the flourish plays ("Copy does the full pass") but round-4 replaced the
+    ROUND base with a flat-bottomed RECTANGLE; the round-base specifics no longer apply. Superseded by
+    `add-transcribe-copy-paste 10.7` (rectangular bottom matching the "COPIED" box width).
+  ```
+
+- [ ] `c4447e9f` **Stamp motion.** During the flourish the stamp is noticeably slower (~2×), travels
+  ```
+  further down and back up, and gives a slight squash as it hits the bottom of its travel.
+  *(add-transcribe-copy-paste 8.6)*
+  - **Obsolete 2026-08-16** — round-4 retimed the stamp again (3000ms), REMOVED the tilt, made the lift
+    travel the full descend distance, and equalized fade-in/out. The "~2×" motion spec no longer applies.
+    Superseded by `add-transcribe-copy-paste 10.7`.
+  ```
+
+- [ ] `0000008b` **Decline leaves no trace.** As the addressed recipient, right-click a sealed Task
+      Notice and press Decline — confirm the notice item is consumed, no record appears in your
+      Inbox, and the Assigner's Sent History shows nothing (no notification either way). *(add-assignment-physical-delivery-mode 7.1)*
+      - **Obsolete 2026-09-03:** superseded by `refine-task-notice-ux`'s MODIFIED "Decline
+        consumes a Task Notice..." requirement — a Decline now intentionally transitions the
+        existing Sent/Unaccepted record to Declined (visible passively in both the Assigner's
+        Sent History and, per the playtest note, the Assignee's Inbox), rather than leaving no
+        trace. Confirmed working as newly specced (submission 2026-09-03T20-42-20): "it looks
+        like it does [leave a trace], both on the Sent Assignment History and the Assignment
+        Inbox side." Re-verification now belongs to `refine-task-notice-ux` tasks.md 4.2.

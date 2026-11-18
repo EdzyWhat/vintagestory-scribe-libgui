@@ -1,4 +1,11 @@
-## MODIFIED Requirements
+# notebook-task-dating Specification
+
+## Purpose
+Lets players date plain tasks in notebook-style documents from the row menu, shows each dated task's date
+and status on its row, and states that a repeating task completes like any other. The English strings
+quoted below are examples; every menu, picker and chip string is localized.
+
+## Requirements
 
 ### Requirement: Date entries in the row menu
 
@@ -41,6 +48,128 @@ capability states.
 #### Scenario: A subtask
 - **WHEN** a player right-clicks a depth-1 subtask in the read view
 - **THEN** the menu lists the date entries
+
+### Requirement: The Repeat yearly entry
+
+On a dated datable task the date group SHALL include **Repeat yearly**, a checkbox entry that shows whether
+the task repeats and, when chosen, toggles it and leaves the menu open. The menu SHALL show the document's
+current state of the flag and of the date entries at all times, including after another player changes
+them, while Pin and Unpin keep the label the menu opened with. **Repeat yearly** SHALL NOT be offered on an
+undated task.
+
+#### Scenario: Repeat yearly stays open
+- **WHEN** a player chooses Repeat yearly on a dated task
+- **THEN** the task's repeat state flips, the entry shows the new state, and the menu stays open
+
+#### Scenario: Two quick toggles
+- **WHEN** a player chooses Repeat yearly twice in a row in the read view before the server replies
+- **THEN** the task ends up as it started, not set twice
+
+#### Scenario: Another player changes the date while the menu is open
+- **WHEN** a menu is open on an undated task and another player dates it
+- **THEN** the open menu shows Change date, Clear date and Repeat yearly instead of Add date
+
+#### Scenario: The task loses its date while the menu is open
+- **WHEN** a menu is open with Repeat yearly and another player clears the task's date
+- **THEN** the open menu shows Add date and no Repeat yearly
+
+#### Scenario: A refused toggle shows the true state
+- **WHEN** a player chooses Repeat yearly in the read view while another player holds the editor lock
+- **THEN** the standard locked message appears and the menu, still open, shows the state it had before
+
+### Requirement: Date picker
+
+Choosing Add date or Change date SHALL open a date picker at the row with a month stepper, a day stepper
+and a year stepper. It SHALL start at the task's date, or today when the task has none. The day stepper
+SHALL stop at day 1 and at the month's length, and SHALL NOT carry into the month. The month stepper SHALL
+carry into the neighboring year and SHALL be blocked at Year 1 month 1 and at Year 9999 month 12. The year
+stepper SHALL be limited to Year 1 through Year 9999 with no wrap, and a task dated after Year 9999 SHALL
+start the picker at Year 9999. A task whose stored day is past its month's end SHALL start the picker on the
+clamped day, and Set SHALL store the clamped day. Set SHALL apply the date and close the picker.
+
+#### Scenario: Picker starts at today
+- **WHEN** a player chooses Add date
+- **THEN** the picker shows today's month, day and year
+
+#### Scenario: Picker starts at the task's date
+- **WHEN** a player chooses Change date on a task dated 5 Mist, Year 3
+- **THEN** the picker shows that date
+
+#### Scenario: A stored day past the month end
+- **WHEN** a player chooses Change date on a task stored as day 25 in a world with 9-day months
+- **THEN** the picker shows day 9, and Set stores day 9
+
+#### Scenario: The day stepper stops at the month length
+- **WHEN** the picker is on day 9 of a 9-day month and the player steps the day up, or on day 1 and steps it
+  down
+- **THEN** the day does not change and the month does not change
+
+#### Scenario: Month stepper carries into the year
+- **WHEN** the picker is on month 12 of Year 3 and the player steps to the next month
+- **THEN** it shows month 1 of Year 4
+
+#### Scenario: Month stepper bounds
+- **WHEN** the picker is on month 1 of Year 1 and the player steps to the previous month, or on month 12 of
+  Year 9999 and steps to the next
+- **THEN** the month and year do not change
+
+#### Scenario: Year bounds
+- **WHEN** the picker is on Year 1 and the player steps the year down, or on Year 9999 and steps it up
+- **THEN** the year does not change
+
+#### Scenario: Set changes the date
+- **WHEN** a player sets the picker to a new date and presses Set
+- **THEN** the picker closes and the task has that date, keeping its repeat state
+
+### Requirement: The date picker closes predictably
+
+The picker SHALL close without changing the task when the player presses Cancel or Escape, left-clicks
+outside it (the click does nothing else), switches views, closes the dialog, the editor closes, the row goes
+away or scrolls out of view, or another player takes the document's editor lock while a read-view picker is
+open. A right-click on another row SHALL close the picker and open that row's menu; a right-click on the same
+row SHALL close it and open that row's menu again; a right-click on empty space SHALL only close it. The
+picker does not handle mouse-wheel scrolling itself. Escape SHALL close the open picker or the open menu,
+whichever is open.
+
+#### Scenario: Today returns the picker to today
+- **WHEN** a player has stepped the picker to another date and presses Today
+- **THEN** the month, day and year show today's date and the task is unchanged until Set
+
+#### Scenario: Cancel changes nothing
+- **WHEN** a player changes the picker's fields and presses Cancel
+- **THEN** the task's date is unchanged
+
+#### Scenario: Escape closes the picker
+- **WHEN** a picker is open and the player presses Escape
+- **THEN** the picker closes, the dialog stays open, and the task is unchanged
+
+#### Scenario: Click outside
+- **WHEN** the picker is open and the player left-clicks a checkbox outside it
+- **THEN** the picker closes and the checkbox is not toggled
+
+#### Scenario: Right-click on another row
+- **WHEN** the picker is open and the player right-clicks a different row
+- **THEN** the picker closes and that row's menu opens
+
+#### Scenario: Right-click on the same row
+- **WHEN** the picker is open and the player right-clicks its own row
+- **THEN** the picker closes and that row's menu opens
+
+#### Scenario: Right-click on empty space
+- **WHEN** the picker is open and the player right-clicks empty space
+- **THEN** the picker closes and no menu opens
+
+#### Scenario: The row is deleted while the picker is open
+- **WHEN** another player deletes the task while its picker is open
+- **THEN** the picker closes
+
+#### Scenario: The row scrolls out of view
+- **WHEN** the player scrolls the list so the picker's row is out of view
+- **THEN** the picker closes without changing the task
+
+#### Scenario: Another player takes the lock
+- **WHEN** a read-view picker is open and another player starts editing the document
+- **THEN** the picker closes without changing the task
 
 ### Requirement: Date chip content and status
 
@@ -87,7 +216,7 @@ SHALL sit under its own text.
 - **WHEN** a dated task is checked off
 - **THEN** its chip shows only the date
 
-#### Scenario: No chip in a Tablet
+#### Scenario: No chip where dates are not offered
 - **WHEN** a dated task appears on a Tablet, including a task accepted into a Tablet from an assignment
 - **THEN** it shows no chip
 
@@ -109,7 +238,63 @@ SHALL sit under its own text.
 - **WHEN** a player dates a task on the Assignment Desk's Editor tab
 - **THEN** the task's row there shows the chip
 
-## ADDED Requirements
+### Requirement: Date chip follows the Date order and the world's day
+
+The chip SHALL show its date in the player's current Date order, refreshing when the setting changes without
+reopening the dialog. The chip SHALL be computed when its row is built, so a dialog left open while the
+world's day changes SHALL NOT change a chip until the dialog next rebuilds. The HUD is the exception: it
+also rebuilds its chips when the in-game day changes.
+
+#### Scenario: Date order setting
+- **WHEN** the player changes the Date order setting
+- **THEN** the chips show the dates in the new order without reopening the dialog
+
+#### Scenario: Left open across midnight
+- **WHEN** a dialog stays open while the world's day changes and has not rebuilt
+- **THEN** the chip does not change until the dialog rebuilds
+
+#### Scenario: A HUD left open across midnight
+- **WHEN** the HUD stays open while the world's day changes
+- **THEN** its chips update to the new day without any other action
+
+### Requirement: Date chip appearance
+
+The chip SHALL be steady text, not animated. It SHALL use the four row constants `DateChipDue`,
+`DateChipOverdue`, `DateChipUpcoming` and `DateChipDone` for due today, overdue, upcoming and completed
+tasks, and those four constants SHALL have four different values. A completed task's chip SHALL be dimmed.
+
+#### Scenario: Four distinct colors
+- **WHEN** four tasks are due today, overdue, upcoming and completed
+- **THEN** their chips use four different colors
+
+### Requirement: Changing a date follows the editor lock
+
+In the editor view a date change SHALL be part of the player's edits and saved with them, and a date set in
+the editor and then discarded or closed without saving SHALL be lost like any other editor edit. In the read
+view a date change SHALL apply to the document for every viewer, and SHALL be refused with the standard locked
+message, leaving the date unchanged, while another player holds the document's editor lock. The client SHALL
+check the lock when Add date, Change date or Repeat yearly is chosen, and the picker SHALL NOT open when the
+document is locked. The server SHALL enforce the refusal.
+
+#### Scenario: Editor view
+- **WHEN** a player sets a date in the editor view and saves
+- **THEN** the date is stored on the task for everyone
+
+#### Scenario: Editor view closed without saving
+- **WHEN** a player sets a date in the editor view and closes the editor discarding their edits
+- **THEN** the task's date is unchanged
+
+#### Scenario: Read view while nobody is editing
+- **WHEN** a player sets a date from the read view of a Lectern nobody is editing
+- **THEN** the date appears on the task for every viewer
+
+#### Scenario: Read view while another player edits
+- **WHEN** a player chooses Add date from the read view while another player holds the editor lock
+- **THEN** the standard locked message appears and the picker does not open
+
+#### Scenario: The lock is taken after the picker opened
+- **WHEN** a player's read-view picker is open and another player takes the lock before the player presses Set
+- **THEN** the picker closes without changing the task
 
 ### Requirement: The server applies one date operation at a time
 
@@ -164,6 +349,38 @@ persisted for every viewer.
 #### Scenario: Persisted for everyone
 - **WHEN** a player sets a date and the server accepts it
 - **THEN** the date, the repeat state and any pins on the task survive saving and reloading the document
+
+### Requirement: Clearing a date
+
+Clear date SHALL remove the task's date and its repeat state, and the task SHALL keep its identity, so a
+pin on it stays attached.
+
+#### Scenario: Clear keeps the pin
+- **WHEN** a player clears the date of a pinned, dated task
+- **THEN** the task has no date, no repeat, no chip, and is still pinned
+
+### Requirement: Repeating does not change completion
+
+Completing a task SHALL NOT depend on whether it repeats yearly: a repeating task SHALL complete under the
+player's Completion Policy and Subtask Behavior exactly as a task that does not repeat. Under the Delete
+policy a checked repeating task SHALL be deleted. Deleting it removes only that task: the repeat flag marks
+the task as one that will recur, and any other instance of it, earlier or later, is a different task that the
+deletion does not touch.
+
+#### Scenario: Delete policy deletes a repeating task
+- **WHEN** a player whose Completion Policy is Delete checks off a task that repeats yearly
+- **THEN** the task is deleted like any other task
+
+#### Scenario: Other policies act as chosen
+- **WHEN** a player whose Completion Policy is Keep, Sink, Unpin or UnpinSink checks off a task that
+  repeats yearly
+- **THEN** the task is kept in place, moved to the bottom, kept in place and unpinned, or moved to the
+  bottom and unpinned, exactly as for a task that does not repeat
+
+#### Scenario: Subtask behavior ignores the repeat flag
+- **WHEN** a player completes a parent task or a subtask where a task in the group repeats yearly
+- **THEN** the Subtask Behavior (Bound, Independent or Discard children) applies as for a group with no
+  repeating task
 
 ### Requirement: An assigned task carries the assigner's due date
 

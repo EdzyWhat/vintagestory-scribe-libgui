@@ -2,7 +2,9 @@
 
 ## Purpose
 TBD - created by archiving change codec-migration-scaffold. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: Document codec accepted-version window is documented in one place
 `ScribeDocumentCodec`'s class-level XML doc-comment SHALL contain an accepted-version table
 that lists: the current version number, each accepted prior version number, and the fields
@@ -38,7 +40,7 @@ worked example using the v4→v5 title addition as the reference case.
 
 ### Requirement: Document codec reads an accepted window of prior versions via progressive reads
 `ScribeDocumentCodec` SHALL read any format version within an accepted window
-`[MinVersion, Version]` (currently `[5, 8]`) using **progressive append-only reads**: each
+`[MinVersion, Version]` using **progressive append-only reads**: each
 version's trailing fields are read only behind a `version >=` threshold, and fields absent from
 an older-but-accepted blob are set to their documented defaults by a single named defaulting
 method (`ApplyPreV6Defaults`), which SHALL be the sole place per-version defaulting lives.
@@ -47,7 +49,8 @@ Ad-hoc inline branching on a `bool isCurrent` flag SHALL NOT be used. A version 
 partially reading. `MinVersion` advances only when the oldest shipped layout is deliberately
 dropped; shipped v5 documents (v1.1.1) live in real saves, so the window must not narrow below
 them silently. (Mirrors `ScribePinCodec`'s progressive window.) Comments, XML docs, and
-`docs/CODEC-MIGRATION.md` SHALL name this same `[5, 8]` window — not a stale `[5, 7]`.
+`docs/CODEC-MIGRATION.md` SHALL name the same window as the code's current `MinVersion` and
+`Version` constants, and SHALL be updated in the same change that bumps either.
 
 #### Scenario: Accepted older versions are read via progressive gates and defaulted
 - **WHEN** bytes written in an accepted older version (v5, v6, or v7) are deserialized
@@ -57,7 +60,7 @@ them silently. (Mirrors `ScribePinCodec`'s progressive window.) Comments, XML do
   blocks
 
 #### Scenario: Current-version bytes bypass migration steps
-- **WHEN** bytes written in the current version (v8) are deserialized
+- **WHEN** bytes written in the current `Version` are deserialized
 - **THEN** no defaulting method is invoked and every field is read directly from the byte stream
 
 #### Scenario: A version outside the accepted window fails to deserialize
@@ -67,7 +70,7 @@ them silently. (Mirrors `ScribePinCodec`'s progressive window.) Comments, XML do
 #### Scenario: Docs and comments match the code window
 - **WHEN** `ScribeDocumentCodec.cs` comments, `ScribeDocumentCodecTests` comments, and
   `docs/CODEC-MIGRATION.md` are inspected
-- **THEN** they state current Version = 8, MinVersion = 5, and do not claim the window ends at v7
+- **THEN** they state the same `Version` and `MinVersion` as the code constants
 
 ### Requirement: Each accepted prior version has a dedicated older-blob unit test
 For every prior-version format that `ScribeDocumentCodec` accepts, `ScribeDocumentCodecTests`
@@ -104,3 +107,27 @@ SHALL likewise have a fail-safe test (e.g. `TryDeserialize_V4Bytes_FailsSafely`)
 - **WHEN** a developer reads the summary table in `docs/CODEC-MIGRATION.md`
 - **THEN** document codec current is v8, window is v5–v8, and pin codec current is v5
 
+### Requirement: The assignment store codec carries an optional due date
+
+The assignment store's blob (the save-game store and the pushed per-player lists) SHALL accept versions 1
+through 10, and version 10 SHALL append an optional due date (year, month and day) to each record. A blob
+written before the due date existed SHALL load with every record undated, a stored due date outside the
+supported ranges SHALL load undated with the rest of the blob intact, and a blob newer than version 10 SHALL
+be rejected without crashing, leaving the store empty as the other versioned codecs do. The bump SHALL be
+described in `docs/CODEC-MIGRATION.md`, with an older-blob test, a newer-blob test and a golden-byte test.
+
+#### Scenario: A blob from before the due date loads undated
+- **WHEN** the store reads a blob written before the due date field existed
+- **THEN** every record loads, undated, with its state and its sent, received and accepted dates intact
+
+#### Scenario: A stored due date round-trips
+- **WHEN** a record with a due date is saved and loaded
+- **THEN** the loaded record has the same due date
+
+#### Scenario: An invalid stored due date loads undated
+- **WHEN** the store reads a blob whose record due date has month 13
+- **THEN** that record loads undated and the following records read correctly
+
+#### Scenario: A newer blob is rejected safely
+- **WHEN** the store reads a blob whose version is newer than 10
+- **THEN** reading fails without an exception and no records load
