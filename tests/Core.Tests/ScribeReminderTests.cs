@@ -119,7 +119,10 @@ public class ScribeReminderTests
         var input = ScribeReminderInput.For(pin);
         Assert.True(input.Done);
         Assert.True(input.Completable);
-        Assert.False(ScribeReminderInput.For(new ScribePinnedRef { Kind = ScribeBlockKind.Link }).Completable);
+        Assert.True(ScribeReminderInput.For(new ScribePinnedRef { Kind = ScribeBlockKind.Link }).Completable);
+        Assert.True(ScribeReminderInput.For(new ScribePinnedRef { Kind = ScribeBlockKind.Tracker }).Completable);
+        Assert.False(ScribeReminderInput.For(new ScribePinnedRef { Kind = ScribeBlockKind.Text }).Completable);
+        Assert.False(ScribeReminderInput.For(new ScribePinnedRef { Kind = ScribeBlockKind.Craft }).Completable);
     }
 
     // ---- ShouldFireReminder ----

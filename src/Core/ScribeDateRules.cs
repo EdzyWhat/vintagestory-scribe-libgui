@@ -29,35 +29,50 @@ public readonly record struct ScribeDateStatus(ScribeDateStatusKind Kind, int Da
 /// </summary>
 public static class ScribeDateRules
 {
-    /// <summary>Whether the UI offers dates on <paramref name="block"/>: a plain task that did not come from an
-    /// assignment. Other kinds keep a date they carry but are never dated through the menu.</summary>
+    /// <summary>Whether a block of <paramref name="kind"/> can carry a date through the UI: a Task, Tracker or
+    /// Link. Notes, crafts and quest objectives never do.</summary>
+    public static bool CanCarryDate(ScribeBlockKind kind) =>
+        kind is ScribeBlockKind.Task or ScribeBlockKind.Tracker or ScribeBlockKind.Link;
+
+    /// <summary>Whether the UI offers dates on <paramref name="block"/>: a Task, Tracker or Link that did not
+    /// come from an assignment. Other kinds keep a date they carry but are never dated through the menu.</summary>
     public static bool IsDatable(ScribeBlock block) =>
+        CanCarryDate(block.Kind) && block.Assignment is null;
+
+    /// <summary>Whether <paramref name="block"/> repeats: a Task that did not come from an assignment. A Tracker
+    /// or Link never repeats, whatever flag it stores.</summary>
+    public static bool CanRepeat(ScribeBlock block) =>
         block.Kind == ScribeBlockKind.Task && block.Assignment is null;
 
-    /// <summary>Whether <paramref name="block"/> shows a date chip: a Task with a date, assigned or not. An
-    /// assigned task shows the due date its assigner sent but is never datable (<see cref="IsDatable"/>).</summary>
+    /// <summary>Whether <paramref name="block"/> shows a date chip: a Task, Tracker or Link with a date,
+    /// assigned or not. An assigned row shows the due date its assigner sent but is never datable
+    /// (<see cref="IsDatable"/>).</summary>
     public static bool ShowsDate(ScribeBlock block) =>
-        block.Kind == ScribeBlockKind.Task && block.Date is not null;
+        CanCarryDate(block.Kind) && block.Date is not null;
 
-    /// <summary>Whether a refused date operation is reported to the player: the task exists and cannot be dated
-    /// (<see cref="IsDatable"/>) or its document is read-only. A missing task is never reported.</summary>
-    public static bool ShouldReportDateRefusal(ScribeBlock? task, bool documentReadOnly) =>
-        task is not null && (!IsDatable(task) || documentReadOnly);
+    /// <summary>Whether a refused date operation is reported to the player: the row exists and cannot take the
+    /// operation (a set or clear needs <see cref="IsDatable"/>, a repeat change needs <see cref="CanRepeat"/>) or
+    /// its document is read-only. The row-kind check does not depend on whether the change would do anything. A
+    /// missing row is never reported.</summary>
+    public static bool ShouldReportDateRefusal(ScribeBlock? task, bool documentReadOnly, bool repeatChange = false) =>
+        task is not null && ((repeatChange ? !CanRepeat(task) : !IsDatable(task)) || documentReadOnly);
 
-    /// <summary>The due date to send with a staged block: its date when it is a plain Task (no assignment), else
-    /// null. An accepted assigned task sends none, so the original assigner's due date never reaches a new
-    /// recipient.</summary>
+    /// <summary>The due date to send with a staged block: its date when it is a Task, Tracker or Link with no
+    /// assignment, else null. An accepted assigned row sends none, so the original assigner's due date never
+    /// reaches a new recipient.</summary>
     public static ScribeDate? DueDateToSend(ScribeBlock block) =>
-        block.Kind == ScribeBlockKind.Task && block.Assignment is null ? block.Date : null;
+        IsDatable(block) ? block.Date : null;
 
-    /// <summary>Whether a pin shows a date chip: a live (not orphaned) Task pin with a date, assigned or not.</summary>
+    /// <summary>Whether a pin shows a date chip: a live (not orphaned) Task, Tracker or Link pin with a date,
+    /// assigned or not.</summary>
     public static bool PinShowsDate(ScribePinnedRef pin) =>
-        pin.Kind == ScribeBlockKind.Task && pin.Date is not null && !pin.Orphaned;
+        CanCarryDate(pin.Kind) && pin.Date is not null && !pin.Orphaned;
 
-    /// <summary>Whether the Pin Tab offers date entries on a pin: a live (not orphaned) Task pin that is not an
-    /// accepted assignment, dated or not. The server re-checks the block, so a stale snapshot changes nothing.</summary>
+    /// <summary>Whether the Pin Tab offers date entries on a pin: a live (not orphaned) Task, Tracker or Link
+    /// pin that is not an accepted assignment, dated or not. The server re-checks the block, so a stale snapshot
+    /// changes nothing.</summary>
     public static bool PinCanDate(ScribePinnedRef pin) =>
-        pin.Kind == ScribeBlockKind.Task && !pin.Orphaned && !pin.IsAcceptedAssignment;
+        CanCarryDate(pin.Kind) && !pin.Orphaned && !pin.IsAcceptedAssignment;
 
     /// <summary>Whether an Inbox or Sent History row's date chip is drawn as done (date alone, dimmed): the
     /// assignment is in a terminal state. A live assignment (Sent, Unaccepted, Accepted) shows its status.</summary>
@@ -98,7 +113,7 @@ public static class ScribeDateRules
     /// </summary>
     public static ScribeDate? NextOccurrence(ScribeBlock block, ScribeDate today, IScribeCalendarShape shape)
     {
-        if (block.Date is not { } date || !block.RepeatYearly || !block.Done || !block.IsCompletable) return null;
+        if (block.Date is not { } date || !CanRepeat(block) || !block.RepeatYearly || !block.Done) return null;
 
         int todayOrdinal = shape.ToOrdinal(today);
         if (shape.ToOrdinal(date) >= todayOrdinal) return null;
@@ -123,7 +138,7 @@ public static class ScribeDateRules
     };
 
     /// <summary>
-    /// Whether a pin is reminding: it has a date, is an unchecked live Task, and the current time is at or
+    /// Whether a pin is reminding: it has a date, is an unchecked live Task, Tracker or Link, and the current time is at or
     /// after its reminder moment (the clamped date minus Remind days ahead, at the Reminder time of that day).
     /// Day numbers are compared directly, so a moment before the world's first day is simply already past.
     /// Ignores <see cref="ScribePinnedRef.RemindedDate"/>.
@@ -151,5 +166,5 @@ public readonly record struct ScribeReminderInput(ScribeDate? Date, bool Done, b
 {
     /// <summary>The input for a pin snapshot; completable exactly when the pinned block is a Task.</summary>
     public static ScribeReminderInput For(ScribePinnedRef pin) =>
-        new(pin.Date, pin.LastKnownDone, pin.Kind == ScribeBlockKind.Task, pin.Orphaned);
+        new(pin.Date, pin.LastKnownDone, ScribeDateRules.CanCarryDate(pin.Kind), pin.Orphaned);
 }

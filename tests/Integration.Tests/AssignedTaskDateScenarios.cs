@@ -34,7 +34,7 @@ public class AssignedTaskDateScenarios : AtlasScenarioBase
     // ── The batch row builder ──────────────────────────────────────────────────────────────
 
     [AtlasScenario]
-    public void BatchRowBuilder_SendsOnlyAPlainTasksDueDate_AndNeverARepeat()
+    public void BatchRowBuilder_SendsAPlainRowsDueDate_AndNeverARepeat()
     {
         var dated = ScribeAssignmentBatchRow.FromStagedBlock(PlainTask("a", Due));
         Assert.Equal(Due, dated.DueDate());
@@ -46,15 +46,23 @@ public class AssignedTaskDateScenarios : AtlasScenarioBase
         Assert.Null(ScribeAssignmentBatchRow.FromStagedBlock(AssignedTask("c", Due)).DueDate());
         Assert.Null(ScribeAssignmentBatchRow.FromStagedBlock(PlainTask("d", null)).DueDate());
         var tracker = new ScribeBlock(ScribeBlockKind.Tracker, "", targetItemCode: "game:log-oak-ud", targetQuantity: 2, date: Due);
-        Assert.Null(ScribeAssignmentBatchRow.FromStagedBlock(tracker).DueDate());
+        Assert.Equal(Due, ScribeAssignmentBatchRow.FromStagedBlock(tracker).DueDate());
+        var link = new ScribeBlock(ScribeBlockKind.Link, "", linkTarget: "handbook:page", date: Due);
+        Assert.Equal(Due, ScribeAssignmentBatchRow.FromStagedBlock(link).DueDate());
+        var note = new ScribeBlock(ScribeBlockKind.Text, "n", date: Due);
+        Assert.Null(ScribeAssignmentBatchRow.FromStagedBlock(note).DueDate());
     }
 
     [AtlasScenario]
-    public void BatchRow_AnInvalidOrNonTaskDate_ReadsAsUndated()
+    public void BatchRow_AnInvalidOrNonDatableDate_ReadsAsUndated()
     {
         Assert.Null(new ScribeAssignmentBatchRow { Kind = (byte)ScribeBlockKind.Task, Year = 3, Month = 13, Day = 5 }.DueDate());
         Assert.Null(new ScribeAssignmentBatchRow { Kind = (byte)ScribeBlockKind.Task }.DueDate());
-        Assert.Null(new ScribeAssignmentBatchRow { Kind = (byte)ScribeBlockKind.Tracker, Year = 3, Month = 5, Day = 25 }.DueDate());
+        Assert.Equal(ScribeDate.Create(3, 5, 25),
+            new ScribeAssignmentBatchRow { Kind = (byte)ScribeBlockKind.Tracker, Year = 3, Month = 5, Day = 25 }.DueDate());
+        Assert.Equal(ScribeDate.Create(3, 5, 25),
+            new ScribeAssignmentBatchRow { Kind = (byte)ScribeBlockKind.Link, Year = 3, Month = 5, Day = 25 }.DueDate());
+        Assert.Null(new ScribeAssignmentBatchRow { Kind = (byte)ScribeBlockKind.Text, Year = 3, Month = 5, Day = 25 }.DueDate());
         // A day past the month's length is a valid stored value.
         Assert.Equal(ScribeDate.Create(3, 5, 40),
             new ScribeAssignmentBatchRow { Kind = (byte)ScribeBlockKind.Task, Year = 3, Month = 5, Day = 40 }.DueDate());
@@ -95,7 +103,7 @@ public class AssignedTaskDateScenarios : AtlasScenarioBase
         });
 
         var store = Mod.AssignmentStore!;
-        var expected = new ScribeDate?[] { Due, null, Due, null, null, null, ScribeDate.Create(3, 5, 40) };
+        var expected = new ScribeDate?[] { Due, null, Due, null, Due, null, ScribeDate.Create(3, 5, 40) };
         for (int i = 0; i < rows.Count; i++)
         {
             var record = store.TryGet(IdOf(rows[i]));

@@ -49,9 +49,9 @@ public sealed partial class ScribeModSystem
             string? acceptedDate = null;
             double? assignedTimestamp = null;
             double? acceptedTimestamp = null;
-            // The client's date is a fallback for an unresolvable document: only a Task keeps it, and an
-            // invalid or partial triple is undated.
-            ScribeDate? date = kind == ScribeBlockKind.Task
+            // The client's date is a fallback for an unresolvable document: a Task, Tracker or Link keeps
+            // it, and an invalid or partial triple is undated.
+            ScribeDate? date = ScribeDateRules.CanCarryDate(kind)
                 && ScribeDate.TryCreate(fallbackDateYear, fallbackDateMonth, fallbackDateDay, out var fallbackDate)
                     ? fallbackDate
                     : null;
@@ -265,9 +265,10 @@ public sealed partial class ScribeModSystem
             return;
         }
 
-        // A task that exists but cannot be dated (an assigned task, a note) or sits in a read-only document is
+        // A row that exists but cannot take the operation (an assigned row, a note, a repeat on a Tracker or Link) or sits in a read-only document is
         // reported. Invalid dates, unknown tasks and no-op changes stay silent.
-        if (ScribeDateRules.ShouldReportDateRefusal(docHost.Document.FindByTaskId(taskId), docHost.Policy.ReadOnly))
+        if (ScribeDateRules.ShouldReportDateRefusal(docHost.Document.FindByTaskId(taskId), docHost.Policy.ReadOnly,
+                repeatChange: operation == ScribeDateOperation.SetRepeat))
         {
             player.SendIngameError("scribe-date-refused", Lang.Get("scribe:scribe-gui-date-refused"));
         }

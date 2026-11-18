@@ -56,7 +56,7 @@ public abstract partial class ScribeDialogBase
             : block is not null && ScribeDateRules.IsDatable(block) && !(view == ScribeRowMenuView.Read && ReadViewIsReadOnly));
         bool hasDate = view == ScribeRowMenuView.PinTab ? pin?.Date is not null : block?.Date is not null;
         var actions = ScribeRowMenuEntries.For(view, ReadViewIsReadOnly, pinLive, isPinned,
-            canDate, hasDate, allowRepeat: view != ScribeRowMenuView.PinTab);
+            canDate, hasDate, allowRepeat: view != ScribeRowMenuView.PinTab && block is not null && ScribeDateRules.CanRepeat(block));
 
         // Delete sits in its own group; Edit and the date group follow the document
         // while the menu is open (Refreshable), Pin or Unpin and Delete keep what the menu opened with.
@@ -197,6 +197,7 @@ public abstract partial class ScribeDialogBase
                 ApplyRowDate(view, taskId, ScribeDateOperation.ClearDate, default, repeat: false);
                 break;
             case ScribeRowMenuAction.RepeatYearly:
+                if (!ScribeDateRules.CanRepeat(block)) return;
                 ApplyRowDate(view, taskId, ScribeDateOperation.SetRepeat, default, repeat: !block.RepeatYearly);
                 break;
         }

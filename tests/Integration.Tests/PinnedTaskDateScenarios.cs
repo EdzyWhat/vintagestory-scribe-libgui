@@ -81,7 +81,7 @@ public class PinnedTaskDateScenarios : AtlasScenarioBase
     }
 
     [AtlasScenario(RollbackWorld = true)]
-    public async Task Pin_OfAnUnresolvableTask_TreatsAnInvalidOrPartialDateAsUndated()
+    public async Task Pin_OfAnUnresolvableTask_TreatsAnInvalidOrPartialDateAsUndated_AndKeepsATrackersDate()
     {
         var player = await World.JoinPlayer("PinDate4");
         var docId = Guid.NewGuid();
@@ -94,11 +94,8 @@ public class PinnedTaskDateScenarios : AtlasScenarioBase
             fallbackKind: ScribeBlockKind.Tracker, fallbackTargetItemCode: "game:log",
             fallbackDateYear: 4, fallbackDateMonth: 2, fallbackDateDay: 9);
 
-        foreach (var id in new[] { partial, tracker })
-        {
-            var pin = PinOf(player, docId, id);
-            Assert.Null(pin.Date);
-        }
+        Assert.Null(PinOf(player, docId, partial).Date);
+        Assert.Equal(ScribeDate.Create(4, 2, 9), PinOf(player, docId, tracker).Date);
     }
 
     // ── Dating from the Pin Tab ─────────────────────────────────────────────────────────────────────

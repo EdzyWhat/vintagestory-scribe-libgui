@@ -186,7 +186,7 @@ public sealed class GuiDialogScribeAssignmentDesk : ScribeDialogBase
                     DisplayStack: stack, DisplayName: name,
                     TargetQuantity: b.TargetQuantity, CurrentQuantity: b.CurrentQuantity, LinkTarget: b.LinkTarget,
                     Depth: b.Depth,
-                    // Only a plain Task's due date is sent, so only it previews as a chip (unchecked, as it arrives).
+                    // Only a plain row's due date is sent, so only it previews as a chip (unchecked, as it arrives).
                     Chip: ScribeDateRules.DueDateToSend(b) is { } due
                         ? ScribeRowChips.ForDueDate(capi.World, due, done: false, DateOrder)
                         : null);

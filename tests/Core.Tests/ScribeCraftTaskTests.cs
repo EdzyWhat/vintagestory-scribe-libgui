@@ -121,6 +121,22 @@ public class ScribeCraftTaskTests
     }
 
     [Fact]
+    public void Reconcile_KeepsAnIngredientTrackersDate()
+    {
+        var doc = new ScribeDocument();
+        var id = doc.AddCraft("game:plank-aged", 16, "sig");
+        var ingredients = new[] { new ScribeCraftIngredient("game:log-oak", 2) };
+        doc.ReconcileCraftIngredients(id, ingredients, notes: Array.Empty<string>(), craftsNeeded: 4);
+        var date = ScribeDate.Create(2, 3, 4);
+        Assert.True(doc.TrySetTaskDate(doc.Blocks[1].TaskId, date));
+
+        doc.ReconcileCraftIngredients(id, ingredients, notes: Array.Empty<string>(), craftsNeeded: 6);
+
+        Assert.Equal(12, doc.Blocks[1].TargetQuantity);
+        Assert.Equal(date, doc.Blocks[1].Date);
+    }
+
+    [Fact]
     public void Reconcile_RescalesExistingChildrenInPlace_PreservingProgressAndId()
     {
         var doc = new ScribeDocument();

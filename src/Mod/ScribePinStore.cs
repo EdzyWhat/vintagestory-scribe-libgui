@@ -224,10 +224,10 @@ public sealed class ScribePinStore
 
     // ---------------- Date refresh (every holder) ----------------
 
-    /// <summary>The date a pin snapshots from <paramref name="block"/>: only a Task's (another kind keeps an imported
-    /// date in the document but never shows it).</summary>
+    /// <summary>The date a pin snapshots from <paramref name="block"/>: a Task's, Tracker's or Link's (another kind
+    /// keeps an imported date in the document but never shows it).</summary>
     internal static ScribeDate? DatedSnapshot(ScribeBlock block) =>
-        block.Kind == ScribeBlockKind.Task ? block.Date : null;
+        ScribeDateRules.CanCarryDate(block.Kind) ? block.Date : null;
 
     /// <summary>
     /// Copies the date of each task in <paramref name="document"/> onto every

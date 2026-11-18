@@ -466,7 +466,7 @@ internal sealed class ScribeCalendarDayTaskState : State<ScribeCalendarDayTask>
         // A fully transparent W would read as the "unset" sentinel, so dimming keeps some alpha.
         Vector4 color = data.Done ? Widget.TextColor with { W = 0.55f } : Widget.TextColor;
         Widget line = new RichText(
-            new TextSpan(data.Text),
+            new TextSpan(ScribeDisplayText.Compose(data.Kind, data.Text, data.DisplayName, data.CurrentQuantity, data.TargetQuantity)),
             new TextStyle { FontSize = Widget.FontSize, Color = color, FontFamily = ScribeTaskFont.ButtonFamily },
             maxLines: 1,
             overflow: TextOverflow.Ellipsis);

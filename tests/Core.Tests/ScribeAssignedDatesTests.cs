@@ -25,7 +25,9 @@ public class ScribeAssignedDatesTests
         Assert.True(ScribeDateRules.ShowsDate(Task(Due)));
         Assert.True(ScribeDateRules.ShowsDate(Task(Due, assigned: true)));
         Assert.False(ScribeDateRules.ShowsDate(Task()));
-        Assert.False(ScribeDateRules.ShowsDate(new ScribeBlock(ScribeBlockKind.Tracker, "", targetItemCode: "game:log", date: Due)));
+        Assert.True(ScribeDateRules.ShowsDate(new ScribeBlock(ScribeBlockKind.Tracker, "", targetItemCode: "game:log", date: Due)));
+        Assert.True(ScribeDateRules.ShowsDate(new ScribeBlock(ScribeBlockKind.Link, "", linkTarget: "game:log", date: Due)));
+        Assert.False(ScribeDateRules.ShowsDate(new ScribeBlock(ScribeBlockKind.Craft, "", targetItemCode: "game:log", date: Due)));
         Assert.False(ScribeDateRules.ShowsDate(new ScribeBlock(ScribeBlockKind.Text, "n", date: Due)));
     }
 
@@ -39,13 +41,37 @@ public class ScribeAssignedDatesTests
     }
 
     [Fact]
-    public void DueDateToSend_OnlyAPlainTasksDate()
+    public void DueDateToSend_ATaskTrackerOrLinkWithoutAnAssignment()
     {
         Assert.Equal(Due, ScribeDateRules.DueDateToSend(Task(Due)));
         Assert.Null(ScribeDateRules.DueDateToSend(Task()));
-        Assert.Null(ScribeDateRules.DueDateToSend(
+        Assert.Equal(Due, ScribeDateRules.DueDateToSend(
             new ScribeBlock(ScribeBlockKind.Tracker, "", targetItemCode: "game:log", date: Due)));
+        Assert.Equal(Due, ScribeDateRules.DueDateToSend(
+            new ScribeBlock(ScribeBlockKind.Link, "", linkTarget: "game:log", date: Due)));
         Assert.Null(ScribeDateRules.DueDateToSend(new ScribeBlock(ScribeBlockKind.Text, "n", date: Due)));
+        Assert.Null(ScribeDateRules.DueDateToSend(
+            new ScribeBlock(ScribeBlockKind.Tracker, "", targetItemCode: "game:log", date: Due)
+            { Assignment = new ScribeAssignment(Assigner, "Year 1, Day 1") }));
+    }
+
+    [Fact]
+    public void StagedBatchRow_CarriesATrackersAndALinksDueDate_AndDropsAnInvalidOne()
+    {
+        // The batch row lives in the Mod assembly; its date rule is DueDateToSend plus ScribeDate.TryCreate.
+        Assert.True(ScribeDate.TryCreate(Due.Year, Due.Month, Due.Day, out var roundTrip));
+        Assert.Equal(Due, roundTrip);
+        Assert.False(ScribeDate.TryCreate(3, 13, 1, out _));
+    }
+
+    [Fact]
+    public void StoreRecord_OfADatedTracker_KeepsItsDueDate()
+    {
+        var store = new ScribeAssignmentStore();
+        Assert.True(store.TryCreate(Guid.NewGuid(), Assigner, Assignee, "", "Year 1, Day 1", out var record,
+            kind: ScribeBlockKind.Tracker, targetItemCode: "game:log", targetQuantity: 5, dueDate: Due));
+        Assert.Equal(Due, record!.Date);
+        Assert.True(ScribeDateRules.ShowsDate(record));
     }
 
     [Fact]

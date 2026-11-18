@@ -136,6 +136,33 @@ public class DatedTaskScenarios : AtlasScenarioBase
     }
 
     [AtlasScenario(RollbackWorld = true)]
+    public async Task SetDate_Clear_ApplyToATrackerAndLink_ButRepeatIsRefused()
+    {
+        var player = await World.JoinPlayer("DateOps5");
+        var (lectern, docId, _, _) = await SeedLectern(player, World.Spawn.Offset(5, 0, 0));
+        var doc = lectern.Document;
+        var tracker = new ScribeBlock(ScribeBlockKind.Tracker, "", targetItemCode: "game:log-oak-ud", targetQuantity: 2);
+        var link = new ScribeBlock(ScribeBlockKind.Link, "", linkTarget: "handbook:page");
+        doc.ReplaceBlocks(doc.Blocks.Append(tracker).Append(link).ToList());
+        Assert.True(lectern.ApplyEdit(player.Player, ScribeDocumentCodec.Serialize(doc)));
+
+        foreach (var id in new[] { tracker.TaskId, link.TaskId })
+        {
+            Mod.SetTaskDateForPlayer(player.Player, docId, id, ScribeDateOperation.SetDate, 3, 5, 25);
+            Assert.Equal(ScribeDate.Create(3, 5, 25), lectern.Document.FindByTaskId(id)!.Date);
+
+            Mod.SetTaskDateForPlayer(player.Player, docId, id, ScribeDateOperation.SetRepeat, repeat: true);
+            Assert.False(lectern.Document.FindByTaskId(id)!.RepeatYearly);
+
+            Mod.SetTaskDateForPlayer(player.Player, docId, id, ScribeDateOperation.SetDate, 4, 1, 2);
+            Assert.Equal(ScribeDate.Create(4, 1, 2), lectern.Document.FindByTaskId(id)!.Date);
+
+            Mod.SetTaskDateForPlayer(player.Player, docId, id, ScribeDateOperation.ClearDate);
+            Assert.Null(lectern.Document.FindByTaskId(id)!.Date);
+        }
+    }
+
+    [AtlasScenario(RollbackWorld = true)]
     public async Task SetDate_IsRefused_WhileAnotherPlayerHoldsTheEditorLock()
     {
         var holder = await World.JoinPlayer("DateHolder");

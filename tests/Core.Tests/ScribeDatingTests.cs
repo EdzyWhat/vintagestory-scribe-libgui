@@ -24,14 +24,70 @@ public class ScribeDatingTests
     // ---- Datable ----
 
     [Fact]
-    public void IsDatable_OnlyAPlainTaskWithoutAnAssignment()
+    public void IsDatable_ATaskTrackerOrLinkWithoutAnAssignment()
     {
         Assert.True(ScribeDateRules.IsDatable(Task("t")));
+        Assert.True(ScribeDateRules.IsDatable(new ScribeBlock(ScribeBlockKind.Tracker, "", targetItemCode: "game:log")));
+        Assert.True(ScribeDateRules.IsDatable(new ScribeBlock(ScribeBlockKind.Link, "", linkTarget: "game:log")));
         Assert.False(ScribeDateRules.IsDatable(new ScribeBlock(ScribeBlockKind.Text, "n")));
-        Assert.False(ScribeDateRules.IsDatable(new ScribeBlock(ScribeBlockKind.Tracker, "", targetItemCode: "game:log")));
+        Assert.False(ScribeDateRules.IsDatable(new ScribeBlock(ScribeBlockKind.Craft, "", targetItemCode: "game:log")));
+        Assert.False(ScribeDateRules.IsDatable(new ScribeBlock(ScribeBlockKind.QuestObjective, "q")));
         var assigned = Task("t");
         assigned.Assignment = new ScribeAssignment("uid", "Name");
         Assert.False(ScribeDateRules.IsDatable(assigned));
+        var assignedTracker = new ScribeBlock(ScribeBlockKind.Tracker, "", targetItemCode: "game:log")
+        {
+            Assignment = new ScribeAssignment("uid", "Name"),
+        };
+        Assert.False(ScribeDateRules.IsDatable(assignedTracker));
+    }
+
+    [Fact]
+    public void CanRepeat_OnlyAPlainTask()
+    {
+        Assert.True(ScribeDateRules.CanRepeat(Task("t")));
+        Assert.False(ScribeDateRules.CanRepeat(new ScribeBlock(ScribeBlockKind.Tracker, "", targetItemCode: "game:log")));
+        Assert.False(ScribeDateRules.CanRepeat(new ScribeBlock(ScribeBlockKind.Link, "", linkTarget: "game:log")));
+        var assigned = Task("t");
+        assigned.Assignment = new ScribeAssignment("uid", "Name");
+        Assert.False(ScribeDateRules.CanRepeat(assigned));
+    }
+
+    [Fact]
+    public void TrackerAndLink_CanBeDatedAndCleared_ButNeverRepeat()
+    {
+        var doc = new ScribeDocument();
+        var tracker = new ScribeBlock(ScribeBlockKind.Tracker, "", targetItemCode: "game:log", targetQuantity: 10);
+        var link = new ScribeBlock(ScribeBlockKind.Link, "", linkTarget: "game:log");
+        doc.AppendExternalBlock(tracker);
+        doc.AppendExternalBlock(link);
+        var date = ScribeDate.Create(2, 3, 4);
+        foreach (var block in new[] { tracker, link })
+        {
+            Assert.True(doc.TrySetTaskDate(block.TaskId, date));
+            Assert.Equal(date, block.Date);
+            Assert.False(doc.TrySetTaskRepeat(block.TaskId, true));
+            Assert.False(block.RepeatYearly);
+            Assert.True(doc.TryClearTaskDate(block.TaskId));
+            Assert.Null(block.Date);
+        }
+    }
+
+    [Fact]
+    public void NextOccurrence_ADatedTrackerWithAStoredRepeatFlagNeverRollsOver()
+    {
+        var tracker = new ScribeBlock(ScribeBlockKind.Tracker, "", targetItemCode: "game:log",
+            date: ScribeDate.Create(1, 1, 1), repeatYearly: true) { Done = true };
+        Assert.Null(ScribeDateRules.NextOccurrence(tracker, ScribeDate.Create(3, 1, 1), new UniformCalendarShape(30)));
+    }
+
+    [Fact]
+    public void ShouldReportDateRefusal_ARepeatOnATrackerIsReportedEvenAsANoOp()
+    {
+        var tracker = new ScribeBlock(ScribeBlockKind.Tracker, "", targetItemCode: "game:log");
+        Assert.False(ScribeDateRules.ShouldReportDateRefusal(tracker, false));
+        Assert.True(ScribeDateRules.ShouldReportDateRefusal(tracker, false, repeatChange: true));
+        Assert.False(ScribeDateRules.ShouldReportDateRefusal(Task("t"), false, repeatChange: true));
     }
 
     // ---- Menu entries ----

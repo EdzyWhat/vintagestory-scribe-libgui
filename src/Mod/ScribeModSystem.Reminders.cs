@@ -106,7 +106,7 @@ public sealed partial class ScribeModSystem
                 }
                 if (pin is null) return;
                 string status = ScribeRowChips.For(capi!.World, pin.Date, done: false, completable: true, settings.DateOrder)?.Text ?? "";
-                capi.ShowChatMessage(Lang.Get("scribe:reminder-line", ShortenForChat(pin.LastKnownText), status));
+                capi.ShowChatMessage(Lang.Get("scribe:reminder-line", ReminderDisplayText(pin), status));
                 break;
             }
             case ScribeReminderLine.Count:
@@ -116,6 +116,27 @@ public sealed partial class ScribeModSystem
                 capi!.ShowChatMessage(Lang.Get("scribe:reminder-away-line", plan.Count));
                 break;
         }
+    }
+
+    /// <summary>The text a pin's row shows, for the chat line: a Task's text, a Tracker's have / need counter and item,
+    /// a Link's label or item. The count is the carried count when it can be taken (reminders run with the HUD
+    /// hidden), else the pin's last-known count. The name part is shortened and escaped; the counter is not
+    /// counted toward the limit.</summary>
+    private string ReminderDisplayText(ScribePinnedRef pin)
+    {
+        string? name = null;
+        int have = pin.CurrentQuantity;
+        if (pin.Kind is ScribeBlockKind.Tracker or ScribeBlockKind.Link)
+        {
+            string? code = pin.Kind == ScribeBlockKind.Tracker ? pin.TargetItemCode : pin.LinkTarget;
+            name = ScribeItemRef.ResolveDisplay(capi!.World, code, pin.LinkLabel).Name;
+            if (pin.Kind == ScribeBlockKind.Tracker && capi.World.Player is { } player
+                && ScribeTrackerCounter.TryResolveIngredient(capi.World, pin.TargetItemCode, out var ingredient)
+                && ingredient is not null)
+                have = ScribeTrackerCounter.CountCarried(player, ingredient);
+        }
+        return ScribeDisplayText.Compose(pin.Kind, ShortenForChat(pin.LastKnownText),
+            name is null ? null : ShortenForChat(name), have, pin.TargetQuantity);
     }
 
     /// <summary>Task text for a chat line: cut to <see cref="ReminderTaskTextMax"/> characters with an ellipsis and

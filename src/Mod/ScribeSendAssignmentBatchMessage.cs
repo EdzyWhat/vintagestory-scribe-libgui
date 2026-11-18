@@ -52,7 +52,7 @@ public sealed class ScribeAssignmentBatchRow
     public int Depth { get; set; }
 
     /// <summary>The assigner's due date: <see cref="Year"/>, <see cref="Month"/> and <see cref="Day"/>,
-    /// all zero when the row has none. Only a Task row's is kept.</summary>
+    /// all zero when the row has none. Only a Task, Tracker or Link row's is kept.</summary>
     [ProtoMember(12)]
     public int Year { get; set; }
 
@@ -63,7 +63,7 @@ public sealed class ScribeAssignmentBatchRow
     public int Day { get; set; }
 
     /// <summary>Builds the row sent for a staged block: a fresh assignment id, the block's content and, for a
-    /// plain Task, its due date. The repeat flag is never sent.</summary>
+    /// plain Task, Tracker or Link, its due date. The repeat flag is never sent.</summary>
     public static ScribeAssignmentBatchRow FromStagedBlock(ScribeBlock block)
     {
         var due = ScribeDateRules.DueDateToSend(block);
@@ -86,9 +86,10 @@ public sealed class ScribeAssignmentBatchRow
         };
     }
 
-    /// <summary>The row's due date, or null when it is not a Task row or the parts are not a valid date.</summary>
+    /// <summary>The row's due date, or null when it is not a Task, Tracker or Link row or the parts are not a
+    /// valid date.</summary>
     public ScribeDate? DueDate() =>
-        (ScribeBlockKind)Kind == ScribeBlockKind.Task && ScribeDate.TryCreate(Year, Month, Day, out var date)
+        ScribeDateRules.CanCarryDate((ScribeBlockKind)Kind) && ScribeDate.TryCreate(Year, Month, Day, out var date)
             ? date
             : null;
 }

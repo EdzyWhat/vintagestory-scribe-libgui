@@ -659,7 +659,7 @@ public sealed class ScribeDocument
     /// already has that value.</summary>
     public bool TrySetTaskRepeat(Guid taskId, bool repeat)
     {
-        if (FindByTaskId(taskId) is not { } block || !ScribeDateRules.IsDatable(block)
+        if (FindByTaskId(taskId) is not { } block || !ScribeDateRules.CanRepeat(block)
             || block.Date is null || block.RepeatYearly == repeat) return false;
         block.RepeatYearly = repeat;
         return true;

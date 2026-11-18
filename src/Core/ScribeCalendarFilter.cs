@@ -15,7 +15,7 @@ public enum ScribeCalendarFilter : byte
 
 /// <summary>
 /// Which <see cref="ScribeCalendarFilter"/> a block belongs to, and the order the Calendar list shows its
-/// blocks in. Dated means <see cref="ScribeDateRules.ShowsDate"/>: a note, tracker or quest objective
+/// blocks in. Dated means <see cref="ScribeDateRules.ShowsDate"/>: a note, craft or quest objective
 /// counts as undated even if it carries a stored date.
 ///
 /// <para>Today, Upcoming and Past compare the block's clamped date with today, whether or not the block is

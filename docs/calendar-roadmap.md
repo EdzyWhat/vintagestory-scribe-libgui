@@ -9,7 +9,7 @@ Calendar Handbook (TheJimmyBlaze) and Wall Calendar (nikok).
 
 ### Model
 - **A date is an optional field on a task, not a new task kind.** Any document block can carry one
-  in the data model. The UI only offers dates on plain tasks for now. Removing a date turns the task
+  in the data model. The UI offers dates on plain Tasks, Trackers and Links (never notes or quest objectives), and repeat on plain Tasks only. Assigned due dates travel with all three kinds. Reminder lines and the Calendar print each row's display text (a Tracker's `have / need` and item name, a Link's label). Removing a date turns the task
   back into a normal task, and its id never changes, so pins stay attached.
 - **Dates are stored as year, month and day**, never as a day count since world creation.
   If the stored day is past the end of its month, it is shown clamped to the last day. This only

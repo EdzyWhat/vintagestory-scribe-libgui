@@ -16,6 +16,44 @@ public class ScribeCalendarTests
 
     private static bool In(ScribeBlock b, ScribeCalendarFilter f) => ScribeCalendarFilterRules.Matches(b, f, Today, Shape);
 
+    // ---- tracker and link rows ----
+
+    [Fact]
+    public void TrackerAndLink_BucketOntoTheirDay_AndFollowTheStatusFilters()
+    {
+        var tracker = new ScribeBlock(ScribeBlockKind.Tracker, "", targetItemCode: "game:flax", targetQuantity: 40, date: D(3, 5, 2));
+        var link = new ScribeBlock(ScribeBlockKind.Link, "", linkTarget: "game:flax", date: D(3, 5, 2));
+        var craft = new ScribeBlock(ScribeBlockKind.Craft, "", targetItemCode: "game:flax", date: D(3, 5, 2));
+        var blocks = new[] { tracker, link, craft };
+
+        var month = ScribeCalendarMonth.Build(3, 5, blocks, Today, Shape);
+        Assert.Equal(new[] { 0, 1 }, month.Days[1].BlockIndices);
+
+        Assert.True(In(tracker, ScribeCalendarFilter.Overdue));
+        Assert.True(In(link, ScribeCalendarFilter.Past));
+        Assert.False(In(craft, ScribeCalendarFilter.Past));
+        Assert.True(In(craft, ScribeCalendarFilter.Undated));
+        Assert.Equal(new[] { 0, 1 }, ScribeCalendarFilterRules.Ordered(blocks, ScribeCalendarFilter.Overdue, Today, Shape));
+    }
+
+    [Fact]
+    public void ADocumentHoldingDatedTrackersAndLinks_RoundTripsThroughJsonAndClassifies()
+    {
+        var doc = new ScribeDocument();
+        doc.AppendExternalBlock(new ScribeBlock(ScribeBlockKind.Tracker, "", targetItemCode: "game:flax",
+            targetQuantity: 40, date: D(3, 5, 4), repeatYearly: true));
+        doc.AppendExternalBlock(new ScribeBlock(ScribeBlockKind.Link, "", linkTarget: "game:flax", date: D(3, 5, 6)));
+
+        Assert.True(ScribeDocumentJsonCodec.TryDeserialize(ScribeDocumentJsonCodec.Serialize(doc), out var loaded));
+        Assert.Equal(D(3, 5, 4), loaded!.Blocks[0].Date);
+        Assert.Equal(D(3, 5, 6), loaded.Blocks[1].Date);
+        Assert.True(In(loaded.Blocks[0], ScribeCalendarFilter.Today));
+        Assert.True(In(loaded.Blocks[1], ScribeCalendarFilter.Upcoming));
+
+        loaded.Blocks[0].Done = true;
+        Assert.Null(ScribeDateRules.NextOccurrence(loaded.Blocks[0], D(3, 6, 1), Shape));
+    }
+
     // ---- filters ----
 
     [Fact]
