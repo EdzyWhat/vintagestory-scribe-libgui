@@ -6,8 +6,8 @@ The row menu SHALL offer **Add date** on an undated datable task and **Change da
 dated datable task, in the read view and the editor view of a Notebook, Clockmaker's Notebook, Lectern,
 Chalkboard or Scriptorium document, and in the editor view of the Assignment Desk's own document (the Desk's
 Editor tab; the Desk has no read view). A row is datable when it is a Task, a Tracker or a Link (not a note,
-craft or quest objective) that was not placed by an assignment, except on the Assignment Desk's Editor tab,
-where only a Task is datable because an assignment carries a due date for a plain Task only. A Craft's
+craft or quest objective) that was not placed by an assignment, on the Assignment Desk's Editor tab as
+elsewhere, because an assignment carries the due date of a Task, Tracker or Link. A Craft's
 generated ingredient Trackers are Trackers and are datable like any other. A Link that opens a quest is a
 Link and is datable like any other. Date entries SHALL form their own
 group between the pin entries and Delete. They SHALL NOT be offered when the task is not datable, in a read
@@ -39,7 +39,7 @@ capability states.
 
 #### Scenario: A tracker or link on the Assignment Desk's Editor tab
 - **WHEN** a player right-clicks a tracker or a link on the Assignment Desk's Editor tab
-- **THEN** the menu has no date entries
+- **THEN** the menu lists the date entries, and no repeat entry
 
 #### Scenario: A craft's ingredient tracker
 - **WHEN** a player right-clicks an ingredient tracker under a Craft in a Notebook
@@ -108,8 +108,8 @@ Scriptorium and the Assignment Desk's own document; the Pin Tab (in a dialog tha
 built from the pin's snapshot (see `pinned-task-tab` and `pinned-task-hud`); the Inbox and Sent Assignment
 History rows (see `inbox-tab`); the staged rows of the Assignment Desk's Create Assignments tab (see
 `assignment-multi-item-creation`); and the rows of the Task Notice dialog (see `task-notice-item`). The
-assignment surfaces (Inbox, Sent Assignment History, staged rows and Task Notice) show a chip for a plain Task
-only, as those capabilities state, because an assignment carries a due date for a plain Task only. Undated
+assignment surfaces (Inbox, Sent Assignment History, staged rows and Task Notice) show a chip for a Task,
+Tracker or Link that has a due date, as those capabilities state. Undated
 rows and other block kinds (notes, crafts, quest objectives) SHALL show no chip, and no row in a Tablet shows a chip. A depth-1 subtask's chip
 SHALL sit under its own content.
 
@@ -171,9 +171,13 @@ SHALL sit under its own content.
 - **WHEN** a link is dated today and unchecked
 - **THEN** its row shows the chip "Due today" and the date, and opening the link does not change the date
 
-#### Scenario: A dated tracker staged for assignment shows no due date
+#### Scenario: A dated tracker staged for assignment shows its due date
 - **WHEN** an assigner stages a dated Tracker from a Notebook on the Assignment Desk's Create Assignments tab
-- **THEN** its staged row shows no chip, and it is sent without a due date
+- **THEN** its staged row shows the chip, and it is sent with that due date
+
+#### Scenario: An assigned tracker or link shows its due date
+- **WHEN** a player has accepted an assigned Tracker or Link whose assigner gave it a due date
+- **THEN** its row shows the chip under its content, it is not datable by the assignee, and checking it off shows only the date
 
 ### Requirement: The server applies one date operation at a time
 

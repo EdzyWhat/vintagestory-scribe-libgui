@@ -76,3 +76,11 @@ Code claims were checked against the files before triage. All verified except wh
 ## Resolution (2026-11-18)
 
 The user answered every question with the recommendation (A: Desk Editor tab offers dates on a Task only; B: `NextOccurrence` gated on `CanRepeat`, stored flag left inert; C: Craft ingredient Trackers datable; D: quest Links dated like any Link) and approved the Fix items. All were applied to the proposal, design (D1-D9), tasks (1.1-5.4) and the four delta specs, plus wording edits to the in-flight `add-calendar-block` and `add-calendar-day-click` specs. Finding 18 was contested. User addition: the reminder chat line names a pin by the text its row shows (a Tracker's counter and item name, a Link's label), design D6, tasks 2.4-2.5. `openspec validate --strict` passes for all three changes. No re-review has been run.
+
+### Revision (2026-11-18, after the review)
+
+The user reversed question A: the Assignment Desk's Editor tab offers date entries on a Tracker and a Link, and
+assignments carry the due date of any datable kind (a Notebook-staged row or the Desk's own document). Design D3,
+tasks 1.4, 3.1, 4.3, 5.1 and 5.4, the proposal, `notebook-task-dating`, and new deltas for
+`assignment-multi-item-creation` and `task-notice-item` were updated. Findings that assumed assignments stay
+Task-only are superseded. No re-review was run.
