@@ -27,4 +27,4 @@
 - [x] 4.2 CHANGELOG Unreleased: Added (reminders and settings) and Changed (pin store v11 downgrade warning).
 - [x] 4.3 Add TESTING.md playtest items: reminding chip colour on HUD and Pin Tab, a reminder starting while the HUD is open and while the Pin Tab is open, chat line once per date across a relog, the login summary line, each reminder time, days ahead and a live change of it without a chat line, an assigned dated pin reminding, reminders with the HUD hidden, pinning an overdue task stays silent, a HUD row checked in its undo window.
 - [x] 4.4 Run `./build/verify.sh --no-restage` (includes the locale check).
-- [ ] 4.5 Release gate: before this build is released the pin and assignment store downgrade guard (roadmap Later) must be implemented, or the release notes carry the v11 downgrade warning and the user has accepted it.
+- [x] 4.5 Release gate: the pin and assignment store downgrade guard is implemented (a newer-version store loads empty and is never saved over; `LoadedNewerVersion` on both stores, skipped in `OnGameWorldSave`). The v11 downgrade warning stays in the release notes for builds that predate the guard.

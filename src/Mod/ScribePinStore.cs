@@ -296,6 +296,10 @@ public sealed class ScribePinStore
 
     // ---------------- Persistence bridge ----------------
 
+    /// <summary>True when <see cref="LoadFrom"/> met a store written by a newer build. The store is then empty
+    /// and the caller must not persist it, or the next save would replace the newer data.</summary>
+    public bool LoadedNewerVersion { get; private set; }
+
     /// <summary>Serializes the whole pin store to the savegame blob form.</summary>
     public byte[] SerializePins() => ScribePinCodec.SerializeStore(_pins);
 
@@ -304,6 +308,7 @@ public sealed class ScribePinStore
     public void LoadFrom(byte[]? pinBytes)
     {
         _pins.Clear();
+        LoadedNewerVersion = ScribePinCodec.PeekStoreVersion(pinBytes) > ScribePinCodec.CurrentVersion;
         NeedsReminderUpgrade = ScribePinCodec.PeekStoreVersion(pinBytes) is { } version && version < ScribePinCodec.CurrentVersion;
 
         if (ScribePinCodec.TryDeserializeStore(pinBytes, out var pins) && pins is not null)

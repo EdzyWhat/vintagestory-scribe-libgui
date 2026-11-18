@@ -1006,4 +1006,25 @@ public class ScribeAssignmentStoreTests
         store2.LoadFrom(new byte[] { 9, 9, 9 });
         Assert.Empty(store2.Sent(Assigner));
     }
+
+    [Fact]
+    public void LoadFrom_NewerVersionBlob_LeavesStoreEmptyAndFlagsIt()
+    {
+        var bytes = new ScribeAssignmentStore().SerializeStore();
+        Assert.Equal(ScribeAssignmentStore.CurrentVersion, ScribeAssignmentStore.PeekStoreVersion(bytes));
+
+        var current = new ScribeAssignmentStore();
+        current.LoadFrom(bytes);
+        Assert.False(current.LoadedNewerVersion);
+
+        bytes[4] = (byte)(ScribeAssignmentStore.CurrentVersion + 1);
+        var newer = new ScribeAssignmentStore();
+        newer.LoadFrom(bytes);
+        Assert.True(newer.LoadedNewerVersion);
+
+        newer.LoadFrom(null);
+        Assert.False(newer.LoadedNewerVersion);
+        newer.LoadFrom(new byte[] { 1, 2, 3, 4, 99 });
+        Assert.False(newer.LoadedNewerVersion);
+    }
 }

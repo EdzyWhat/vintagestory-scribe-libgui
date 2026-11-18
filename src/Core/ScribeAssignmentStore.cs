@@ -247,6 +247,17 @@ public sealed class ScribeAssignmentStore
     private const byte Version = 10;
     private const byte MinVersion = 1;
 
+    /// <summary>The newest store version this build reads and writes.</summary>
+    public static byte CurrentVersion => Version;
+
+    /// <summary>The version byte of an assignment-store blob (SAST), or null when the bytes are not one.</summary>
+    public static byte? PeekStoreVersion(byte[]? bytes) =>
+        bytes is { Length: > 4 } && bytes.AsSpan(0, 4).SequenceEqual(StoreMagic) ? bytes[4] : null;
+
+    /// <summary>True when <see cref="LoadFrom"/> met a store written by a newer build. The store is then empty
+    /// and the caller must not persist it, or the next save would replace the newer data.</summary>
+    public bool LoadedNewerVersion { get; private set; }
+
     /// <summary>Serializes one player's view (<see cref="Sent"/> or <see cref="Received"/>) for the
     /// server-to-client push.</summary>
     public static byte[] SerializeList(IReadOnlyList<ScribeBlock> records)
@@ -301,6 +312,7 @@ public sealed class ScribeAssignmentStore
     public void LoadFrom(byte[]? bytes)
     {
         _records.Clear();
+        LoadedNewerVersion = PeekStoreVersion(bytes) > Version;
         if (bytes is null) return;
         try
         {

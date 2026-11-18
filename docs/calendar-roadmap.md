@@ -114,9 +114,6 @@ Calendar Handbook (TheJimmyBlaze) and Wall Calendar (nikok).
 - **Exact reminder times.** These could be a Clockmaker's Notebook feature, matching how timers are
   gated. Time of day is simple enough technology (sundial-level) that it should not require a temporal
   gear.
-- **Pin store and assignment store downgrade safety.** Refuse to overwrite a pin store or an assignment store
-  with a newer version (a mod downgrade on a world whose store is newer loads it empty and the next save
-  replaces every player's pins or assignments). The assignment store reaches v10 in `add-assigned-task-dates`. This is a release gate for `add-date-reminders`, which makes the pin store v11.
 - **Per-task lead time and reminder time.**
 - **A non-colour reminder cue.** Reminding recolours the chip only; a glyph or text cue would help colour-blind players and the due-today and upcoming colours are not yet checked for contrast.
 - **Month colors and seasonal art.**

@@ -53,6 +53,10 @@ public sealed partial class ScribeModSystem
         pinStore.LoadFrom(pinBytes);
 
         assignmentStore?.LoadFrom(sapi.WorldManager.SaveGame.GetData(AssignmentStoreSaveKey));
+        if (pinStore.LoadedNewerVersion)
+            sapi.Logger.Warning("[scribe] The saved pin store was written by a newer Scribe. Pins are unavailable and will not be saved, so the newer data stays intact. Update Scribe to restore them.");
+        if (assignmentStore?.LoadedNewerVersion == true)
+            sapi.Logger.Warning("[scribe] The saved assignment store was written by a newer Scribe. Assignments are unavailable and will not be saved, so the newer data stays intact. Update Scribe to restore them.");
         questDecisionStore?.LoadFrom(sapi.WorldManager.SaveGame.GetData(QuestDecisionStoreSaveKey));
         playerLocationStore?.LoadFrom(sapi.WorldManager.SaveGame.GetData(PlayerLocationStoreSaveKey));
         pendingHistoryStore?.LoadFrom(sapi.WorldManager.SaveGame.GetData(PendingHistoryStoreSaveKey));
@@ -92,9 +96,11 @@ public sealed partial class ScribeModSystem
     private void OnGameWorldSave()
     {
         if (sapi is null || pinStore is null) return;
-        sapi.WorldManager.SaveGame.StoreData(PinStoreSaveKey, pinStore.SerializePins());
+        // A store written by a newer build is left untouched in the savegame, not overwritten with this build's empty one.
+        if (!pinStore.LoadedNewerVersion)
+            sapi.WorldManager.SaveGame.StoreData(PinStoreSaveKey, pinStore.SerializePins());
 
-        if (assignmentStore is not null)
+        if (assignmentStore is { LoadedNewerVersion: false })
             sapi.WorldManager.SaveGame.StoreData(AssignmentStoreSaveKey, assignmentStore.SerializeStore());
 
         if (questDecisionStore is not null)
