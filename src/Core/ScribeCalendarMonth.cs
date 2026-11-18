@@ -67,4 +67,26 @@ public sealed class ScribeCalendarMonth
         month < ScribeDate.MonthsPerYear ? (year, month + 1)
         : year < ScribeDate.MaxYear ? (year + 1, 1)
         : (year, month);
+
+    /// <summary>The columns of a month grid with <paramref name="dayCount"/> days: the fewest rows that fit
+    /// <paramref name="maxColumns"/> per row, with the days spread evenly across them (9 days with at most 6
+    /// columns is 2 rows of 5).</summary>
+    public static int ColumnsFor(int dayCount, int maxColumns = 6)
+    {
+        dayCount = Math.Max(1, dayCount);
+        maxColumns = Math.Max(1, maxColumns);
+        int rows = (dayCount + maxColumns - 1) / maxColumns;
+        return (dayCount + rows - 1) / rows;
+    }
+
+    /// <summary>How many task lines a day box with room for <paramref name="maxLines"/> lines shows, and how many
+    /// tasks are left for a "+N more" line (which takes the last line). Every task shows when they all fit.</summary>
+    public static (int Shown, int Hidden) Fit(int taskCount, int maxLines)
+    {
+        taskCount = Math.Max(0, taskCount);
+        maxLines = Math.Max(1, maxLines);
+        if (taskCount <= maxLines) return (taskCount, 0);
+        int shown = maxLines - 1;
+        return (shown, taskCount - shown);
+    }
 }

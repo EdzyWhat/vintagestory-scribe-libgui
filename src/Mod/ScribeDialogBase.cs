@@ -85,6 +85,9 @@ public abstract partial class ScribeDialogBase : GuiDialogBlockEntityBase
     private HashSet<Guid>? pendingCollapsedReadViewGroupIds;
 
     /// <summary>True when the Guestbook (Visitors) tab is the active view.</summary>
+    /// <summary>Whether the Read view is showing (not the editor, Pin Tab or another tab).</summary>
+    protected bool IsReadView => viewMode == ScribeLecternView.Read;
+
     protected bool IsVisitorsView => viewMode == ScribeLecternView.Visitors;
 
     /// <summary>True when the History tab is the active view.</summary>

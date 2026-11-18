@@ -16,18 +16,18 @@
 
 ## 4. Dialog
 
-- [ ] 4.1 Add `ScribeLecternView.Calendar`, `GuiDialogScribeCalendar` (thin subclass with the Chalkboard-style theme seams as needed), the landing-view override, the nav button, and view switching that keeps the viewed month and filter for the life of the dialog.
-- [ ] 4.2 Build the left list: filter pills (reusing the pill widget and style of the read view), rows under the date-sorted order with date chips, the "Undated" section, the empty state, right-click for the row menu, struck-through and dimmed completed rows.
-- [ ] 4.3 Build the month view: title with month name and displayed year, previous and next, Today button shown only off today's month, day boxes wrapped to the world's days per month, today's accent border, task text and "+N" overflow, completed tasks struck through and dimmed, vertical scroll when the grid cannot fit; the view rebuilds when the in-game date changes (reuse `ShouldRebuildForDayChange`).
-- [ ] 4.4 Right-click a task in the list or on a day opens the standard row menu with date entries on every plain Task; left-clicking a day or a task does nothing.
+- [x] 4.1 Add `ScribeLecternView.Calendar`, `GuiDialogScribeCalendar` (thin subclass with the Chalkboard-style theme seams as needed), the landing-view override, the nav button, and view switching that keeps the viewed month and filter for the life of the dialog.
+- [x] 4.2 Build the left list: filter pills (reusing the pill widget and style of the read view), rows under the date-sorted order with date chips, the "Undated" section, the empty state, right-click for the row menu, struck-through and dimmed completed rows.
+- [x] 4.3 Build the month view: title with month name and displayed year, previous and next, Today button shown only off today's month, day boxes wrapped to the world's days per month, today's accent border, task text and "+N" overflow, completed tasks struck through and dimmed, vertical scroll when the grid cannot fit; the view rebuilds when the in-game date changes (reuse `ShouldRebuildForDayChange`).
+- [x] 4.4 Right-click a task in the list or on a day opens the standard row menu with date entries on every plain Task; left-clicking a day or a task does nothing.
 
 ## 5. Lang and docs
 
-- [ ] 5.1 Lang keys in `en.json` and the 12 other locales, listed by exact name in the commit: block name, interaction hints, default title, the eight filter pills, Undated, empty-state messages, previous, next, Today, the overflow count; `build/check-locales.py` must pass.
-- [ ] 5.2 `docs/calendar-roadmap.md`: mark change 5 as in progress or done, record the Calendar-view-replaces-Read decision and that click-a-day creation and the calendar-aware editor are a follow-up change; add a CHANGELOG Unreleased "Added" line (the Calendar block, creative only).
-- [ ] 5.3 `VSAPI-NOTES.md`: add anything non-obvious learned about wall mounting or the pending-append seam while applying.
+- [x] 5.1 Lang keys in `en.json` and the 12 other locales, listed by exact name in the commit: block name, interaction hints, default title, the eight filter pills, Undated, the empty-state message, Today, the month title and the overflow count (the previous and next buttons are the glyphs < and >, with no text); `build/check-locales.py` must pass.
+- [x] 5.2 `docs/calendar-roadmap.md`: mark change 5 as in progress or done, record the Calendar-view-replaces-Read decision and that click-a-day creation and the calendar-aware editor are a follow-up change; add a CHANGELOG Unreleased "Added" line (the Calendar block, creative only).
+- [x] 5.3 `VSAPI-NOTES.md`: add anything non-obvious learned about wall mounting or the pending-append seam while applying.
 
 ## 6. Verification
 
-- [ ] 6.1 Core and Mod build and test suites pass; the Atlas suite passes locally.
-- [ ] 6.2 Playtest items in `TESTING.md` for: placing and opening on each wall side; list order and each filter; month navigation, year rollover, Today button; a crowded day; dating an undated task from the list and moving it to its day; completing under each policy including Delete; HUD and Pin Tab completion of a calendar task; Undated section; viewed-month restore across tabs; day change while open; a different days-per-month world setting.
+- [x] 6.1 Core and Mod build and test suites pass; the Atlas suite passes locally.
+- [x] 6.2 Playtest items in `TESTING.md` for: placing and opening on each wall side; list order and each filter; month navigation, year rollover, Today button; a crowded day; dating an undated task from the list and moving it to its day; completing under each policy including Delete; HUD and Pin Tab completion of a calendar task; Undated section; viewed-month restore across tabs; day change while open; a different days-per-month world setting.

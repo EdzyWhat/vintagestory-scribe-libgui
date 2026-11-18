@@ -1141,3 +1141,31 @@ set stay applied while it's collapsed — you only need it expanded to *move* a 
       *(add-date-reminders 3.2)*
       - **Confirmed 2026-11-17** (submission 2026-11-17T20-38-38): "(no note)"
 
+
+## add-calendar-block
+
+> The Calendar block is creative only (search "Calendar") and uses placeholder art, a recoloured chalkboard. Clicking a day or a task does nothing yet by design; tasks are written in the Edit tab.
+
+- [ ] `00000130` **Place and open.** Place a Calendar against a wall on each of the four sides, then right-click it: it hangs like a Chalkboard, faces outward, can be walked through, breaks when its wall is removed, and opens on a Calendar view (task list left, month right) with the Edit, Pinned and Guest Book tabs still in the nav column.
+      *(add-calendar-block 2.2, 4.1)*
+
+- [ ] `00000131` **Month view layout.** Open a Calendar: the title shows the month name and year (Year 1 is the first), one box per day wrapped into rows, today's box has an accent border, no Today button shows. Click `>` through the end of a year and `<` back: the year rolls over, a Today button appears off today's month and returns you to it.
+      *(add-calendar-block 4.3)*
+
+- [ ] `00000132` **Fill it with dated tasks.** In the Edit tab add several tasks, then date them from the row menu (some today, some earlier, some later, two on one day, one checked, one left undated). Back in the Calendar view each dated task shows on its day in the month, a checked one dimmed with a line through it, and a day with more tasks than fit shows "+N more".
+      *(add-calendar-block 4.3, 4.4)*
+
+- [ ] `00000133` **List order and Undated.** The list on the left orders tasks by date, earliest first, each with its date chip, and the undated ones sit last under an "Undated" heading. Complete and pin a task from the list: the checkbox and pin work as in a Lectern's read view.
+      *(add-calendar-block 4.2)*
+
+- [ ] `00000134` **Each filter.** Click each pill (All, Today, Upcoming, Past, Overdue, Completed, Incomplete, Undated): the list shows the right tasks and the counts in the pills match. A task whose chip says "Due today" is under Today only; an unchecked past task is under Past and Overdue; a checked past task is under Past and Completed. A filter with nothing shows the empty message.
+      *(add-calendar-block 4.2)*
+
+- [ ] `00000135` **Right-click menu.** Right-click a task in the list and a task on a day: the usual menu opens (Add or Change date, Clear date, Pin, Delete). Add a date to an undated task from the list: it moves from Undated to its day. Left-clicking an empty day or a task does nothing.
+      *(add-calendar-block 4.4)*
+
+- [ ] `00000136` **Completing never deletes.** Set your Completion Policy to Delete (Scribe Settings), then check a calendar task in the list, from the HUD after pinning it, and from the Pin Tab: the task stays on the calendar, checked and struck through on its day, never removed. Check a task in a Chalkboard or Lectern under Delete for comparison: it is removed there.
+      *(add-calendar-block 3.1, 3.2)*
+
+- [ ] `00000137` **Month and filter survive tabs; day change.** Browse to another month and pick a filter, switch to Pinned and back: the same month and filter show. Leave the Calendar open while the in-game day changes (advance time): today's border and the chips update without reopening. Also try a world with a different days-per-month setting if you have one: the grid wraps to that many days.
+      *(add-calendar-block 4.1, 4.3)*

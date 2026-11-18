@@ -85,7 +85,7 @@ Calendar Handbook (TheJimmyBlaze) and Wall Calendar (nikok).
 | 3 | Notebook dating: Add/Change/Clear date and Repeat yearly in the row menu, date chip, date picker | 1, 2 |
 | 4a | `add-pinned-task-dates`: the pin snapshot carries the date, Pin Tab and HUD rows show the date chip, HUD chips follow the day | 2, 3 |
 | 4b | `add-date-reminders`: reminding chip colour, opt-in chat alerts, login summary, reminder Settings | 4a |
-| 5 | Calendar block and dialog: wall block, split view (filterable list plus month view), Today button | 2, 3 |
+| 5 | `add-calendar-block`: wall block, split view (filterable list plus month view), Today button. Read-only month view: clicking a day to create a task, and the editor's look around a calendar, are a follow-up | 2, 3 |
 | 5b | `add-repeat-cadences`: Repeat submenu (Does not repeat, Daily, Monthly, Yearly, Custom), Custom window with end rules, completing a repeating task creates the next instance | 3, 5 |
 | 6 | Year view: 12-month grid, year navigation (world start to 10 years ahead), Today button | 5 |
 | 7 | Calendar block face: month name, day grid, today marker, marks on days with tasks | 5 |

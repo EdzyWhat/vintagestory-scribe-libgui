@@ -19,7 +19,7 @@ public abstract partial class ScribeDialogBase
 
     /// <summary>The dialog's one row context menu, handed to the read, editor and Pin Tab rows. Closed when the
     /// dialog closes.</summary>
-    private ScribeRowMenuHost RowMenu =>
+    private protected ScribeRowMenuHost RowMenu =>
         rowMenuHost ??= new ScribeRowMenuHost(RowMenuItems, () => RowStyle, () => currentShade);
 
     /// <summary>The task a read-view "Edit" entry asked the editor to focus. Set before the editor access request

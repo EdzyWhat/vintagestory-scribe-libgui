@@ -1,16 +1,113 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Gui.Widgets.Framework;     // Widget
+using Scribe.Core;
 using Vintagestory.API.Client;
+using Vintagestory.API.Common;   // EnumMonth
+using Vintagestory.API.Config;   // Lang
 using Vintagestory.API.MathTools;
 
 namespace Scribe;
 
 /// <summary>
-/// The Calendar block's dialog: the Chalkboard's dialog (theme, layout, nav buttons) as the base for the
-/// Calendar view.
+/// The Calendar block's dialog: the Chalkboard's dialog (theme, layout, nav buttons) whose Read view is the
+/// Calendar view, a filterable task list beside a month view (<see cref="ScribeCalendarContent"/>). The viewed
+/// month and the filter live for as long as the dialog is open, across tab switches. The Edit, Pinned and Guest
+/// Book tabs are the inherited ones.
 /// </summary>
 public sealed class GuiDialogScribeCalendar : GuiDialogScribeChalkboard
 {
+    private ScribeCalendarFilter filter = ScribeCalendarFilter.All;
+
+    /// <summary>The month being viewed, or null to follow today's month.</summary>
+    private (int Year, int Month)? viewedMonth;
+
+    /// <summary>The in-game day the view was last built for, so a day change rebuilds it.</summary>
+    private ScribeDate? lastDay;
+
     public GuiDialogScribeCalendar(BlockPos pos, IScribeDocumentHost host, ICoreClientAPI capi)
         : base(pos, host, capi)
     {
+    }
+
+    protected override Widget BuildCentralRegion() =>
+        IsReadView ? BuildCalendarContent() : base.BuildCentralRegion();
+
+    private Widget BuildCalendarContent()
+    {
+        var today = ScribeWorldCalendar.Today(capi.World);
+        var shape = ScribeWorldCalendar.Shape(capi.World);
+        lastDay = today;
+
+        var rows = BuildReadRowData();
+        var blocks = rows.Select(r => host.Document.Blocks[r.Index]).ToList();
+
+        var counts = ScribeCalendarFilterRules.All.ToDictionary(
+            f => f, f => ScribeCalendarFilterRules.Count(blocks, f, today, shape));
+        var order = ScribeCalendarFilterRules.Ordered(blocks, filter, today, shape);
+
+        var (year, month) = viewedMonth ?? (today.Year, today.Month);
+        var monthModel = ScribeCalendarMonth.Build(year, month, blocks, today, shape);
+        string title = Lang.Get("scribe:calendar-month-title",
+            Lang.Get("month-" + (EnumMonth)monthModel.Month), monthModel.Year);
+
+        return new ScribeCalendarContent(
+            rows: rows,
+            listOrder: order,
+            filterCounts: counts,
+            activeFilter: filter,
+            onFilterChanged: OnFilterChanged,
+            month: monthModel,
+            monthTitle: title,
+            onPreviousMonth: () => MoveMonth(monthModel, previous: true),
+            onNextMonth: () => MoveMonth(monthModel, previous: false),
+            onToday: OnToday,
+            onToggleTask: OnReadViewCompleteTask,
+            onTogglePinned: OnReadViewTogglePinned,
+            onOpenLink: OpenRowLink,
+            style: RowStyle,
+            listScroll: sharedScrollController,
+            currentShade: CurrentShade,
+            assignedStampBitmap: modSystem.GetGuiTextureBitmap(ScribeAssignedTaskIcon.Asset),
+            externalStampBitmap: modSystem.GetGuiTextureBitmap(ScribeExternalInfoIcon.Asset),
+            readOnly: ReadViewIsReadOnly,
+            showSubtitleRow: modSystem.VisualTuning.ShowSubtitleRow,
+            rowMenu: RowMenu);
+    }
+
+    private void OnFilterChanged(ScribeCalendarFilter picked)
+    {
+        if (filter == picked) return;
+        filter = picked;
+        if (IsOpened()) ForceRebuild();
+    }
+
+    private void MoveMonth(ScribeCalendarMonth shown, bool previous)
+    {
+        viewedMonth = previous
+            ? ScribeCalendarMonth.Previous(shown.Year, shown.Month)
+            : ScribeCalendarMonth.Next(shown.Year, shown.Month);
+        if (IsOpened()) ForceRebuild();
+    }
+
+    private void OnToday()
+    {
+        viewedMonth = null;
+        if (IsOpened()) ForceRebuild();
+    }
+
+    /// <summary>A dialog left open across an in-game day change rebuilds the Calendar view so the today border
+    /// and the chip statuses stay true.</summary>
+    public override void OnRenderGUI(float deltaTime)
+    {
+        base.OnRenderGUI(deltaTime);
+        if (!IsOpened() || !IsReadView || lastDay is not { } last) return;
+        var today = ScribeWorldCalendar.Today(capi.World);
+        if (ScribeDateRules.ShouldRebuildForDayChange(last, today, anyDatedDisplayed: true))
+        {
+            lastDay = today;
+            RebuildBody();
+        }
     }
 }

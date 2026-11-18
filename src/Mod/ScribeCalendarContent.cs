@@ -1,0 +1,427 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Gui.Core.Layout;           // MainAxisSize
+using Gui.Rendering;             // EdgeInsets
+using Gui.Rendering.Text;        // TextStyle, FontWeight, TextOverflow
+using Gui.Widgets.Basic;         // Text, RichText, Container, Button
+using Gui.Widgets.Events;        // PointerEvent
+using Gui.Widgets.Framework;     // Widget, StatelessWidget, StatefulWidget, State, BuildContext, ColorScheme, ValueKey
+using Gui.Widgets.Gestures;      // ScrollController
+using Gui.Widgets.Input;         // GestureDetector
+using Gui.Widgets.Layout;        // Column, Row, Expanded, Padding, SizedBox, Center, Wrap, Stack, Positioned
+using Gui.Widgets.Painting;      // BoxStyle
+using Gui.Widgets.Scroll;        // Scrollbar, SingleChildScrollView
+using Gui.Widgets.Spans;         // TextSpan
+using OpenTK.Mathematics;        // Vector4
+using Scribe.Core;
+using Vintagestory.API.Config;   // Lang
+using SkiaSharp;                 // SKBitmap
+
+namespace Scribe;
+
+/// <summary>
+/// The Calendar view: a filterable, date-ordered task list on the left and one month of day boxes on the
+/// right. A display of snapshots the dialog resolved (<see cref="ScribeReadRowData"/> per block, the Core month
+/// model and list order), so it holds no game API. The list reuses the read view's row widget, so checkboxes,
+/// pins, chips and the row menu behave exactly as in a Lectern's read view. Clicking a day or a task does
+/// nothing; right-click opens the row menu.
+/// </summary>
+internal sealed class ScribeCalendarContent : StatelessWidget
+{
+    /// <summary>Task lines a day box has room for, counting the "+N more" line.</summary>
+    public const int DayBoxLines = 3;
+
+    public ScribeCalendarContent(
+        IReadOnlyList<ScribeReadRowData> rows,
+        IReadOnlyList<int> listOrder,
+        IReadOnlyDictionary<ScribeCalendarFilter, int> filterCounts,
+        ScribeCalendarFilter activeFilter,
+        Action<ScribeCalendarFilter> onFilterChanged,
+        ScribeCalendarMonth month,
+        string monthTitle,
+        Action onPreviousMonth,
+        Action onNextMonth,
+        Action onToday,
+        Action<Guid> onToggleTask,
+        Action<Guid> onTogglePinned,
+        Action<Guid> onOpenLink,
+        ScribeRowStyle style,
+        ScrollController listScroll,
+        ScribeAmbientLightSampler.Shade currentShade,
+        SKBitmap? assignedStampBitmap,
+        SKBitmap? externalStampBitmap,
+        bool readOnly,
+        bool showSubtitleRow,
+        ScribeRowMenuHost rowMenu)
+    {
+        Rows = rows;
+        ListOrder = listOrder;
+        FilterCounts = filterCounts;
+        ActiveFilter = activeFilter;
+        OnFilterChanged = onFilterChanged;
+        Month = month;
+        MonthTitle = monthTitle;
+        OnPreviousMonth = onPreviousMonth;
+        OnNextMonth = onNextMonth;
+        OnToday = onToday;
+        OnToggleTask = onToggleTask;
+        OnTogglePinned = onTogglePinned;
+        OnOpenLink = onOpenLink;
+        Style = style;
+        ListScroll = listScroll;
+        CurrentShade = currentShade;
+        AssignedStampBitmap = assignedStampBitmap;
+        ExternalStampBitmap = externalStampBitmap;
+        ReadOnly = readOnly;
+        ShowSubtitleRow = showSubtitleRow;
+        RowMenu = rowMenu;
+    }
+
+    /// <summary>One snapshot per listed block, in document order; <see cref="ListOrder"/> and the month's day
+    /// indices point into it.</summary>
+    public IReadOnlyList<ScribeReadRowData> Rows { get; }
+    public IReadOnlyList<int> ListOrder { get; }
+    public IReadOnlyDictionary<ScribeCalendarFilter, int> FilterCounts { get; }
+    public ScribeCalendarFilter ActiveFilter { get; }
+    public Action<ScribeCalendarFilter> OnFilterChanged { get; }
+    public ScribeCalendarMonth Month { get; }
+    public string MonthTitle { get; }
+    public Action OnPreviousMonth { get; }
+    public Action OnNextMonth { get; }
+    public Action OnToday { get; }
+    public Action<Guid> OnToggleTask { get; }
+    public Action<Guid> OnTogglePinned { get; }
+    public Action<Guid> OnOpenLink { get; }
+    public ScribeRowStyle Style { get; }
+    public ScrollController ListScroll { get; }
+    public ScribeAmbientLightSampler.Shade CurrentShade { get; }
+    public SKBitmap? AssignedStampBitmap { get; }
+    public SKBitmap? ExternalStampBitmap { get; }
+    public bool ReadOnly { get; }
+    public bool ShowSubtitleRow { get; }
+    public ScribeRowMenuHost RowMenu { get; }
+
+    public override Widget Build(BuildContext context)
+    {
+        var colors = Theme.Of(context).ColorScheme;
+
+        Widget body = new Row(
+            spacing: 8f,
+            crossAxisAlignment: CrossAxisAlignment.Stretch,
+            mainAxisSize: MainAxisSize.Max,
+            children: new Widget[]
+            {
+                new Expanded(flex: 5, child: BuildListPane(colors)),
+                new Expanded(flex: 6, child: BuildMonthPane(colors)),
+            });
+
+        var header = ScribeTabHeader.Build(colors, Style,
+            "scribe:scribe-gui-nav-read", "scribe:scribe-gui-subtitle-read", ShowSubtitleRow);
+
+        return ScribeTextDefaults.Wrap(Style.TaskFontFamily, Style.FontSize, new Padding(
+            EdgeInsets.Ltrb(10, 4, 10, 10),
+            child: new Column(
+                spacing: 0,
+                crossAxisAlignment: CrossAxisAlignment.Stretch,
+                mainAxisSize: MainAxisSize.Max,
+                children: new Widget[] { header, new Expanded(child: new Padding(EdgeInsets.Only(top: 8f), child: body)) })));
+    }
+
+    // ---- left: filters and the task list ----
+
+    private Widget BuildListPane(ColorScheme colors)
+    {
+        var pills = new Wrap(
+            spacing: 5f,
+            runSpacing: 5f,
+            children: ScribeCalendarFilterRules.All.Select(f => BuildFilterPill(f, colors)).ToList());
+
+        Widget list;
+        if (ListOrder.Count == 0)
+        {
+            list = new Center(child: new Text(
+                Lang.Get("scribe:calendar-empty"),
+                new TextStyle { Color = colors.OnSurfaceVariant, SoftWrap = true, Align = TextAlignment.Center }));
+        }
+        else
+        {
+            var children = new List<Widget>();
+            bool undatedHeaderAdded = false;
+            foreach (int index in ListOrder)
+            {
+                var row = Rows[index];
+                // The Undated section starts at the first listed block without a date chip's date; under the
+                // Undated filter itself every row is undated, so no header repeats the pill.
+                bool undated = row.Chip is null;
+                if (undated && !undatedHeaderAdded && ActiveFilter != ScribeCalendarFilter.Undated && children.Count > 0)
+                {
+                    children.Add(BuildUndatedHeader(colors));
+                    undatedHeaderAdded = true;
+                }
+                children.Add(new ScribeReadRow(row, OnToggleTask, OnTogglePinned, OnOpenLink, Style,
+                    readOnly: ReadOnly, currentShade: CurrentShade,
+                    assignedStampBitmap: AssignedStampBitmap, externalStampBitmap: ExternalStampBitmap,
+                    rowMenu: RowMenu, key: new ValueKey<Guid>(row.TaskId)));
+            }
+
+            list = new Scrollbar(
+                controller: ListScroll,
+                child: new SingleChildScrollView(
+                    controller: ListScroll,
+                    child: new Column(
+                        spacing: 0,
+                        crossAxisAlignment: CrossAxisAlignment.Stretch,
+                        mainAxisSize: MainAxisSize.Min,
+                        children: children)))
+            { AutoHide = false };
+        }
+
+        return new Column(
+            spacing: 6f,
+            crossAxisAlignment: CrossAxisAlignment.Stretch,
+            mainAxisSize: MainAxisSize.Max,
+            children: new Widget[] { pills, new Expanded(child: list) });
+    }
+
+    private Widget BuildUndatedHeader(ColorScheme colors) =>
+        new Padding(
+            EdgeInsets.Only(top: 8f, bottom: 2f),
+            child: new Text(Lang.Get("scribe:calendar-filter-undated"), new TextStyle
+            {
+                FontSize = Style.FontSize * 0.85f,
+                Weight = FontWeight.Bold,
+                Color = colors.OnSurfaceVariant,
+                FontFamily = ScribeTaskFont.ButtonFamily,
+            }));
+
+    private Widget BuildFilterPill(ScribeCalendarFilter filter, ColorScheme colors)
+    {
+        bool active = ActiveFilter == filter;
+        Vector4 chipColor = FilterColor(filter);
+        Vector4 bg = active ? chipColor with { W = 1f } : colors.SurfaceHigh with { W = 1f };
+        Vector4 fg = active ? ScribeRowConstants.NavActiveGlyph : colors.OnSurfaceVariant;
+
+        string name = Lang.Get("scribe:calendar-filter-" + filter.ToString().ToLowerInvariant());
+        int count = FilterCounts.TryGetValue(filter, out int c) ? c : 0;
+        string label = filter == ScribeCalendarFilter.All || count == 0
+            ? name
+            : Lang.Get("scribe:scribe-assignment-filter-count", name, count);
+
+        return new GestureDetector(
+            onTap: _ => OnFilterChanged(filter),
+            child: new Container(
+                style: new BoxStyle
+                {
+                    Color = bg,
+                    CornerRadius = new Vector4(10f),
+                    BorderThickness = 1f,
+                    BorderColor = colors.Border,
+                    Padding = EdgeInsets.Symmetric(horizontal: 8f, vertical: 3f),
+                },
+                child: new Text(label, new TextStyle { FontSize = 12f, Color = fg, FontFamily = ScribeTaskFont.ButtonFamily })));
+    }
+
+    private static Vector4 FilterColor(ScribeCalendarFilter filter) => filter switch
+    {
+        ScribeCalendarFilter.Today => ScribeRowConstants.ReadFilterActive,
+        ScribeCalendarFilter.Upcoming => ScribeRowConstants.ReadFilterOther,
+        ScribeCalendarFilter.Past => ScribeRowConstants.ReadFilterPinned,
+        ScribeCalendarFilter.Overdue => ScribeRowConstants.DateChipOverdue,
+        ScribeCalendarFilter.Completed => ScribeRowConstants.ReadFilterCompleted,
+        ScribeCalendarFilter.Incomplete => ScribeRowConstants.ReadFilterActive,
+        ScribeCalendarFilter.Undated => ScribeRowConstants.ReadFilterOther,
+        _ => ScribeRowConstants.ReadFilterAll,
+    };
+
+    // ---- right: the month ----
+
+    private Widget BuildMonthPane(ColorScheme colors)
+    {
+        var navStyle = new TextStyle { FontSize = 14f, Color = colors.OnPrimary, FontFamily = ScribeTaskFont.ButtonFamily };
+        Widget NavButton(string glyph, Action onTap) => new Button(child: new Text(glyph, navStyle), onTap: _ => onTap());
+
+        var header = new Row(
+            spacing: 6f,
+            crossAxisAlignment: CrossAxisAlignment.Center,
+            mainAxisSize: MainAxisSize.Max,
+            children: new Widget[]
+            {
+                NavButton("<", OnPreviousMonth),
+                new Expanded(child: new Center(child: new Text(MonthTitle, new TextStyle
+                {
+                    FontSize = Style.FontSize * 1.05f,
+                    Weight = FontWeight.Bold,
+                    Color = colors.OnSurface,
+                    FontFamily = ScribeTaskFont.ButtonFamily,
+                }))),
+                NavButton(">", OnNextMonth),
+            });
+
+        var pane = new List<Widget> { header };
+        if (!Month.IsTodaysMonth)
+        {
+            pane.Add(new Center(child: NavButton(Lang.Get("scribe:calendar-today"), OnToday)));
+        }
+
+        int columns = ScribeCalendarMonth.ColumnsFor(Month.Days.Count);
+        float cellFont = Style.FontSize * 0.78f;
+        float lineHeight = cellFont * 1.35f;
+        float cellHeight = lineHeight * (ScribeCalendarContent.DayBoxLines + 1) + 10f;
+
+        var gridRows = new List<Widget>();
+        for (int start = 0; start < Month.Days.Count; start += columns)
+        {
+            var cells = new List<Widget>();
+            for (int i = 0; i < columns; i++)
+            {
+                int index = start + i;
+                cells.Add(new Expanded(child: index < Month.Days.Count
+                    ? BuildDayBox(Month.Days[index], colors, cellFont, lineHeight, cellHeight)
+                    : new SizedBox(height: cellHeight)));
+            }
+            gridRows.Add(new Row(
+                spacing: 4f,
+                crossAxisAlignment: CrossAxisAlignment.Start,
+                mainAxisSize: MainAxisSize.Max,
+                children: cells));
+        }
+
+        pane.Add(new Expanded(child: new SingleChildScrollView(
+            child: new Column(
+                spacing: 4f,
+                crossAxisAlignment: CrossAxisAlignment.Stretch,
+                mainAxisSize: MainAxisSize.Min,
+                children: gridRows))));
+
+        return new Column(
+            spacing: 6f,
+            crossAxisAlignment: CrossAxisAlignment.Stretch,
+            mainAxisSize: MainAxisSize.Max,
+            children: pane);
+    }
+
+    private Widget BuildDayBox(ScribeCalendarDay day, ColorScheme colors, float fontSize, float lineHeight, float cellHeight)
+    {
+        var (shown, hidden) = ScribeCalendarMonth.Fit(day.BlockIndices.Count, DayBoxLines);
+
+        var lines = new List<Widget>
+        {
+            new Text(day.Day.ToString(), new TextStyle
+            {
+                FontSize = fontSize,
+                Weight = day.IsToday ? FontWeight.Bold : FontWeight.Normal,
+                Color = day.IsToday ? colors.Primary : colors.OnSurfaceVariant,
+                FontFamily = ScribeTaskFont.ButtonFamily,
+            }),
+        };
+        for (int i = 0; i < shown; i++)
+        {
+            var row = Rows[day.BlockIndices[i]];
+            lines.Add(new ScribeCalendarDayTask(row, fontSize, lineHeight, colors.OnSurface, RowMenu,
+                key: new ValueKey<Guid>(row.TaskId)));
+        }
+        if (hidden > 0)
+        {
+            lines.Add(new Text(Lang.Get("scribe:calendar-day-more", hidden), new TextStyle
+            {
+                FontSize = fontSize,
+                Color = colors.OnSurfaceVariant,
+                FontFamily = ScribeTaskFont.ButtonFamily,
+            }));
+        }
+
+        return new SizedBox(
+            height: cellHeight,
+            child: new Container(
+                style: new BoxStyle
+                {
+                    Color = colors.SurfaceHigh with { W = 1f },
+                    CornerRadius = new Vector4(4f),
+                    BorderThickness = day.IsToday ? 2f : 1f,
+                    BorderColor = day.IsToday ? colors.Primary : colors.Border,
+                    Padding = EdgeInsets.Symmetric(horizontal: 4f, vertical: 2f),
+                },
+                child: new Column(
+                    spacing: 0,
+                    crossAxisAlignment: CrossAxisAlignment.Stretch,
+                    mainAxisSize: MainAxisSize.Max,
+                    children: lines)));
+    }
+}
+
+/// <summary>
+/// One task line inside a month day box: the task's text on a single ellipsised line, dimmed with a thin line
+/// through it once checked. Right-click opens the row menu; a left click does nothing.
+/// </summary>
+internal sealed class ScribeCalendarDayTask : StatefulWidget
+{
+    public ScribeCalendarDayTask(ScribeReadRowData data, float fontSize, float lineHeight, Vector4 textColor,
+        ScribeRowMenuHost rowMenu, Gui.Widgets.Framework.Key? key = null)
+        : base(key)
+    {
+        Data = data;
+        FontSize = fontSize;
+        LineHeight = lineHeight;
+        TextColor = textColor;
+        RowMenu = rowMenu;
+    }
+
+    public ScribeReadRowData Data { get; }
+    public float FontSize { get; }
+    public float LineHeight { get; }
+    public Vector4 TextColor { get; }
+    public ScribeRowMenuHost RowMenu { get; }
+
+    public override State CreateState() => new ScribeCalendarDayTaskState();
+}
+
+internal sealed class ScribeCalendarDayTaskState : State<ScribeCalendarDayTask>
+{
+    private readonly ScribeRowMenuAnchor menu = new();
+
+    public override void InitState()
+    {
+        base.InitState();
+        menu.Mount(Widget.RowMenu, Widget.Data.TaskId, () => Element?.RenderObject);
+    }
+
+    public override void Dispose()
+    {
+        menu.Unmount();
+        base.Dispose();
+    }
+
+    public override void UpdateWidget(ScribeCalendarDayTask oldWidget)
+    {
+        base.UpdateWidget(oldWidget);
+        menu.Update(Widget.RowMenu, Widget.Data.TaskId);
+    }
+
+    public override Widget Build(BuildContext context)
+    {
+        var data = Widget.Data;
+        // A fully transparent W would read as the "unset" sentinel, so dimming keeps some alpha.
+        Vector4 color = data.Done ? Widget.TextColor with { W = 0.55f } : Widget.TextColor;
+        Widget line = new RichText(
+            new TextSpan(data.Text),
+            new TextStyle { FontSize = Widget.FontSize, Color = color, FontFamily = ScribeTaskFont.ButtonFamily },
+            maxLines: 1,
+            overflow: TextOverflow.Ellipsis);
+
+        if (data.Done)
+        {
+            float thickness = MathF.Max(1f, Widget.LineHeight * 0.07f);
+            line = new Stack(children: new Widget[]
+            {
+                line,
+                new Positioned(left: 0f, right: 0f, top: Widget.LineHeight / 2f - thickness / 2f, height: thickness,
+                    child: new Container(style: new BoxStyle { Color = color })),
+            });
+        }
+
+        return menu.Wrap(new GestureDetector(
+            onPress: e => menu.Secondary(e, context),
+            child: new SizedBox(height: Widget.LineHeight, child: line)));
+    }
+}

@@ -200,6 +200,26 @@ public class ScribeCalendarTests
     public void Next_MovesOneMonthAndStopsAtTheMaximumYear(int year, int month, int expectedYear, int expectedMonth) =>
         Assert.Equal((expectedYear, expectedMonth), ScribeCalendarMonth.Next(year, month));
 
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(6, 6)]
+    [InlineData(7, 4)]
+    [InlineData(9, 5)]
+    [InlineData(12, 6)]
+    [InlineData(30, 6)]
+    [InlineData(31, 6)]
+    public void ColumnsFor_SpreadsDaysAcrossTheFewestRows(int days, int expectedColumns) =>
+        Assert.Equal(expectedColumns, ScribeCalendarMonth.ColumnsFor(days));
+
+    [Theory]
+    [InlineData(0, 3, 0, 0)]
+    [InlineData(3, 3, 3, 0)]
+    [InlineData(4, 3, 2, 2)]
+    [InlineData(9, 3, 2, 7)]
+    [InlineData(2, 1, 0, 2)]
+    public void Fit_ReservesTheLastLineForTheOverflowCount(int tasks, int lines, int shown, int hidden) =>
+        Assert.Equal((shown, hidden), ScribeCalendarMonth.Fit(tasks, lines));
+
     // ---- Delete becomes Sink ----
 
     [Theory]

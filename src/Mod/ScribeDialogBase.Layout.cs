@@ -574,7 +574,7 @@ public abstract partial class ScribeDialogBase
 
     /// <summary>Resolves a tapped item row to its Handbook page and opens it; shared by the read view and (when <see cref="EditorRowsOpenLinks"/> is on) the editor so all paths resolve identically.
     /// Link opens LinkTarget; Tracker, Craft parent and item-backed QuestObjective open TargetItemCode; anything else (plain Task/Note, label-only objective) no-ops. Keyed by TaskId off the live document.</summary>
-    private void OpenRowLink(Guid taskId)
+    private protected void OpenRowLink(Guid taskId)
     {
         var block = host.Document.FindByTaskId(taskId);
         if (block?.IsLink == true) ScribeItemRef.OpenHandbookPage(capi, block.LinkTarget);
@@ -582,12 +582,9 @@ public abstract partial class ScribeDialogBase
             ScribeItemRef.OpenHandbookPage(capi, block.TargetItemCode);
     }
 
-    /// <summary>Builds the read view. Not private so the always-edit tablet can render it directly for a non-editable stack (it has no <see cref="viewMode"/> switching).</summary>
-    protected Widget BuildReadContent() =>
-        new ScribeReadContent(
-            // Value-copy snapshot of the block list (never live block refs) so later document mutation can't alias into a built row. Pinned is a per-player query, so each row carries its TaskId.
-            // An empty Task is filtered below (the editor's blur-removal/purge should already keep them out of the document); the toggle addresses tasks by TaskId, so dropping rows doesn't misalign anything.
-            blocks: host.Document.Blocks
+    /// <summary>The read view's row snapshots, one per document block that has something to show (an empty-text Task is left out), in document order. Value copies, never live block refs.</summary>
+    private protected List<ScribeReadRowData> BuildReadRowData() =>
+        host.Document.Blocks
                 .Select((b, i) =>
                 {
                     var (stack, name) = ResolveRowItem(b);
@@ -615,7 +612,14 @@ public abstract partial class ScribeDialogBase
                 })
                 // Drop only empty-text Tasks; notes may be empty and Tracker/Link rows carry no text of their own.
                 .Where(r => !r.IsTask || !string.IsNullOrWhiteSpace(r.Text))
-                .ToList(),
+                .ToList();
+
+    /// <summary>Builds the read view. Not private so the always-edit tablet can render it directly for a non-editable stack (it has no <see cref="viewMode"/> switching).</summary>
+    protected Widget BuildReadContent() =>
+        new ScribeReadContent(
+            // Value-copy snapshot of the block list (never live block refs) so later document mutation can't alias into a built row. Pinned is a per-player query, so each row carries its TaskId.
+            // An empty Task is filtered below (the editor's blur-removal/purge should already keep them out of the document); the toggle addresses tasks by TaskId, so dropping rows doesn't misalign anything.
+            blocks: BuildReadRowData(),
             onToggleTask: OnReadViewCompleteTask,
             onTogglePinned: OnReadViewTogglePinned,
             // A Link row's name is a hyperlink to its Handbook page (never touches completion); Tracker and Craft rows open their target/output item's page. Shared with the editor via OpenRowLink.
@@ -755,7 +759,7 @@ public abstract partial class ScribeDialogBase
     }
 
     /// <summary>Read-view checkbox click: completes the task by TaskId via the lock-free <see cref="ScribeCompleteTaskMessage"/> (no editor lock held). A pinned task completes server-side store-first under the player's policy; otherwise it toggles the shared done flag, like the HUD.</summary>
-    private void OnReadViewCompleteTask(Guid taskId)
+    private protected void OnReadViewCompleteTask(Guid taskId)
     {
         var policy = host.Policy.EffectiveCompletionPolicy(modSystem.MySettings.CompletionPolicy);
 
@@ -786,7 +790,7 @@ public abstract partial class ScribeDialogBase
     }
 
     /// <summary>Read-view pin toggle by TaskId, via the same lock-free <see cref="SendSetPin"/> path as the editor row. Scroll preservation happens in <see cref="OnMyPinsChanged"/> just before the rebuild; capturing earlier would let the restore loop expire before the async callback.</summary>
-    private void OnReadViewTogglePinned(Guid taskId)
+    private protected void OnReadViewTogglePinned(Guid taskId)
         // Honors the tablet's 1-pin cap with the editor's seamless swap.
         => TogglePinWithPolicy(taskId);
 }
