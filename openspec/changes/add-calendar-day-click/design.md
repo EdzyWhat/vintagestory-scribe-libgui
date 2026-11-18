@@ -23,7 +23,7 @@ The month view's day box is one bordered container. Its day-filter state (`selec
 
 **Hit areas by nesting gesture detectors**: the box background is the create target; the number and each task line sit inside it with their own tap, which filters. Right-click on a task keeps its existing row menu anchor. If nested detectors do not give the innermost child priority in LibGUI, the fallback is one tap handler on the box that classifies the position against the number's and each line's rectangles (the heights are already computed: `lineHeight`, `boxLines`). Task 1.x verifies which applies before the rest is built.
 
-**The popup is a small widget layered over the month pane** (not the whole dialog): a dimmed scrim that closes it on click, a card with the date title, a text input, Create and Cancel. State lives in the dialog (`createDay`), like `selectedDay`, so it survives the rebuild that follows a message round trip. The text field takes focus on open and Enter creates.
+**The popup is a small widget layered over the month pane** (not the whole dialog): an invisible click-away layer (no dimming, like the other popups) that closes it on click, a card with the date title, a text input, Create and Cancel. State lives in the dialog (`createDay`), like `selectedDay`, so it survives the rebuild that follows a message round trip. The text field takes focus on open and Enter creates.
 
 **Two callbacks, `OnDayFilter(year, month, day)` and `OnDayCreate(year, month, day)`,** are passed into the content widget; the month view binds them to its boxes and the year view will bind them to its day cells. The existing `OnDayClicked` becomes `OnDayFilter`.
 

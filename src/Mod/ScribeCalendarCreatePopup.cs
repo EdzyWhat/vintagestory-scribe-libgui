@@ -16,8 +16,8 @@ using Vintagestory.API.Config;   // Lang
 namespace Scribe;
 
 /// <summary>
-/// The Calendar's "new task on this day" popup: a card titled with the date over a dimmed scrim, holding one text
-/// field with Create and Cancel. Enter creates, Escape and a click on the scrim cancel; blank text does nothing.
+/// The Calendar's "new task on this day" popup: a card titled with the date over a clear click-away layer, holding one text
+/// field with Create and Cancel. Enter creates, Escape and a click outside the card cancel; blank text does nothing.
 /// The field takes focus when the popup opens.
 /// </summary>
 internal sealed class ScribeCalendarCreatePopup : StatefulWidget
@@ -102,7 +102,7 @@ internal sealed class ScribeCalendarCreatePopupState : State<ScribeCalendarCreat
         var fieldStyle = new TextStyle { FontSize = font, Color = colors.OnSurface, FontFamily = Widget.Style.TaskFontFamily };
 
         Widget card = new GestureDetector(
-            onTap: _ => { },   // a click on the card must not reach the scrim and cancel
+            onTap: _ => { },   // a click on the card must not reach the click-away layer and cancel
             child: new SizedBox(
                 width: CardWidth,
                 child: new Container(
@@ -150,7 +150,8 @@ internal sealed class ScribeCalendarCreatePopupState : State<ScribeCalendarCreat
         return new GestureDetector(
             onTap: _ => Widget.OnCancel(),
             child: new Container(
-                style: new BoxStyle { Color = new Vector4(0f, 0f, 0f, 0.45f) },
+                // Visually clear; the near-zero alpha keeps the area hit-testable so an outside click cancels.
+                style: new BoxStyle { Color = new Vector4(0f, 0f, 0f, 0.01f) },
                 child: new Center(child: card)));
     }
 }
