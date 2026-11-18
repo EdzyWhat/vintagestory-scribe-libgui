@@ -1158,8 +1158,9 @@ set stay applied while it's collapsed — you only need it expanded to *move* a 
 - [ ] `00000133` **List order and Undated.** The list on the left orders tasks by date, earliest first, each with its date chip, and the undated ones sit last under an "Undated" heading. Complete and pin a task from the list: the checkbox and pin work as in a Lectern's read view.
       *(add-calendar-block 4.2)*
 
-- [ ] `00000134` **Each filter.** Click each pill (All, Today, Upcoming, Past, Overdue, Completed, Incomplete, Undated): the list shows the right tasks and the counts in the pills match. A task whose chip says "Due today" is under Today only; an unchecked past task is under Past and Overdue; a checked past task is under Past and Completed. A filter with nothing shows the empty message.
+- [x] `00000134` **Each filter.** Click each pill (All, Today, Upcoming, Past, Overdue, Completed, Incomplete, Undated): the list shows the right tasks and the counts in the pills match. A task whose chip says "Due today" is under Today only; an unchecked past task is under Past and Overdue; a checked past task is under Past and Completed. A filter with nothing shows the empty message.
       *(add-calendar-block 4.2)*
+      - **Confirmed 2026-11-18** from the user's screenshot of a live Calendar: the pills show counts (Today 1, Upcoming 2, Past 2, Overdue 1, Completed 1, Incomplete 5, Undated 1) that agree with the month view (a checked task struck through on yesterday, today's task, tomorrow's), and the Today filter lists only the task whose chip reads "Due today". Past includes every task dated before today whether or not it is checked; Overdue is the unchecked ones among them, so the two counts differ by the checked past task. The empty-filter message was seen earlier on an empty calendar.
 
 - [ ] `00000135` **Right-click menu.** Right-click a task in the list and a task on a day: the usual menu opens (Add or Change date, Clear date, Pin, Delete). Add a date to an undated task from the list: it moves from Undated to its day. Left-clicking an empty day or a task does nothing.
       *(add-calendar-block 4.4)*
