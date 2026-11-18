@@ -253,6 +253,7 @@ public sealed partial class ScribeModSystem : ModSystem
             .RegisterMessageType<ScribeEditPinnedTaskMessage>()
             .RegisterMessageType<ScribeDeleteTaskMessage>()
             .RegisterMessageType<ScribeReorderPinsMessage>()
+            .RegisterMessageType<ScribeMarkRemindedMessage>()
             .RegisterMessageType<ScribeRecordVisitorMessage>()
             .RegisterMessageType<ScribeGuestbookSyncMessage>()
             .RegisterMessageType<ScribeEditGuestbookNoteMessage>()
@@ -344,6 +345,9 @@ public sealed partial class ScribeModSystem : ModSystem
         // One shared 1Hz tick so the HUD timer row and Timer tab repaint in the same dispatch (see TimerDisplayTick).
         timerDisplayTickId = api.World.RegisterGameTickListener(_ => TimerDisplayTick?.Invoke(), 1000);
 
+        // Date reminders run for every pin whether or not the HUD is open.
+        StartReminderTicker(api);
+
         // GUIOrOtherControls so it fires with a dialog open; default P.
         api.Input.RegisterHotKey(HudHotkeyCode, Lang.Get("scribe:hotkey-scribepinhud"), GlKeys.P,
             HotkeyType.GUIOrOtherControls);
@@ -363,6 +367,7 @@ public sealed partial class ScribeModSystem : ModSystem
         questPromptModal?.Dispose();
         questPromptModal = null;
         DisposeQuestWatcher();
+        StopReminderTicker();
         if (timerDisplayTickId != 0 && capi is not null)
         {
             capi.World.UnregisterGameTickListener(timerDisplayTickId);
@@ -406,6 +411,7 @@ public sealed partial class ScribeModSystem : ModSystem
         channel.SetMessageHandler<ScribeEditPinnedTaskMessage>(OnServerReceivedEditPinnedTask);
         channel.SetMessageHandler<ScribeDeleteTaskMessage>(OnServerReceivedDeleteTask);
         channel.SetMessageHandler<ScribeReorderPinsMessage>(OnServerReceivedReorderPins);
+        channel.SetMessageHandler<ScribeMarkRemindedMessage>(OnServerReceivedMarkReminded);
         channel.SetMessageHandler<ScribeRecordVisitorMessage>(OnServerReceivedRecordVisitor);
         channel.SetMessageHandler<ScribeEditGuestbookNoteMessage>(OnServerReceivedEditGuestbookNote);
         channel.SetMessageHandler<ScribeNotebookSaveMessage>(OnServerReceivedNotebookSave);
@@ -442,6 +448,15 @@ public sealed partial class ScribeModSystem : ModSystem
         // History hooks; OnHistoryScanTick (10s) refreshes the carried-document snapshot and flushes queued Death entries.
         api.Event.OnEntityDeath += OnEntityDeath;
         api.World.RegisterGameTickListener(OnHistoryScanTick, 10000);
+
+        // One-time reminder backfill for a pin store loaded from an older version; needs the world calendar, so it
+        // runs on the first game tick rather than at load.
+        long upgradeTickId = 0;
+        upgradeTickId = api.World.RegisterGameTickListener(_ =>
+        {
+            api.World.UnregisterGameTickListener(upgradeTickId);
+            RunReminderUpgradePass();
+        }, 1000);
 
         // Task Notice proximity heartbeat.
         api.World.RegisterGameTickListener(OnTaskNoticeProximityTick, 5000);

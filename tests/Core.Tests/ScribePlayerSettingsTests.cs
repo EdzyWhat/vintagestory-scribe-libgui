@@ -414,4 +414,29 @@ public class ScribePlayerSettingsTests
         var outOfRange = (ScribeQuestAcceptPolicy)200;
         Assert.Equal(ScribeQuestAcceptPolicy.PromptHud, ScribePlayerSettings.NormalizeQuestAcceptPolicy(outOfRange));
     }
+
+    [Fact]
+    public void ReminderSettings_Defaults_AndAbsentJsonKeys()
+    {
+        var d = new ScribePlayerSettings();
+        Assert.False(d.ChatReminders);
+        Assert.Equal(ScribeReminderTime.Dawn, d.ReminderTime);
+        Assert.Equal(0, d.RemindDaysAhead);
+
+        var loaded = System.Text.Json.JsonSerializer.Deserialize<ScribePlayerSettings>("{}")!.Normalized();
+        Assert.False(loaded.ChatReminders);
+        Assert.Equal(ScribeReminderTime.Dawn, loaded.ReminderTime);
+        Assert.Equal(0, loaded.RemindDaysAhead);
+    }
+
+    [Fact]
+    public void ReminderSettings_Normalized_FixesUnknownEnumAndClampsDays()
+    {
+        var s = new ScribePlayerSettings { ReminderTime = (ScribeReminderTime)99, RemindDaysAhead = 12 }.Normalized();
+        Assert.Equal(ScribeReminderTime.Dawn, s.ReminderTime);
+        Assert.Equal(7, s.RemindDaysAhead);
+        Assert.Equal(0, new ScribePlayerSettings { RemindDaysAhead = -3 }.Normalized().RemindDaysAhead);
+        Assert.Equal(ScribeReminderTime.Dusk,
+            new ScribePlayerSettings { ReminderTime = ScribeReminderTime.Dusk }.Normalized().ReminderTime);
+    }
 }

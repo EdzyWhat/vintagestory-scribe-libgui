@@ -18,8 +18,9 @@ internal readonly record struct ScribeRowChip(string Text, ScribeDateStatusKind 
 internal static class ScribeRowChips
 {
     /// <summary>The chip for a task with <paramref name="date"/>, or null when it is undated or not completable.
-    /// The status is relative to the world's today.</summary>
-    public static ScribeRowChip? For(IWorldAccessor world, ScribeDate? date, bool done, bool completable, ScribeDateOrder order)
+    /// The status is relative to the world's today; <paramref name="reminding"/> recolours an upcoming chip.</summary>
+    public static ScribeRowChip? For(IWorldAccessor world, ScribeDate? date, bool done, bool completable, ScribeDateOrder order,
+        bool reminding = false)
     {
         var shape = ScribeWorldCalendar.Shape(world);
         if (ScribeDateRules.Classify(date, done, completable, ScribeWorldCalendar.Today(world), shape) is not { } status)
@@ -31,7 +32,9 @@ internal static class ScribeRowChips
             ? Lang.Get("scribe:" + text.TemplateLangKey, formatted)
             : Lang.Get("scribe:" + text.TemplateLangKey,
                 Lang.Get("scribe:" + text.StatusLangKey, text.Count), formatted);
-        return new ScribeRowChip(line, status.Kind);
+        // A reminding upcoming task wears the due-today colour; the text keeps saying how far off it is.
+        var kind = reminding && status.Kind == ScribeDateStatusKind.Upcoming ? ScribeDateStatusKind.DueToday : status.Kind;
+        return new ScribeRowChip(line, kind);
     }
 
     /// <summary>The chip for a record or read-only preview that shows an assignment's due date: an Inbox or Sent

@@ -20,6 +20,15 @@ internal static class ScribeWorldCalendar
     /// <summary>Today's date in the world.</summary>
     internal static ScribeDate Today(IWorldAccessor world) => FromTotalDays(world, world.Calendar.TotalDays);
 
+    /// <summary>Today's date and the hour of the day, from one read of the world calendar so the two cannot
+    /// disagree across midnight.</summary>
+    internal static (ScribeDate Today, double HourOfDay, double HoursPerDay) SampleNow(IWorldAccessor world)
+    {
+        var calendar = world.Calendar;
+        double totalDays = calendar.TotalDays;
+        return (FromTotalDays(world, totalDays), calendar.HourOfDay, calendar.HoursPerDay);
+    }
+
     /// <summary>The date of a <c>Calendar.TotalDays</c> value (negative values map to the world's first
     /// day). <c>TotalDays</c> counts from January 1st of the first year, so whole years elapsed + 1 is the
     /// year and the remainder gives the month and day.</summary>

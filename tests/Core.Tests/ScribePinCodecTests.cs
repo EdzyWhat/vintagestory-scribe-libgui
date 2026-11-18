@@ -11,12 +11,13 @@ public class ScribePinCodecTests
         string? linkLabel = null, int depth = 0, bool isAcceptedAssignment = false,
         string assignerUid = "", string assignedDate = "", string? acceptedDate = null,
         string? extraInfo = null, double? assignedTimestamp = null, double? acceptedTimestamp = null,
-        ScribeDate? date = null) => new()
+        ScribeDate? date = null, ScribeDate? remindedDate = null) => new()
     {
         OwnerDocId = Guid.NewGuid(),
         TaskId = Guid.NewGuid(),
         PinnedAtTotalHours = 1234.5,
         Orphaned = orphaned,
+        RemindedDate = remindedDate,
         LastKnownText = text,
         LastKnownDone = done,
         Kind = kind,
@@ -59,6 +60,7 @@ public class ScribePinCodecTests
         Assert.Equal(expected.AssignedTimestamp, actual.AssignedTimestamp);
         Assert.Equal(expected.AcceptedTimestamp, actual.AcceptedTimestamp);
         Assert.Equal(expected.Date, actual.Date);
+        Assert.Equal(expected.RemindedDate, actual.RemindedDate);
     }
 
     // ---- SPIN: list round-trip ----
@@ -708,10 +710,70 @@ public class ScribePinCodecTests
     {
         var pins = new List<ScribePinnedRef> { Pin("A") };
         byte[] bytes = ScribePinCodec.SerializeList(pins);
-        bytes[4] = 11;
+        bytes[4] = 12;
 
         Assert.False(ScribePinCodec.TryDeserializeList(bytes, out var restored));
         Assert.Null(restored);
+    }
+
+    // ---- v11: reminded date ----
+
+    [Fact]
+    public void List_RoundTrip_PreservesRemindedDate()
+    {
+        var pins = new List<ScribePinnedRef>
+        {
+            Pin("Reminded", date: ScribeDate.Create(3, 5, 25), remindedDate: ScribeDate.Create(3, 5, 25)),
+            Pin("Dated only", date: ScribeDate.Create(3, 5, 26)),
+        };
+
+        Assert.True(ScribePinCodec.TryDeserializeList(ScribePinCodec.SerializeList(pins), out var restored));
+
+        for (int i = 0; i < pins.Count; i++) AssertPinEqual(pins[i], restored![i]);
+    }
+
+    [Fact]
+    public void TryDeserialize_V10Bytes_LoadsWithNoRemindedDate()
+    {
+        using var ms = BlobThroughV9(10);
+        using (var w = new BinaryWriter(ms, System.Text.Encoding.UTF8, leaveOpen: true))
+            w.Write(false);        // hasDate
+
+        Assert.True(ScribePinCodec.TryDeserializeList(ms.ToArray(), out var restored));
+        Assert.Null(Assert.Single(restored!).RemindedDate);
+    }
+
+    [Fact]
+    public void PeekStoreVersion_ReportsTheBlobVersion()
+    {
+        var store = new Dictionary<string, List<ScribePinnedRef>> { ["p"] = new() { Pin("A") } };
+        byte[] bytes = ScribePinCodec.SerializeStore(store);
+        Assert.Equal(ScribePinCodec.CurrentVersion, ScribePinCodec.PeekStoreVersion(bytes));
+        Assert.Equal((byte)11, ScribePinCodec.CurrentVersion);
+
+        bytes[4] = 10;
+        Assert.Equal((byte)10, ScribePinCodec.PeekStoreVersion(bytes));
+        Assert.Null(ScribePinCodec.PeekStoreVersion(new byte[] { 1, 2, 3, 4, 5 }));
+        Assert.Null(ScribePinCodec.PeekStoreVersion(null));
+    }
+
+    [Fact]
+    public void TryDeserialize_InvalidRemindedDate_LoadsNone_AndStaysAligned()
+    {
+        using var ms = BlobThroughV9(11);
+        using (var w = new BinaryWriter(ms, System.Text.Encoding.UTF8, leaveOpen: true))
+        {
+            w.Write(false);        // hasDate
+            w.Write(true);         // hasRemindedDate
+            w.Write(3);
+            w.Write((byte)13);     // month 13 is invalid
+            w.Write((byte)5);
+        }
+
+        Assert.True(ScribePinCodec.TryDeserializeList(ms.ToArray(), out var restored));
+        var pin = Assert.Single(restored!);
+        Assert.Null(pin.RemindedDate);
+        Assert.Equal("Pay the toll", pin.LastKnownText);
     }
 
     [Fact]

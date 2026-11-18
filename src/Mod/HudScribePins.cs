@@ -473,7 +473,8 @@ public sealed partial class HudScribePins : GuiBase
                     Depth: p.Depth, IsStaticVsQuestObjective: isStaticVsQuestObjective,
                     // The checked form (date only) shows from the displayed done state, so a just-checked row's chip follows it.
                     Chip: ScribeDateRules.PinShowsDate(p)
-                        ? ScribeRowChips.For(capi.World, p.Date, DisplayedDone(p), completable: true, modSystem.MySettings.DateOrder)
+                        ? ScribeRowChips.For(capi.World, p.Date, DisplayedDone(p), completable: true, modSystem.MySettings.DateOrder,
+                            reminding: modSystem.ReminderState.IsReminding(p.OwnerDocId, p.TaskId))
                         : null);
             })
             .ToList();

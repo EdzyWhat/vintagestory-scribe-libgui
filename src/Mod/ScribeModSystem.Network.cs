@@ -155,6 +155,33 @@ public sealed partial class ScribeModSystem
         ReorderPinsForPlayer(fromPlayer, order);
     }
 
+    private void OnServerReceivedMarkReminded(IServerPlayer fromPlayer, ScribeMarkRemindedMessage message)
+    {
+        var docIds = message.DocIds;
+        var taskIds = message.TaskIds;
+        var years = message.Years;
+        var months = message.Months;
+        var days = message.Days;
+        if (docIds is null || taskIds is null || years is null || months is null || days is null
+            || docIds.Count != taskIds.Count || docIds.Count != years.Count || docIds.Count != months.Count
+            || docIds.Count != days.Count || docIds.Count > ScribePinCodec.MaxPinsPerPlayer)
+        {
+            Trace("mark-reminded from {0}: MALFORMED packet — ignored", fromPlayer.PlayerName);
+            return;
+        }
+
+        var entries = new List<(Guid DocId, Guid TaskId, ScribeDate Date)>(docIds.Count);
+        for (int i = 0; i < docIds.Count; i++)
+        {
+            if (TryReadGuid(docIds[i], out var docId) && TryReadGuid(taskIds[i], out var taskId)
+                && ScribeDate.TryCreate(years[i], months[i], days[i], out var date))
+            {
+                entries.Add((docId, taskId, date));
+            }
+        }
+        MarkRemindedForPlayer(fromPlayer, entries);
+    }
+
     /// <summary>Client → server: Transcribe copy within a Scriptorium. Server-authoritative: clones the Original
     /// slot's document with a FRESH identity (so the two items never collide on pins/doc resolution) onto the
     /// Duplicate slot. Rejects bad slot indices, non-document slots, and an overwrite of a non-empty target

@@ -158,6 +158,30 @@ internal sealed class ScribeSettingsContent : StatelessWidget
                     value: settings.MuteUiSounds,
                     onChanged: v => onMutate(s => s.MuteUiSounds = v)),
 
+                HuggingCheckbox(
+                    "settings-chat-reminders", colors, scale,
+                    value: settings.ChatReminders,
+                    onChanged: v => onMutate(s => s.ChatReminders = v)),
+
+                PairedControls(scale,
+                    LabeledControl(
+                        "settings-reminder-time", colors, scale,
+                        new Dropdown<ScribeReminderTime>(
+                            value: settings.ReminderTime,
+                            items: new List<DropdownItem<ScribeReminderTime>>
+                            {
+                                new() { Value = ScribeReminderTime.Dawn,     Label = Lang.Get("scribe:scribe-remindertime-dawn") },
+                                new() { Value = ScribeReminderTime.Noon,     Label = Lang.Get("scribe:scribe-remindertime-noon") },
+                                new() { Value = ScribeReminderTime.Dusk,     Label = Lang.Get("scribe:scribe-remindertime-dusk") },
+                                new() { Value = ScribeReminderTime.Midnight, Label = Lang.Get("scribe:scribe-remindertime-midnight") },
+                            },
+                            onChanged: v => onMutate(s => s.ReminderTime = v))),
+                    LabeledControl(
+                        "settings-remind-days-ahead", colors, scale,
+                        IntField("reminddaysahead", settings.RemindDaysAhead, step: 1,
+                            onChanged: v => onMutate(s => s.RemindDaysAhead = v),
+                            clamp: ScribePlayerSettings.NormalizeRemindDaysAhead))),
+
                 PairedControls(scale,
                     HuggingCheckbox(
                         "settings-timerdisappear", colors, scale,

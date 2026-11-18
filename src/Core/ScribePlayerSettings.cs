@@ -53,6 +53,21 @@ public sealed class ScribePlayerSettings
     /// never depend on it. An unknown value falls back to the default on load.</summary>
     public ScribeDateOrder DateOrder { get; set; } = ScribeDateOrder.LanguageDefault;
 
+    /// <summary>Whether a pinned task coming due writes a line to chat. The chip colour and the server-side
+    /// record happen either way.</summary>
+    public bool ChatReminders { get; set; }
+
+    /// <summary>The time of day a pin's reminder moment falls on (<see cref="ScribeReminderTime.Dawn"/> by
+    /// default); a fixed fraction of the world's day. An unknown value falls back to the default on load.</summary>
+    public ScribeReminderTime ReminderTime { get; set; } = ScribeReminderTime.Dawn;
+
+    /// <summary>How many whole days before a pin's date its reminder moment falls, 0 to
+    /// <see cref="MaxRemindDaysAhead"/> (default 0, the day itself).</summary>
+    public int RemindDaysAhead { get; set; }
+
+    /// <summary>Highest Remind days ahead.</summary>
+    public const int MaxRemindDaysAhead = 7;
+
     /// <summary>Whether the pinned-task HUD header shows its settings gear (the Settings tab stays available
     /// either way).</summary>
     public bool HudShowSettingsGear { get; set; } = true;
@@ -312,6 +327,13 @@ public sealed class ScribePlayerSettings
     public static ScribeDateOrder NormalizeDateOrder(ScribeDateOrder value) =>
         Enum.IsDefined(typeof(ScribeDateOrder), value) ? value : ScribeDateOrder.LanguageDefault;
 
+    /// <summary>Maps an unrecognized Reminder time to <see cref="ScribeReminderTime.Dawn"/>.</summary>
+    public static ScribeReminderTime NormalizeReminderTime(ScribeReminderTime value) =>
+        Enum.IsDefined(typeof(ScribeReminderTime), value) ? value : ScribeReminderTime.Dawn;
+
+    /// <summary>Clamps Remind days ahead to 0..<see cref="MaxRemindDaysAhead"/>.</summary>
+    public static int NormalizeRemindDaysAhead(int value) => Math.Clamp(value, 0, MaxRemindDaysAhead);
+
     /// <summary>Maps an unrecognized timer-mode value to <see cref="TimerMode.RealTime"/>.</summary>
     public static TimerMode NormalizeTimerMode(TimerMode value) =>
         Enum.IsDefined(typeof(TimerMode), value) ? value : TimerMode.RealTime;
@@ -343,6 +365,8 @@ public sealed class ScribePlayerSettings
         NewTaskInsert = NormalizeNewTaskInsert(NewTaskInsert);
         PinInsert = NormalizePinInsert(PinInsert);
         DateOrder = NormalizeDateOrder(DateOrder);
+        ReminderTime = NormalizeReminderTime(ReminderTime);
+        RemindDaysAhead = NormalizeRemindDaysAhead(RemindDaysAhead);
         PreferredTimerMode = NormalizeTimerMode(PreferredTimerMode);
         HudAnchor = NormalizeAnchor(HudAnchor);
         HudRowWidth = ClampHudRowWidth(HudRowWidth);

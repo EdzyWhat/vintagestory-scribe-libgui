@@ -81,4 +81,8 @@ public sealed class ScribePinnedRef
     /// <summary>Last-known <see cref="ScribeBlock.Date"/> of the task, snapshotted so the Pin Tab and HUD can show
     /// the date chip without the source document. Null when the task is undated.</summary>
     public ScribeDate? Date { get; set; }
+
+    /// <summary>The date this pin last reminded for (see <see cref="ScribeDateRules.ShouldFireReminder"/>); null
+    /// when it has not. Per player's pin; kept when the task's text, done state or date changes.</summary>
+    public ScribeDate? RemindedDate { get; set; }
 }

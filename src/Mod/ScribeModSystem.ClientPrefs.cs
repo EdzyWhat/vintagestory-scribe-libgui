@@ -382,6 +382,7 @@ public sealed partial class ScribeModSystem
         {
             myPinList = Array.Empty<ScribePinnedRef>();
         }
+        pinListReceived = true;
         ReconcileOptimisticPins();
         RebuildDisplayPinList();
         MyPinsChanged?.Invoke();

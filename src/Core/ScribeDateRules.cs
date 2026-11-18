@@ -110,4 +110,46 @@ public static class ScribeDateRules
         }
         return null;
     }
+
+    /// <summary>The hour of the world's day a reminder starts at: midnight 0, dawn a quarter, noon a half and
+    /// dusk three quarters of <paramref name="hoursPerDay"/>. Fixed fractions, not real daylight.</summary>
+    public static double ReminderHour(ScribeReminderTime time, double hoursPerDay) => time switch
+    {
+        ScribeReminderTime.Midnight => 0,
+        ScribeReminderTime.Dawn => hoursPerDay * 0.25,
+        ScribeReminderTime.Noon => hoursPerDay * 0.5,
+        ScribeReminderTime.Dusk => hoursPerDay * 0.75,
+        _ => hoursPerDay * 0.25,
+    };
+
+    /// <summary>
+    /// Whether a pin is reminding: it has a date, is an unchecked live Task, and the current time is at or
+    /// after its reminder moment (the clamped date minus Remind days ahead, at the Reminder time of that day).
+    /// Day numbers are compared directly, so a moment before the world's first day is simply already past.
+    /// Ignores <see cref="ScribePinnedRef.RemindedDate"/>.
+    /// </summary>
+    public static bool IsReminding(ScribeReminderInput input, ScribeDate today, double hourOfDay, double hoursPerDay,
+        ScribePlayerSettings settings, IScribeCalendarShape shape)
+    {
+        if (input.Date is not { } date || input.Done || input.Orphaned || !input.Completable) return false;
+
+        int momentDay = shape.ToOrdinal(date) - ScribePlayerSettings.NormalizeRemindDaysAhead(settings.RemindDaysAhead);
+        int todayDay = shape.ToOrdinal(today);
+        if (todayDay != momentDay) return todayDay > momentDay;
+        return hourOfDay >= ReminderHour(ScribePlayerSettings.NormalizeReminderTime(settings.ReminderTime), hoursPerDay);
+    }
+
+    /// <summary>Whether a reminding pin still has to remind: it has not recorded <paramref name="date"/>. Compares
+    /// the stored dates, not clamped ones, so a days-per-month change cannot alter the answer.</summary>
+    public static bool ShouldFireReminder(bool reminding, ScribeDate date, ScribeDate? remindedDate) =>
+        reminding && remindedDate != date;
+}
+
+/// <summary>What <see cref="ScribeDateRules.IsReminding"/> needs from a pin: its date, done state, whether it
+/// is a completable Task, and whether it is orphaned.</summary>
+public readonly record struct ScribeReminderInput(ScribeDate? Date, bool Done, bool Completable, bool Orphaned)
+{
+    /// <summary>The input for a pin snapshot; completable exactly when the pinned block is a Task.</summary>
+    public static ScribeReminderInput For(ScribePinnedRef pin) =>
+        new(pin.Date, pin.LastKnownDone, pin.Kind == ScribeBlockKind.Task, pin.Orphaned);
 }

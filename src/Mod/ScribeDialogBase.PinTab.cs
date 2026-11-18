@@ -111,7 +111,8 @@ public abstract partial class ScribeDialogBase
     private ScribeRowChip? BuildPinChip(ScribePinnedRef p)
     {
         if (!SupportsRowDates || !ScribeDateRules.PinShowsDate(p)) return null;
-        return ScribeRowChips.For(capi.World, p.Date, p.LastKnownDone, completable: true, DateOrder);
+        return ScribeRowChips.For(capi.World, p.Date, p.LastKnownDone, completable: true, DateOrder,
+            reminding: modSystem.ReminderState.IsReminding(p.OwnerDocId, p.TaskId));
     }
 
     /// <summary>Resolves a pinned item's icon + name from its snapshot code (like <see cref="ResolveRowItem"/> but without a live document block, so it works when the source is unloaded); <c>(null, null)</c> for a plain Task pin.</summary>

@@ -253,6 +253,47 @@ public sealed class ScribePinStore
         return changedUids ?? (IReadOnlyList<string>)Array.Empty<string>();
     }
 
+    // ---------------- Reminders ----------------
+
+    /// <summary>Records on the player's own pin the date it reminded for. Ignored (false) for an unknown or
+    /// orphaned pin, a date that is not the pin's current date, or a date already recorded; only this player's
+    /// pin changes. Returns true if the pin changed.</summary>
+    public bool MarkReminded(string playerUid, Guid docId, Guid taskId, ScribeDate date)
+    {
+        if (Find(playerUid, docId, taskId) is not { } pin) return false;
+        if (pin.Orphaned || pin.Date != date || pin.RemindedDate == date) return false;
+        pin.RemindedDate = date;
+        return true;
+    }
+
+    /// <summary>True while the store was loaded from a pin blob older than the current version and
+    /// <see cref="RecordPassedReminders"/> has not yet run.</summary>
+    public bool NeedsReminderUpgrade { get; private set; }
+
+    /// <summary>
+    /// The one-time upgrade pass: for every dated pin whose clamped date is strictly before
+    /// <paramref name="today"/>, records that date as reminded so upgrading announces nothing for dates already
+    /// passed. Clears <see cref="NeedsReminderUpgrade"/>. Returns the uids whose pins changed.
+    /// </summary>
+    public IReadOnlyList<string> RecordPassedReminders(ScribeDate today, IScribeCalendarShape shape)
+    {
+        NeedsReminderUpgrade = false;
+        int todayOrdinal = shape.ToOrdinal(today);
+        var changedUids = new List<string>();
+        foreach (var (uid, list) in _pins)
+        {
+            bool changed = false;
+            foreach (var pin in list)
+            {
+                if (pin.Date is not { } date || shape.ToOrdinal(date) >= todayOrdinal || pin.RemindedDate == date) continue;
+                pin.RemindedDate = date;
+                changed = true;
+            }
+            if (changed) changedUids.Add(uid);
+        }
+        return changedUids;
+    }
+
     // ---------------- Persistence bridge ----------------
 
     /// <summary>Serializes the whole pin store to the savegame blob form.</summary>
@@ -263,6 +304,7 @@ public sealed class ScribePinStore
     public void LoadFrom(byte[]? pinBytes)
     {
         _pins.Clear();
+        NeedsReminderUpgrade = ScribePinCodec.PeekStoreVersion(pinBytes) is { } version && version < ScribePinCodec.CurrentVersion;
 
         if (ScribePinCodec.TryDeserializeStore(pinBytes, out var pins) && pins is not null)
         {

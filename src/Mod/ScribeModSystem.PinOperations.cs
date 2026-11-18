@@ -410,6 +410,38 @@ public sealed partial class ScribeModSystem
         Trace("  complete(unpinned): task {0} toggled to done={1} (affected {2})", taskId, nowDone, outcome.AffectedTaskIds.Count);
     }
 
+    /// <summary>
+    /// Records, on the player's own pins, the dates they reminded for. Entries the store refuses (unknown or
+    /// orphaned pin, stale date, already recorded) are skipped; when at least one was stored the player's pins are
+    /// pushed once. Public for the integration suite.
+    /// </summary>
+    public void MarkRemindedForPlayer(IServerPlayer player, IReadOnlyList<(Guid DocId, Guid TaskId, ScribeDate Date)> entries)
+    {
+        if (sapi is null || pinStore is null) return;
+        bool changed = false;
+        foreach (var (docId, taskId, date) in entries)
+        {
+            changed |= pinStore.MarkReminded(player.PlayerUID, docId, taskId, date);
+        }
+        Trace("mark-reminded from {0}: {1} entries, {2}", player.PlayerName, entries.Count, changed ? "stored" : "no change");
+        if (changed) PushPinsTo(player);
+    }
+
+    /// <summary>
+    /// Runs the pin store's one-time upgrade pass (<see cref="ScribePinStore.RecordPassedReminders"/>) when it was
+    /// loaded from an older version, then pushes each online holder whose pins changed. Public for the
+    /// integration suite.
+    /// </summary>
+    public void RunReminderUpgradePass()
+    {
+        if (sapi is null || pinStore is null || !pinStore.NeedsReminderUpgrade) return;
+        var changed = pinStore.RecordPassedReminders(ScribeWorldCalendar.Today(sapi.World), ScribeWorldCalendar.Shape(sapi.World));
+        foreach (var uid in changed)
+        {
+            if (sapi.World.PlayerByUid(uid) is IServerPlayer player) PushPinsTo(player);
+        }
+    }
+
     /// <summary>Re-pushes a player their own full pin set (server → client); never anyone else's.</summary>
     public void PushPinsTo(IServerPlayer player)
     {

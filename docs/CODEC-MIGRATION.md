@@ -336,6 +336,36 @@ A v9 blob loads undated. A blob newer than v10 is rejected and the store loads e
 `Codec_AV9BlobLoadsUndated`, `Codec_RoundTripsTheDueDate_InTheListAndTheStore`,
 `Codec_AnInvalidStoredDueDateLoadsUndated_AndFollowingRecordsStayIntact` and `Codec_GoldenBytes_OfADatedV10Record`.
 
+### Worked example: v10 → v11 (`ScribePinCodec`)
+
+v11 appends the date a pin last reminded for after the v10 date: `bool hasRemindedDate`, then (only when true) `int
+year`, `byte month` and `byte day`. The client evaluates reminders, but "once per date" has to survive a relog and
+belong to one world, so the server stores the date on the player's own pin. Values are read through
+`ScribeDate.TryCreate`; an invalid date loads as **no reminded date** and the rest of the blob stays aligned.
+
+```text
+// v10 per-pin: ...v9... | hasDate | [year | month | day]
+// v11 per-pin: ...v10... | hasRemindedDate | [year | month | day]
+```
+
+```csharp
+// WritePinList, after the date block:
+bool hasRemindedDate = pin.RemindedDate.HasValue;
+w.Write(hasRemindedDate);
+if (hasRemindedDate) { w.Write(reminded.Year); w.Write((byte)reminded.Month); w.Write((byte)reminded.Day); }
+
+// TryReadPinList, after the version >= 10 block:
+if (version >= 11 && r.ReadBoolean()) { /* read year, month, day; TryCreate */ }
+```
+
+`ScribePinCodec.PeekStoreVersion` reads a store blob's version byte so `ScribePinStore.LoadFrom` knows it was loaded
+from an older build and runs the one-time upgrade pass (every dated pin whose date is already past is recorded as
+reminded, so upgrading announces nothing old). A v10 blob loads with no reminded date; a blob newer than v11 is
+rejected. **A pin store written as v11 is unreadable by older builds.** Covered by
+`List_RoundTrip_PreservesRemindedDate`, `TryDeserialize_V10Bytes_LoadsWithNoRemindedDate`,
+`TryDeserialize_InvalidRemindedDate_LoadsNone_AndStaysAligned`, `PeekStoreVersion_ReportsTheBlobVersion` and the
+golden-bytes tests (`PinList_reminded_bytes_are_stable` and the regenerated list, store and dated hex).
+
 ### Worked example: v9 → v10 (`ScribePinCodec`)
 
 v10 appends an optional date snapshot after the v9 timestamps: `bool hasDate`, then (only when true) `int year`,

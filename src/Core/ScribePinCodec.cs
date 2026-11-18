@@ -21,7 +21,7 @@ namespace Scribe.Core;
 /// LastKnownText (v1); Kind, LinkTarget (v2); TargetItemCode, TargetQuantity, CurrentQuantity (v3);
 /// LinkLabel (v4); Depth (v5); IsAcceptedAssignment (v6); AssignerUid, AssignedDate, AcceptedDate (v7);
 /// ExtraInfo (v8); AssignedTimestamp, AcceptedTimestamp (v9); hasDate then, only when true, Date year (int),
-/// month (byte), day (byte) (v10). Optional fields are a presence bool plus
+/// month (byte), day (byte) (v10); hasRemindedDate then, only when true, the same three fields (v11). Optional fields are a presence bool plus
 /// the value; a missing timestamp is distinct from <c>Calendar.TotalDays == 0</c>. v1 pins are migrated
 /// by <see cref="ApplyPreV2Defaults"/>.
 /// </summary>
@@ -31,7 +31,7 @@ public static class ScribePinCodec
     private static readonly byte[] StoreMagic = "SPST"u8.ToArray();
 
     /// <summary>Version of the pin-list blobs (SPIN/SPST); see the type summary for the per-version fields.</summary>
-    private const byte PinVersion = 10;
+    private const byte PinVersion = 11;
 
     /// <summary>
     /// The OLDEST pin-list version still accepted; any version in <c>[MinPinVersion, PinVersion]</c> is read
@@ -62,6 +62,14 @@ public static class ScribePinCodec
     public static bool TryDeserializeStore(byte[]? bytes, out Dictionary<string, List<ScribePinnedRef>>? store)
         => ScribePlayerListBlob.TryDeserializeStore<ScribePinnedRef>(bytes, StoreMagic, MinPinVersion, PinVersion,
             MaxUidLength, TryReadPinList, out store);
+
+    /// <summary>The version byte of a pin-store blob (SPST), or null when the bytes are not one. Lets the store
+    /// tell an older blob from a current one without re-reading it.</summary>
+    public static byte? PeekStoreVersion(byte[]? bytes) =>
+        bytes is { Length: > 4 } && bytes.AsSpan(0, 4).SequenceEqual(StoreMagic) ? bytes[4] : null;
+
+    /// <summary>The newest pin version this build reads and writes.</summary>
+    public static byte CurrentVersion => PinVersion;
 
     // ---- shared helpers ----
 
@@ -112,6 +120,15 @@ public static class ScribePinCodec
                 w.Write(date.Year);
                 w.Write((byte)date.Month);
                 w.Write((byte)date.Day);
+            }
+            bool hasRemindedDate = pin.RemindedDate.HasValue;
+            w.Write(hasRemindedDate);
+            if (hasRemindedDate)
+            {
+                var reminded = pin.RemindedDate!.Value;
+                w.Write(reminded.Year);
+                w.Write((byte)reminded.Month);
+                w.Write((byte)reminded.Day);
             }
         }
     }
@@ -224,6 +241,13 @@ public static class ScribePinCodec
                 // A date the snapshot cannot represent loads as undated; the fields are consumed either way so
                 // the rest of the blob stays aligned.
                 if (ScribeDate.TryCreate(year, month, day, out var date)) pin.Date = date;
+            }
+            if (version >= 11 && r.ReadBoolean())
+            {
+                int year = r.ReadInt32();
+                byte month = r.ReadByte();
+                byte day = r.ReadByte();
+                if (ScribeDate.TryCreate(year, month, day, out var reminded)) pin.RemindedDate = reminded;
             }
 
             list.Add(pin);
