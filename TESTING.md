@@ -1101,33 +1101,43 @@ set stay applied while it's collapsed — you only need it expanded to *move* a 
 
 ## add-date-reminders
 
-- [ ] `00000125` **Reminding chip colour on the HUD and Pin Tab.** Pin a task dated 2 days from now and set Remind days ahead to 2 (Settings, Mod Behavior). Within a second the chip on the HUD row and the Pin Tab row (reopen the tab if needed) takes the due-today colour while still reading "in 2 days". Set it back to 0: the chip returns to the upcoming colour.
+- [x] `00000125` **Reminding chip colour on the HUD and Pin Tab.** Pin a task dated 2 days from now and set Remind days ahead to 2 (Settings, Mod Behavior). Within a second the chip on the HUD row and the Pin Tab row (reopen the tab if needed) takes the due-today colour while still reading "in 2 days". Set it back to 0: the chip returns to the upcoming colour.
       *(add-date-reminders 3.2, 3.3)*
+      - **Confirmed 2026-11-17** (submission 2026-11-17T20-38-38): "(no note)"
 
-- [ ] `00000126` **A reminder starting while the HUD or Pin Tab is open.** With the HUD open (and again with the Pin Tab open), pin a task dated tomorrow with Remind days ahead 1 and Reminder time Dusk. Let the in-game time pass dusk (or use `/time set`). The chip recolours without reopening either surface.
+- [x] `00000126` **A reminder starting while the HUD or Pin Tab is open.** With the HUD open (and again with the Pin Tab open), pin a task dated tomorrow with Remind days ahead 1 and Reminder time Dusk. Let the in-game time pass dusk (or use `/time set`). The chip recolours without reopening either surface.
       *(add-date-reminders 3.1, 3.2)*
+      - **Confirmed 2026-11-17** (submission 2026-11-17T20-38-38): "(no note)"
 
-- [ ] `00000127` **One chat line per date, across a relog.** Turn Chat reminders on. Let a pinned task's reminder time pass: exactly one chat line names it. Relog and wait: no second line for that date. Change the task's date to a later day and let that reminder pass: a new line.
+- [x] `00000127` **One chat line per date, across a relog.** Turn Chat reminders on. Let a pinned task's reminder time pass: exactly one chat line names it. Relog and wait: no second line for that date. Change the task's date to a later day and let that reminder pass: a new line.
       *(add-date-reminders 3.1, 2.2)*
+      - **Confirmed 2026-11-17** (submission 2026-11-17T20-38-38): "(no note)"
 
-- [ ] `00000128` **The login summary line.** With Chat reminders on, log out, advance the world so two or more pinned tasks come due, log in: one "Due while you were away: N" line, not one per task. A single task gives the same line with 1.
+- [x] `00000128` **The login summary line.** With Chat reminders on, log out, advance the world so two or more pinned tasks come due, log in: one "Due while you were away: N" line, not one per task. A single task gives the same line with 1.
       *(add-date-reminders 3.1, 1.7)*
+      - **Confirmed 2026-11-17** (submission 2026-11-17T20-38-38): "(no note)"
 
-- [ ] `00000129` **Each reminder time.** Try Dawn, Noon, Dusk and Midnight on a task dated today: it starts reminding at about a quarter, half and three quarters of the day, and at the start of the day for Midnight.
+- [x] `00000129` **Each reminder time.** Try Dawn, Noon, Dusk and Midnight on a task dated today: it starts reminding at about a quarter, half and three quarters of the day, and at the start of the day for Midnight.
       *(add-date-reminders 1.2, 3.3)*
+      - **Confirmed 2026-11-17** (submission 2026-11-17T20-38-38): "(no note)"
 
-- [ ] `0000012a` **Days ahead, and a live change of it, without a chat line.** With Chat reminders on, pin a task dated tomorrow, then raise Remind days ahead from 0 to 1: the chip recolours at the next reminder time and NO chat line is written for that change. Lower it back: the chip returns.
+- [x] `0000012a` **Days ahead, and a live change of it, without a chat line.** With Chat reminders on, pin a task dated tomorrow, then raise Remind days ahead from 0 to 1: the chip recolours at the next reminder time and NO chat line is written for that change. Lower it back: the chip returns.
       *(add-date-reminders 3.1, 3.3)*
+      - **Confirmed 2026-11-17** (submission 2026-11-17T20-38-38): "(no note)"
 
 - [ ] `0000012b` **An assigned dated pin reminds.** Accept a dated assigned task and pin it: it reminds like any dated pin (chip colour, one chat line when its time passes).
       *(add-date-reminders 3.1)*
+      - **Backlogged 2026-11-17**: not run in the first reminders playtest; needs a second player to assign a dated task.
 
-- [ ] `0000012c` **Reminders with the HUD hidden.** Hide the HUD (hotkey P) with Chat reminders on and let a pinned task's reminder time pass: the chat line still appears.
+- [x] `0000012c` **Reminders with the HUD hidden.** Hide the HUD (hotkey P) with Chat reminders on and let a pinned task's reminder time pass: the chat line still appears.
       *(add-date-reminders 3.1)*
+      - **Confirmed 2026-11-17** (submission 2026-11-17T20-38-38): "(no note)"
 
-- [ ] `0000012d` **Pinning an overdue task stays silent.** Pin an already-overdue task, and separately uncheck an overdue pinned task, and change a pinned task's date to one in the past: none writes a chat line (each chip shows overdue).
+- [x] `0000012d` **Pinning an overdue task stays silent.** Pin an already-overdue task, and separately uncheck an overdue pinned task, and change a pinned task's date to one in the past: none writes a chat line (each chip shows overdue).
       *(add-date-reminders 3.1, 1.7)*
+      - **Confirmed 2026-11-17** (submission 2026-11-17T20-38-38): "(no note)"
 
-- [ ] `0000012e` **A HUD row checked in its undo window.** Check a HUD row whose reminder moment is just passing while it sits in the undo window: the row shows its checked chip form; undoing returns it to normal.
+- [x] `0000012e` **A HUD row checked in its undo window.** Check a HUD row whose reminder moment is just passing while it sits in the undo window: the row shows its checked chip form; undoing returns it to normal.
       *(add-date-reminders 3.2)*
+      - **Confirmed 2026-11-17** (submission 2026-11-17T20-38-38): "(no note)"
 
