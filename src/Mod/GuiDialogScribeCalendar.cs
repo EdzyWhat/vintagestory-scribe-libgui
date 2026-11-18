@@ -11,12 +11,12 @@ using Vintagestory.API.MathTools;
 namespace Scribe;
 
 /// <summary>
-/// The Calendar block's dialog: the Chalkboard's dialog (theme, layout, nav buttons) whose Read view is the
+/// The Calendar block's dialog: the Lectern's look (the shared theme and page art) whose Read view is the
 /// Calendar view, a filterable task list beside a month view (<see cref="ScribeCalendarContent"/>). The viewed
 /// month and the filter live for as long as the dialog is open, across tab switches. The Edit, Pinned and Guest
 /// Book tabs are the inherited ones.
 /// </summary>
-public sealed class GuiDialogScribeCalendar : GuiDialogScribeChalkboard
+public sealed class GuiDialogScribeCalendar : ScribeDialogBase
 {
     private ScribeCalendarFilter filter = ScribeCalendarFilter.All;
 
@@ -29,6 +29,35 @@ public sealed class GuiDialogScribeCalendar : GuiDialogScribeChalkboard
     public GuiDialogScribeCalendar(BlockPos pos, IScribeDocumentHost host, ICoreClientAPI capi)
         : base(pos, host, capi)
     {
+    }
+
+    /// <summary>Editor access needs a server lock round-trip; the grant lands asynchronously (same as the Lectern).</summary>
+    protected override bool EditorAccessIsAsync => true;
+
+    /// <summary>Guest Book, then Inbox once the player has received an assignment, after Read/Edit/Pinned.</summary>
+    protected override IEnumerable<Widget> GetExtraNavButtons()
+    {
+        var colors = ScribeTheme.For(modSystem.MySettings.PixelArtDisplay).ColorScheme;
+        yield return TitleButton(
+            "scribeguest",
+            "scribe-tab-guestbook",
+            colors.OnSurfaceVariant,
+            NavButtonSize,
+            OnClickSwitchToVisitors,
+            boxShadows: NavButtonShadow,
+            activeColor: IsVisitorsView ? ScribeRowConstants.NavActiveGuestbook : null);
+        if (modSystem.MyReceivedAssignments.Count > 0)
+        {
+            yield return TitleButton(
+                "scribeinboxarrow",
+                "scribe-tab-inbox",
+                colors.OnSurfaceVariant,
+                NavButtonSize,
+                OnClickSwitchToInbox,
+                boxShadows: NavButtonShadow,
+                activeColor: IsInboxView ? ScribeRowConstants.NavActiveGuestbook : null,
+                shimmer: ShowInboxShimmer);
+        }
     }
 
     private protected override string ReadNavIconName => "scribecalendar";

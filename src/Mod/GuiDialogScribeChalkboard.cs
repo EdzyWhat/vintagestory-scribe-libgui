@@ -11,7 +11,7 @@ namespace Scribe;
 /// The Chalkboard block's dialog: a thin subclass of <see cref="ScribeDialogBase"/> (same structure as
 /// the Lectern's) adding only a dark-slate theme (<see cref="ResolveTheme"/>) and the Guestbook nav button.
 /// </summary>
-public class GuiDialogScribeChalkboard : ScribeDialogBase
+public sealed class GuiDialogScribeChalkboard : ScribeDialogBase
 {
     public GuiDialogScribeChalkboard(BlockPos pos, IScribeDocumentHost host, ICoreClientAPI capi)
         : base(pos, host, capi)
