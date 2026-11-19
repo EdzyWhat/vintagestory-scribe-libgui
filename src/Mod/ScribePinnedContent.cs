@@ -614,7 +614,11 @@ internal sealed class ScribePinRowState : State<ScribePinRow>
         // buffers on every keystroke (OnTextChanged) and commits in place on Enter/blur (no insert-below here).
         if (data.IsItemKind)
         {
-            children.Add(new Expanded(child: new Opacity(contentOpacity, child: BuildItemContent(context, colors, style))));
+            // The chip sits under the item line, as under a Task's text.
+            children.Add(new Expanded(child: new Opacity(contentOpacity, child: new Column(
+                crossAxisAlignment: CrossAxisAlignment.Stretch,
+                mainAxisSize: MainAxisSize.Min,
+                children: new Widget[] { BuildItemContent(context, colors, style), ScribeDateChipView.Build(data.Chip, style) }))));
         }
         else
         {

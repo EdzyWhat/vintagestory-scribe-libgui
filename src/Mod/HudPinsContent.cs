@@ -483,7 +483,14 @@ internal sealed class HudPinsContent : StatelessWidget
                 children: new Widget[]
                 {
                     leadingControl,
-                    new Expanded(child: BuildHudItemContent(row, textStyle, interactive: true)),
+                    new Expanded(child: new Column(
+                        crossAxisAlignment: CrossAxisAlignment.Stretch,
+                        mainAxisSize: MainAxisSize.Min,
+                        children: new Widget[]
+                        {
+                            BuildHudItemContent(row, textStyle, interactive: true),
+                            BuildChip(row, textStyle, fading: row.FadingOut),
+                        })),
                 });
         }
         else
@@ -626,7 +633,14 @@ internal sealed class HudPinsContent : StatelessWidget
         string rowText = Corrupt(row.Text, seedOffset: row.TaskId.GetHashCode());
 
         Widget body = row.IsItemKind
-            ? new Expanded(child: new Opacity(0f, BuildHudItemContent(row, textStyle, interactive: false)))
+            ? new Expanded(child: new Opacity(0f, new Column(
+                crossAxisAlignment: CrossAxisAlignment.Stretch,
+                mainAxisSize: MainAxisSize.Min,
+                children: new Widget[]
+                {
+                    BuildHudItemContent(row, textStyle, interactive: false),
+                    BuildChip(row, textStyle, fading: false, ghost: true),
+                })))
             : new Expanded(child: new Opacity(0f, new Column(
                 crossAxisAlignment: CrossAxisAlignment.Stretch,
                 mainAxisSize: MainAxisSize.Min,
