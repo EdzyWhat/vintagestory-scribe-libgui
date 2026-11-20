@@ -245,6 +245,7 @@
 	"calendar-create-title": "新しいタスク: {0}",
 	"calendar-create-confirm": "作成",
 	"calendar-create-cancel": "キャンセル",
+	"calendar-create-handbook-hint": "ハンドブックでアイテムを選んでください。",
 	"calendar-month-title": "{1}年 {0}",
 	"calendar-day-more": "他{0}件",
 	"doctitle-notebook": "ノート",

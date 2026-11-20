@@ -1,10 +1,11 @@
 using System;
+using System.Collections.Generic;
 using Gui.Core.Layout;           // MainAxisSize
 using Gui.Rendering;             // EdgeInsets
 using Gui.Rendering.Text;        // TextStyle, FontWeight
 using Gui.Widgets.Basic;         // Text, Container, Button
 using Gui.Widgets.Events;        // KeyboardEvent
-using Gui.Widgets.Framework;     // Widget, StatefulWidget, State, BuildContext
+using Gui.Widgets.Framework;     // Widget, StatefulWidget, State, BuildContext, ColorScheme
 using Gui.Widgets.Input;         // TextField, TextEditingController, FocusNode, GestureDetector
 using Gui.Widgets.Layout;        // Column, Row, Expanded, Center, SizedBox, Padding
 using Gui.Widgets.Painting;      // BoxStyle
@@ -17,23 +18,34 @@ namespace Scribe;
 
 /// <summary>
 /// The Calendar's "new task on this day" popup: a card titled with the date over a clear click-away layer, holding one text
-/// field with Create and Cancel. Enter creates, Escape and a click outside the card cancel; blank text does nothing.
-/// The field takes focus when the popup opens.
+/// field with Cancel, Create and a caret. Enter creates, Escape and a click outside the card cancel; blank text does
+/// nothing. The field takes focus when the popup opens. The caret lists Tracker, Link and Craft; choosing one calls
+/// <c>onArm</c> and the card then shows a line telling the player to pick an item in the Handbook, with only Cancel,
+/// until the owner closes the popup.
 /// </summary>
 internal sealed class ScribeCalendarCreatePopup : StatefulWidget
 {
-    public ScribeCalendarCreatePopup(string title, ScribeRowStyle style, Action<string> onCreate, Action onCancel)
+    public ScribeCalendarCreatePopup(string title, ScribeRowStyle style, Action<string> onCreate, Action onCancel,
+        Action<ScribeAddKind> onArm, bool armed)
     {
         Title = title;
         Style = style;
         OnCreate = onCreate;
         OnCancel = onCancel;
+        OnArm = onArm;
+        Armed = armed;
     }
 
     public string Title { get; }
     public ScribeRowStyle Style { get; }
     public Action<string> OnCreate { get; }
     public Action OnCancel { get; }
+
+    /// <summary>Chooses a kind from the caret (Tracker, Link or Craft).</summary>
+    public Action<ScribeAddKind> OnArm { get; }
+
+    /// <summary>True once a caret entry was chosen: the card waits for a Handbook pick instead of offering the field.</summary>
+    public bool Armed { get; }
 
     public override State CreateState() => new ScribeCalendarCreatePopupState();
 }
@@ -44,6 +56,9 @@ internal sealed class ScribeCalendarCreatePopupState : State<ScribeCalendarCreat
 
     private readonly TextEditingController controller = new("");
     private readonly FocusNode focusNode = new();
+    private bool menuOpen;
+
+    private static readonly ScribeAddKind[] CaretKinds = { ScribeAddKinds.Tracker, ScribeAddKinds.Link, ScribeAddKinds.Craft };
 
     public override void InitState()
     {
@@ -57,6 +72,14 @@ internal sealed class ScribeCalendarCreatePopupState : State<ScribeCalendarCreat
         focusNode.Dispose();
         controller.Dispose();
         base.Dispose();
+    }
+
+    private void ToggleMenu() => SetState(() => menuOpen = !menuOpen);
+
+    private void Arm(ScribeAddKind kind)
+    {
+        menuOpen = false;
+        Widget.OnArm(kind);
     }
 
     private void Create()
@@ -84,6 +107,73 @@ internal sealed class ScribeCalendarCreatePopupState : State<ScribeCalendarCreat
             Widget.OnCancel();
             e.Handled = true;
         }
+    }
+
+    private Widget[] BuildCardChildren(TextStyle titleStyle, TextStyle buttonText, TextStyle fieldStyle,
+        ColorScheme colors, float font)
+    {
+        var cancel = new Button(child: new Text(Lang.Get("scribe:calendar-create-cancel"), buttonText),
+            onTap: _ => Widget.OnCancel());
+
+        if (Widget.Armed)
+        {
+            return new Widget[]
+            {
+                new Text(Widget.Title, titleStyle),
+                new Text(Lang.Get("scribe:calendar-create-handbook-hint"),
+                    new TextStyle { FontSize = font, Color = colors.OnSurface, FontFamily = Widget.Style.TaskFontFamily, SoftWrap = true }),
+                new Row(
+                    spacing: 6f,
+                    crossAxisAlignment: CrossAxisAlignment.Center,
+                    mainAxisAlignment: MainAxisAlignment.End,
+                    mainAxisSize: MainAxisSize.Max,
+                    children: new Widget[] { cancel }),
+            };
+        }
+
+        const float caretGlyph = 14f;
+        var caret = new Button(
+            child: new SizedBox(width: caretGlyph, height: caretGlyph, child: new Center(child: new ScribeVsIconGlyph(
+                menuOpen ? "scribetriangleup" : "scribetriangledown", caretGlyph, colors.OnPrimary))),
+            onTap: _ => ToggleMenu());
+
+        var children = new List<Widget>
+        {
+            new Text(Widget.Title, titleStyle),
+            new TextField(
+                controller,
+                focusNode,
+                new TextFieldStyle
+                {
+                    Height = font * 2f,
+                    FillColor = colors.SurfaceHigh with { W = 1f },
+                    BorderColor = colors.Border,
+                    BorderThickness = 1f,
+                    TextStyle = fieldStyle,
+                },
+                onKeyDown: OnFieldKeyDown),
+            new Row(
+                spacing: 6f,
+                crossAxisAlignment: CrossAxisAlignment.Center,
+                mainAxisAlignment: MainAxisAlignment.End,
+                mainAxisSize: MainAxisSize.Max,
+                children: new Widget[]
+                {
+                    cancel,
+                    new Button(child: new Text(Lang.Get("scribe:calendar-create-confirm"), buttonText),
+                        onTap: _ => Create()),
+                    caret,
+                }),
+        };
+        if (menuOpen)
+        {
+            foreach (var kind in CaretKinds)
+            {
+                children.Add(new Button(child: new Text(Lang.Get(kind.LabelLangKey), buttonText),
+                    onTap: _ => Arm(kind)));
+            }
+        }
+        return children.ToArray();
     }
 
     public override Widget Build(BuildContext context)
@@ -118,34 +208,7 @@ internal sealed class ScribeCalendarCreatePopupState : State<ScribeCalendarCreat
                         spacing: 8f,
                         crossAxisAlignment: CrossAxisAlignment.Stretch,
                         mainAxisSize: MainAxisSize.Min,
-                        children: new Widget[]
-                        {
-                            new Text(Widget.Title, titleStyle),
-                            new TextField(
-                                controller,
-                                focusNode,
-                                new TextFieldStyle
-                                {
-                                    Height = font * 2f,
-                                    FillColor = colors.SurfaceHigh with { W = 1f },
-                                    BorderColor = colors.Border,
-                                    BorderThickness = 1f,
-                                    TextStyle = fieldStyle,
-                                },
-                                onKeyDown: OnFieldKeyDown),
-                            new Row(
-                                spacing: 6f,
-                                crossAxisAlignment: CrossAxisAlignment.Center,
-                                mainAxisAlignment: MainAxisAlignment.End,
-                                mainAxisSize: MainAxisSize.Max,
-                                children: new Widget[]
-                                {
-                                    new Button(child: new Text(Lang.Get("scribe:calendar-create-cancel"), buttonText),
-                                        onTap: _ => Widget.OnCancel()),
-                                    new Button(child: new Text(Lang.Get("scribe:calendar-create-confirm"), buttonText),
-                                        onTap: _ => Create()),
-                                }),
-                        }))));
+                        children: BuildCardChildren(titleStyle, buttonText, fieldStyle, colors, font)))));
 
         return new GestureDetector(
             onTap: _ => Widget.OnCancel(),

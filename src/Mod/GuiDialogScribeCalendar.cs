@@ -26,6 +26,10 @@ public sealed class GuiDialogScribeCalendar : ScribeDialogBase
     /// <summary>The day the create popup is open for, if any.</summary>
     private (int Year, int Month, int Day)? createDay;
 
+    /// <summary>The day a Tracker, Link or Craft chosen in the create popup's caret will be added to from the
+    /// Handbook; null when no add waits. The create popup stays open while it is set.</summary>
+    private (int Year, int Month, int Day)? armedDay;
+
     /// <summary>The month being viewed, or null to follow today's month.</summary>
     private (int Year, int Month)? viewedMonth;
 
@@ -127,7 +131,9 @@ public sealed class GuiDialogScribeCalendar : ScribeDialogBase
                     ScribeWorldCalendar.Format(capi.World, ScribeDate.Create(c.Year, c.Month, c.Day), DateOrder))
                 : null,
             onCreateSubmit: OnCreateSubmit,
-            onCreateCancel: OnCreateCancel);
+            onCreateCancel: OnCreateCancel,
+            onCreateArm: OnCreateArm,
+            createArmed: armedDay is not null);
     }
 
     /// <summary>The month grid's share of the central region: the region's height less the tab header, padding,
@@ -166,7 +172,70 @@ public sealed class GuiDialogScribeCalendar : ScribeDialogBase
     private void OnCreateCancel()
     {
         createDay = null;
+        armedDay = null;
         if (IsOpened()) RebuildBody();
+    }
+
+    /// <summary>Remembers the popup's day and opens the Handbook for the player to pick the item; the popup stays
+    /// open until the pick, Cancel or a close.</summary>
+    private void OnCreateArm(ScribeAddKind kind)
+    {
+        if (createDay is not { } day) return;
+        if (RefuseWhileLockedByOther()) return;
+        armedDay = day;
+        DispatchItemKindGuide();
+        if (IsOpened()) RebuildBody();
+    }
+
+    /// <summary>With a remembered day, sends a Handbook add straight to the Calendar's document dated that day: an
+    /// optimistic copy, then one message. No editor lock is taken and the tab does not change. The day is
+    /// forgotten and the popup closes whatever the outcome.</summary>
+    private protected override bool TryDivertHandbookAdd(Action<ScribeDocument> build)
+    {
+        if (armedDay is not { } day) return false;
+        if (!IsReadView)
+        {
+            armedDay = null;
+            return false;
+        }
+
+        armedDay = null;
+        createDay = null;
+        var picked = new ScribeDocument();
+        build(picked);
+        if (picked.Blocks.Count > 0 && !ReadViewIsReadOnly && !RefuseWhileLockedByOther())
+        {
+            var date = ScribeDate.Create(day.Year, day.Month, day.Day);
+            var insert = ScribePlayerSettings.NormalizeNewTaskInsert(modSystem.MySettings.NewTaskInsert);
+
+            var bytes = ScribeDocumentCodec.Serialize(host.Document);
+            if (ScribeDocumentCodec.TryDeserialize(bytes, out var copy) && copy is not null
+                && copy.TryAddDatedBlocks(picked.Blocks, date, copy.InsertIndex(insert)))
+            {
+                host.ApplyLocalOptimisticEdit(copy);
+            }
+            capi.Network.GetChannel(ScribeModSystem.NetworkChannelName).SendPacket(new ScribeAddDatedBlocksMessage
+            {
+                DocId = host.Document.DocId.ToByteArray(),
+                Blocks = ScribeDocumentCodec.Serialize(picked),
+                Year = day.Year,
+                Month = day.Month,
+                Day = day.Day,
+                Insert = (int)insert,
+            });
+            selectedDay = day;
+        }
+
+        if (IsOpened()) ForceRebuild();
+        return true;
+    }
+
+    /// <summary>Forgets a remembered day with the dialog.</summary>
+    public override void OnGuiClosed()
+    {
+        armedDay = null;
+        createDay = null;
+        base.OnGuiClosed();
     }
 
     /// <summary>Adds the task to an optimistic copy of the document, sends it, and filters the list to its day.</summary>

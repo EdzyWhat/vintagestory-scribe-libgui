@@ -37,17 +37,21 @@ public abstract partial class ScribeDialogBase
     /// permanently read-only surface reports instead (<see cref="CanEditFromHandbook"/>); a refused request
     /// clears the stash.</summary>
     internal void TryAddFromHandbook(ScribeAddKind kind, string itemCode)
-        => TryHandbookAppend(() => ApplyHandbookAppend(kind, itemCode));
+        => TryHandbookAppend(() => ApplyHandbookAppend(kind, itemCode), doc => kind.Add(doc, itemCode, 0));
 
     /// <summary>Create a guide-page Link task from a Handbook guide page's "Add Link" click. The target is a
     /// <c>"page:"</c>-prefixed code, so the title is captured at click time. Tracker doesn't apply to guide pages.</summary>
     internal void TryAddGuideLinkFromHandbook(string pageCode, string title)
-        => TryHandbookAppend(() => ApplyGuideLinkAppend(pageCode, title));
+        => TryHandbookAppend(() => ApplyGuideLinkAppend(pageCode, title), doc => doc.InsertGuideLink(0, pageCode, title));
 
     /// <summary>Create a Crafting Task from a Handbook item page click, carrying the output item code and the
     /// recipe's stable signature (<see cref="ScribeCraftRecipeProbe"/>).</summary>
     internal void TryAddCraftFromHandbook(string itemCode, string signature)
-        => TryHandbookAppend(() => ApplyCraftHandbookAppend(itemCode, signature));
+        => TryHandbookAppend(() => ApplyCraftHandbookAppend(itemCode, signature), doc =>
+        {
+            var craftId = doc.InsertCraft(0, itemCode, 1, signature);
+            if (doc.FindByTaskId(craftId) is { } craftBlock) ReconcileCraftFromSignature(doc, craftBlock);
+        });
 
     /// <summary>Insert a Crafting Task (Craft parent + generated Tracker ingredient children) at the New Task
     /// Insert edge and flush it. Counts against the task cap. No-op unless the editor is live.</summary>
@@ -92,11 +96,18 @@ public abstract partial class ScribeDialogBase
         return doc.RescaleCraftIngredients(craftBlock.TaskId, p.Ingredients, p.Notes, craftsNeeded);
     }
 
+    /// <summary>Lets a surface take a Handbook add without the editor. <paramref name="build"/> fills an empty
+    /// document with the blocks the click would create (a Tracker, a Link, or a Craft with its ingredients).
+    /// Returns true when the surface consumed the add; false (the default) leaves the normal editor path.</summary>
+    private protected virtual bool TryDivertHandbookAdd(Action<ScribeDocument> build) => false;
+
     /// <summary>Shared deferral for a Handbook append. Editing: run <paramref name="apply"/> now. Otherwise stash
     /// it and request editor access; item surfaces consume the stash synchronously, block surfaces in
     /// <see cref="EnterEditorMode"/> on the async grant. A refused request clears the stash.</summary>
-    private void TryHandbookAppend(Action apply)
+    private void TryHandbookAppend(Action apply, Action<ScribeDocument> build)
     {
+        if (TryDivertHandbookAdd(build)) return;
+
         if (isEditorMode)
         {
             apply();
@@ -182,7 +193,7 @@ public abstract partial class ScribeDialogBase
     /// Handbook page supplies. Handbook closed: opens the overview with the search box focused via the
     /// <c>"handbooksearch"</c> link protocol. Handbook open: shows an error telling the player to use "Add to Scribe"
     /// at the bottom of the entry. No-op when the survival mod's handbook isn't loaded.</summary>
-    private void DispatchItemKindGuide()
+    private protected void DispatchItemKindGuide()
     {
         GuiDialog? openHandbook = capi.Gui.OpenedGuis
             .FirstOrDefault(d => d.ToggleKeyCombinationCode == "handbook");

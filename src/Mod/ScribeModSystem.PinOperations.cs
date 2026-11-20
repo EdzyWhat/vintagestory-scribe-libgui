@@ -323,6 +323,40 @@ public sealed partial class ScribeModSystem
     }
 
     /// <summary>
+    /// Adds Handbook-built Tracker, Link or Craft blocks dated <paramref name="year"/>/<paramref name="month"/>/
+    /// <paramref name="day"/> to a document from a read view. Resolves the document and refuses (the document
+    /// unchanged) when another player holds the editor lock (the player is told), the document is read-only, the
+    /// date is invalid or <see cref="ScribeDocument.TryAddDatedBlocks"/> rejects the blocks. The position follows
+    /// <paramref name="insert"/> against the server's own document. Every outcome re-sends the authoritative
+    /// document so the sender's optimistic copy is replaced. Public for the integration suite.
+    /// </summary>
+    public void AddDatedBlocksForPlayer(IServerPlayer player, Guid docId, byte[]? blocks, int year, int month, int day,
+        ScribeNewTaskInsert insert)
+    {
+        if (sapi is null) return;
+        if (!TryResolveDocHost(docId, out var docHost, player))
+        {
+            Trace("  add-dated-blocks: source unresolvable for doc {0} — ignored", docId);
+            return;
+        }
+
+        if (docHost!.IsEditorLockHeldByOther(player.PlayerUID))
+        {
+            player.SendIngameError("scribe-lectern-locked", Lang.Get("scribe:scribe-gui-locked"));
+            docHost.PersistFromReader();
+            return;
+        }
+
+        bool changed = !docHost.Policy.ReadOnly
+            && ScribeDate.TryCreate(year, month, day, out var date)
+            && ScribeDocumentCodec.TryDeserialize(blocks, out var parsed) && parsed is not null
+            && docHost.Document.TryAddDatedBlocks(parsed.Blocks, date, docHost.Document.InsertIndex(insert));
+
+        docHost.PersistFromReader();
+        Trace("  add-dated-blocks: {0}", changed ? "applied" : "refused");
+    }
+
+    /// <summary>
     /// Reorders the acting player's own pin list into a client-supplied order (unknown/duplicate ids
     /// ignored, omitted pins preserved). Never touches document block order or another player's list.
     /// Re-pushes when the order changed. Public for the integration suite.

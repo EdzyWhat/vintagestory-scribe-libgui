@@ -246,6 +246,7 @@
 	"calendar-create-title": "Ny uppgift: {0}",
 	"calendar-create-confirm": "Skapa",
 	"calendar-create-cancel": "Avbryt",
+	"calendar-create-handbook-hint": "Välj ett föremål i handboken.",
 	"calendar-month-title": "{0}, år {1}",
 	"calendar-day-more": "+{0} till",
 	"doctitle-notebook": "Anteckningsbok",

@@ -43,7 +43,8 @@ Left-clicking a day box anywhere that is not its number and not a task SHALL ope
 with a text field, a Create button and a Cancel button, titled with the day's date. Create SHALL add one plain
 Task with the entered text, dated that day, to the Calendar's document, close the popup, and filter the list to
 that day. Create SHALL do nothing for empty or whitespace-only text. Cancel, and clicking outside the popup,
-SHALL close it and create nothing. The popup SHALL NOT offer other task kinds.
+SHALL close it and create nothing. Create with the text field SHALL only ever make a plain Task; Tracker, Link and Craft
+are chosen from the popup's caret, which `add-calendar-typed-create` specifies.
 
 The create SHALL be refused, with the same message as the other Calendar edits, while another player holds the
 editor lock or the document is read-only. A task created this way SHALL be unpinned and have no repeat. A

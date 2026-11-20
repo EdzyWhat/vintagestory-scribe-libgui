@@ -245,6 +245,7 @@
 	"calendar-create-title": "Nový úkol: {0}",
 	"calendar-create-confirm": "Vytvořit",
 	"calendar-create-cancel": "Zrušit",
+	"calendar-create-handbook-hint": "Vyberte předmět v příručce.",
 	"calendar-month-title": "{0}, rok {1}",
 	"calendar-day-more": "+{0} další",
 	"doctitle-notebook": "Zápisník",

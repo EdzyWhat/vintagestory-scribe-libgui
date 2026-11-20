@@ -191,6 +191,57 @@ public sealed class ScribeDocument
         return TryInsert(insertIndex, new ScribeBlock(ScribeBlockKind.Task, clean, date: date));
     }
 
+    /// <summary>The most blocks one <see cref="TryAddDatedBlocks"/> call accepts: a Craft parent plus its
+    /// generated ingredient rows.</summary>
+    public const int MaxDatedBlocksPerAdd = 64;
+
+    /// <summary>
+    /// Inserts a Tracker, a Link or a Craft (a Craft parent followed by its depth-1 ingredient Trackers and
+    /// notes) dated <paramref name="date"/> at <paramref name="insertIndex"/>, for a view that adds Handbook items
+    /// without the editor. Each supplied block is copied under a fresh <see cref="ScribeBlock.TaskId"/>; the date is
+    /// set only on blocks that <see cref="ScribeDateRules.CanCarryDate"/> (so a Craft parent stays undated and its
+    /// ingredient Trackers are dated). The copies are unpinned, not done, not assigned and do not repeat. Returns
+    /// false, leaving the document unchanged, for an empty or oversized list, a quest Link, a kind or nesting this
+    /// does not accept (a depth-1 row must follow a Craft; only a Tracker or a note is accepted there) or an
+    /// out-of-range index.
+    /// </summary>
+    public bool TryAddDatedBlocks(IReadOnlyList<ScribeBlock>? blocks, ScribeDate date, int insertIndex)
+    {
+        if (blocks is null || blocks.Count == 0 || blocks.Count > MaxDatedBlocksPerAdd) return false;
+        if (insertIndex < 0 || insertIndex > _blocks.Count) return false;
+
+        var copies = new List<ScribeBlock>(blocks.Count);
+        bool underCraft = false;
+        foreach (var b in blocks)
+        {
+            if (b.Depth == 0)
+            {
+                if (b.Kind is not (ScribeBlockKind.Tracker or ScribeBlockKind.Link or ScribeBlockKind.Craft)) return false;
+                if (b.Kind == ScribeBlockKind.Link && ScribeLinkTarget.IsQuest(b.LinkTarget)) return false;
+                underCraft = b.Kind == ScribeBlockKind.Craft;
+            }
+            else
+            {
+                if (!underCraft || b.Kind is not (ScribeBlockKind.Tracker or ScribeBlockKind.Text)) return false;
+            }
+
+            string text = b.Kind == ScribeBlockKind.Text ? Clip(b.Text) : "";
+            copies.Add(new ScribeBlock(b.Kind, text, depth: b.Depth,
+                targetItemCode: b.TargetItemCode, targetQuantity: b.TargetQuantity,
+                linkTarget: b.LinkTarget, linkLabel: b.LinkLabel, recipeSignature: b.RecipeSignature,
+                date: ScribeDateRules.CanCarryDate(b.Kind) ? date : null));
+        }
+
+        _blocks.InsertRange(insertIndex, copies);
+        return true;
+
+        static string Clip(string? s)
+        {
+            string t = s ?? "";
+            return t.Length > ScribeDocumentCodec.MaxTaskTextLength ? t.Substring(0, ScribeDocumentCodec.MaxTaskTextLength) : t;
+        }
+    }
+
     /// <summary>Adds a freeform text section to the end. Blank/empty text is allowed.</summary>
     public bool AddTextSection(string? text) => InsertTextSection(_blocks.Count, text);
 

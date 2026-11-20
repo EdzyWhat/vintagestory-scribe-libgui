@@ -290,6 +290,7 @@
 	"calendar-create-title": "Nova tarefa: {0}",
 	"calendar-create-confirm": "Criar",
 	"calendar-create-cancel": "Cancelar",
+	"calendar-create-handbook-hint": "Escolha um item no manual.",
 	"calendar-month-title": "{0}, Ano {1}",
 	"calendar-day-more": "+{0} mais",
 	"doctitle-notebook": "Caderno",

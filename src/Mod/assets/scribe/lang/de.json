@@ -245,6 +245,7 @@
 	"calendar-create-title": "Neue Aufgabe: {0}",
 	"calendar-create-confirm": "Erstellen",
 	"calendar-create-cancel": "Abbrechen",
+	"calendar-create-handbook-hint": "Wähle einen Gegenstand im Handbuch.",
 	"calendar-month-title": "{0}, Jahr {1}",
 	"calendar-day-more": "+{0} weitere",
 	"doctitle-notebook": "Notizbuch",

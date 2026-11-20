@@ -139,4 +139,83 @@ public class CalendarScenarios : AtlasScenarioBase
 
         Assert.Equal(2, cal.Document.Blocks.Count);
     }
+
+    // ── Adding Handbook-built blocks from the Calendar view ────────────────────────────────────────
+
+    private static byte[] Pack(params ScribeBlock[] blocks)
+    {
+        var doc = new ScribeDocument();
+        doc.ReplaceBlocks(blocks.ToList());
+        return ScribeDocumentCodec.Serialize(doc);
+    }
+
+    [AtlasScenario(RollbackWorld = true)]
+    public async Task Adding_a_tracker_and_a_link_lands_each_dated_at_the_new_task_position()
+    {
+        var player = await World.JoinPlayer("CalAddKinds");
+        var (cal, docId, _, _) = await Seed<BlockEntityScribeCalendar>(player, World.Spawn.Offset(5, 0, 0), "scribe:calendar-north");
+
+        Mod.AddDatedBlocksForPlayer(player.Player, docId,
+            Pack(new ScribeBlock(ScribeBlockKind.Tracker, "", targetItemCode: "game:ingot-copper", targetQuantity: 1)),
+            3, 5, 9, ScribeNewTaskInsert.Top);
+        Mod.AddDatedBlocksForPlayer(player.Player, docId,
+            Pack(new ScribeBlock(ScribeBlockKind.Link, "", linkTarget: "game:ingot-copper")),
+            3, 5, 9, ScribeNewTaskInsert.Bottom);
+
+        Assert.Equal(4, cal.Document.Blocks.Count);
+        Assert.Equal(ScribeBlockKind.Tracker, cal.Document.Blocks[0].Kind);
+        Assert.Equal(ScribeDate.Create(3, 5, 9), cal.Document.Blocks[0].Date);
+        Assert.Equal(ScribeBlockKind.Link, cal.Document.Blocks[3].Kind);
+        Assert.Equal(ScribeDate.Create(3, 5, 9), cal.Document.Blocks[3].Date);
+    }
+
+    [AtlasScenario(RollbackWorld = true)]
+    public async Task Adding_a_craft_dates_its_ingredients_and_leaves_the_parent_undated()
+    {
+        var player = await World.JoinPlayer("CalAddCraft");
+        var (cal, docId, _, _) = await Seed<BlockEntityScribeCalendar>(player, World.Spawn.Offset(5, 0, 0), "scribe:calendar-north");
+
+        Mod.AddDatedBlocksForPlayer(player.Player, docId,
+            Pack(new ScribeBlock(ScribeBlockKind.Craft, "", targetItemCode: "game:ingot-copper", recipeSignature: "sig"),
+                new ScribeBlock(ScribeBlockKind.Tracker, "", depth: 1, targetItemCode: "game:ore-copper", targetQuantity: 2),
+                new ScribeBlock(ScribeBlockKind.Tracker, "", depth: 1, targetItemCode: "game:stick", targetQuantity: 1)),
+            3, 5, 9, ScribeNewTaskInsert.Top);
+
+        Assert.Equal(5, cal.Document.Blocks.Count);
+        Assert.Equal(ScribeBlockKind.Craft, cal.Document.Blocks[0].Kind);
+        Assert.Null(cal.Document.Blocks[0].Date);
+        Assert.Equal(ScribeDate.Create(3, 5, 9), cal.Document.Blocks[1].Date);
+        Assert.Equal(ScribeDate.Create(3, 5, 9), cal.Document.Blocks[2].Date);
+        Assert.Equal(1, cal.Document.Blocks[1].Depth);
+    }
+
+    [AtlasScenario(RollbackWorld = true)]
+    public async Task Adding_blocks_is_refused_while_another_player_holds_the_editor()
+    {
+        var holder = await World.JoinPlayer("CalBlkHolder");
+        var (cal, docId, _, _) = await Seed<BlockEntityScribeCalendar>(holder, World.Spawn.Offset(5, 0, 0), "scribe:calendar-north");
+        var other = await World.JoinPlayer("CalBlkOther");
+
+        Mod.AddDatedBlocksForPlayer(other.Player, docId,
+            Pack(new ScribeBlock(ScribeBlockKind.Link, "", linkTarget: "game:ingot-copper")),
+            3, 5, 9, ScribeNewTaskInsert.Top);
+
+        Assert.Equal(2, cal.Document.Blocks.Count);
+    }
+
+    [AtlasScenario(RollbackWorld = true)]
+    public async Task Adding_blocks_with_a_bad_date_or_a_kind_it_does_not_accept_creates_nothing()
+    {
+        var player = await World.JoinPlayer("CalBlkBad");
+        var (cal, docId, _, _) = await Seed<BlockEntityScribeCalendar>(player, World.Spawn.Offset(5, 0, 0), "scribe:calendar-north");
+        var link = new ScribeBlock(ScribeBlockKind.Link, "", linkTarget: "game:ingot-copper");
+
+        Mod.AddDatedBlocksForPlayer(player.Player, docId, Pack(link), 3, 13, 9, ScribeNewTaskInsert.Top);
+        Mod.AddDatedBlocksForPlayer(player.Player, docId, Pack(new ScribeBlock(ScribeBlockKind.Task, "Sneaky")),
+            3, 5, 9, ScribeNewTaskInsert.Top);
+        Mod.AddDatedBlocksForPlayer(player.Player, docId, new byte[] { 1, 2, 3 }, 3, 5, 9, ScribeNewTaskInsert.Top);
+        Mod.AddDatedBlocksForPlayer(player.Player, docId, null, 3, 5, 9, ScribeNewTaskInsert.Top);
+
+        Assert.Equal(2, cal.Document.Blocks.Count);
+    }
 }

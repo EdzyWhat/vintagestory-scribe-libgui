@@ -1180,3 +1180,15 @@ set stay applied while it's collapsed — you only need it expanded to *move* a 
 - [ ] `0000013b` **Click a task and the number.** Left-click a task on a day: the list filters to that day (no menu, no toggle). Right-click it: the row menu still opens. Click the number or a task of the already-selected day: the filter clears. *(add-calendar-day-click 1.2)*
 - [ ] `0000013c` **Create under a lock.** With a second player holding the Edit tab, click empty space in a day, then try creating: you get the "in use" message and no task appears. Also check a crowded day (many tasks): the number and tasks still filter, and any free pixel creates. *(add-calendar-day-click 2.2, 5.2)*
 
+
+## add-calendar-typed-create
+
+- [ ] `0000013d
+0000013e
+0000013f
+00000140
+00000141` **Caret and Cancel.** Click empty space in a day: the popup shows the text field, Cancel, Create and a caret. Open the caret: it lists Add Item Tracker, Add Link and Add Crafting Task. Create with typed text still makes a plain Task on that day. *(add-calendar-typed-create 3.1)*
+- [ ] `` **Arm a day.** Pick Add Link in the caret: the Handbook opens with its search focused, the popup stays open with "Pick an item in the Handbook." and only Cancel. Click Cancel: the popup closes. Then pick a Handbook item and click Add to Scribe: it goes through the normal editor flow (the day was forgotten). *(add-calendar-typed-create 3.2)*
+- [ ] `` **Add to the day.** With a day armed, click Add to Scribe on an item page, or Add Link on a guide page: the row lands on the clicked day with its date chip, the popup closes, the list filters to that day, and the Calendar never switches to the Edit tab or takes the lock. The caret entry you chose does not decide the kind, the Handbook button does. A second Handbook add afterwards goes through the normal flow. *(add-calendar-typed-create 3.3)*
+- [ ] `` **Craft on a day.** With a day armed, click Add Crafting Task on an item with a recipe: the Craft row is undated and its ingredient Trackers each show the day's date. *(add-calendar-typed-create 3.3)*
+- [ ] `` **Escape, lock and Notebook.** With a day armed, press Escape and close the Calendar: the day is forgotten. With another player holding the Edit tab, arm a day and add from the Handbook: you get the "in use" message and nothing appears. A Notebook's Add to Scribe is unchanged. *(add-calendar-typed-create 3.2, 3.3)*

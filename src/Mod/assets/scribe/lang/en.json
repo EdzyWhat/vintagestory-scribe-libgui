@@ -301,6 +301,7 @@
 	"calendar-create-title": "New task: {0}",
 	"calendar-create-confirm": "Create",
 	"calendar-create-cancel": "Cancel",
+	"calendar-create-handbook-hint": "Pick an item in the Handbook.",
 	"calendar-month-title": "{0}, Year {1}",
 	"calendar-day-more": "+{0} more",
 	"doctitle-notebook": "Notebook",

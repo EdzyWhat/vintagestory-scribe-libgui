@@ -307,6 +307,87 @@ public class ScribeCalendarTests
         Assert.True(policy.CanAdd(doc.BlockCount));
     }
 
+    // ---- adding dated Tracker, Link and Craft blocks ----
+
+    private static ScribeBlock Tracker(string code, int qty = 1, int depth = 0) =>
+        new(ScribeBlockKind.Tracker, "", depth: depth, targetItemCode: code, targetQuantity: qty);
+
+    [Fact]
+    public void TryAddDatedBlocks_AddsADatedTrackerUnderAFreshId()
+    {
+        var doc = new ScribeDocument();
+        doc.AddTask("a");
+        var source = Tracker("game:flax", 4);
+        Assert.True(doc.TryAddDatedBlocks(new[] { source }, D(3, 5, 9), 0));
+        var added = doc.Blocks[0];
+        Assert.Equal(ScribeBlockKind.Tracker, added.Kind);
+        Assert.Equal("game:flax", added.TargetItemCode);
+        Assert.Equal(4, added.TargetQuantity);
+        Assert.Equal(D(3, 5, 9), added.Date);
+        Assert.False(added.RepeatYearly);
+        Assert.NotEqual(source.TaskId, added.TaskId);
+        Assert.Equal("a", doc.Blocks[1].Text);
+    }
+
+    [Fact]
+    public void TryAddDatedBlocks_AddsADatedItemLinkAndGuidePageLink()
+    {
+        var doc = new ScribeDocument();
+        var item = new ScribeBlock(ScribeBlockKind.Link, "", linkTarget: "game:flax");
+        var page = new ScribeBlock(ScribeBlockKind.Link, "", linkTarget: ScribeLinkTarget.ForPage("intro"), linkLabel: "Intro");
+        Assert.True(doc.TryAddDatedBlocks(new[] { item }, D(3, 5, 9), 0));
+        Assert.True(doc.TryAddDatedBlocks(new[] { page }, D(3, 5, 9), 1));
+        Assert.All(doc.Blocks, b => Assert.Equal(D(3, 5, 9), b.Date));
+        Assert.Equal("Intro", doc.Blocks[1].LinkLabel);
+    }
+
+    [Fact]
+    public void TryAddDatedBlocks_CraftParentStaysUndated_AndItsIngredientsAreDated()
+    {
+        var doc = new ScribeDocument();
+        var blocks = new[]
+        {
+            new ScribeBlock(ScribeBlockKind.Craft, "", targetItemCode: "game:bread", recipeSignature: "sig"),
+            Tracker("game:flour", 2, depth: 1),
+            Tracker("game:water", 1, depth: 1),
+            new ScribeBlock(ScribeBlockKind.Text, "bake it", depth: 1),
+        };
+        Assert.True(doc.TryAddDatedBlocks(blocks, D(3, 5, 9), 0));
+        Assert.Equal(4, doc.Blocks.Count);
+        Assert.Null(doc.Blocks[0].Date);
+        Assert.Equal("sig", doc.Blocks[0].RecipeSignature);
+        Assert.Equal(D(3, 5, 9), doc.Blocks[1].Date);
+        Assert.Equal(D(3, 5, 9), doc.Blocks[2].Date);
+        Assert.Null(doc.Blocks[3].Date);
+        Assert.Equal(new[] { 0, 1, 1, 1 }, doc.Blocks.Select(b => b.Depth));
+    }
+
+    [Fact]
+    public void TryAddDatedBlocks_RefusesWhatItDoesNotAccept()
+    {
+        var doc = new ScribeDocument();
+        var date = D(3, 5, 9);
+        Assert.False(doc.TryAddDatedBlocks(null, date, 0));
+        Assert.False(doc.TryAddDatedBlocks(Array.Empty<ScribeBlock>(), date, 0));
+        Assert.False(doc.TryAddDatedBlocks(new[] { Task(null) }, date, 0));
+        Assert.False(doc.TryAddDatedBlocks(new[] { new ScribeBlock(ScribeBlockKind.Text, "n") }, date, 0));
+        Assert.False(doc.TryAddDatedBlocks(new[] { Tracker("game:flax", depth: 1) }, date, 0));
+        Assert.False(doc.TryAddDatedBlocks(
+            new[] { new ScribeBlock(ScribeBlockKind.Link, "", linkTarget: ScribeLinkTarget.ForQuest("vsquest", "q1")) }, date, 0));
+        Assert.False(doc.TryAddDatedBlocks(new[] { Tracker("game:flax") }, date, 3));
+        Assert.False(doc.TryAddDatedBlocks(
+            Enumerable.Range(0, ScribeDocument.MaxDatedBlocksPerAdd + 1).Select(i => Tracker("game:flax")).ToList(), date, 0));
+        Assert.Empty(doc.Blocks);
+    }
+
+    [Fact]
+    public void TryAddDatedBlocks_RefusesAnIngredientUnderANonCraft()
+    {
+        var doc = new ScribeDocument();
+        Assert.False(doc.TryAddDatedBlocks(new[] { Tracker("game:flax"), Tracker("game:flour", depth: 1) }, D(3, 5, 9), 0));
+        Assert.Empty(doc.Blocks);
+    }
+
     // ---- Delete becomes Sink ----
 
     [Theory]

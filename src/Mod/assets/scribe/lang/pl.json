@@ -245,6 +245,7 @@
 	"calendar-create-title": "Nowe zadanie: {0}",
 	"calendar-create-confirm": "Utwórz",
 	"calendar-create-cancel": "Anuluj",
+	"calendar-create-handbook-hint": "Wybierz przedmiot w podręczniku.",
 	"calendar-month-title": "{0}, Rok {1}",
 	"calendar-day-more": "+{0} więcej",
 	"doctitle-notebook": "Notatnik",

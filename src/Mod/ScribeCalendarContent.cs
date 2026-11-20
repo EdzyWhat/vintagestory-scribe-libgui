@@ -61,7 +61,9 @@ internal sealed class ScribeCalendarContent : StatelessWidget
         Action<int> onDayCreate,
         string? createTitle,
         Action<string> onCreateSubmit,
-        Action onCreateCancel)
+        Action onCreateCancel,
+        Action<ScribeAddKind> onCreateArm,
+        bool createArmed)
     {
         SelectedDay = selectedDay;
         OnDayFilter = onDayFilter;
@@ -69,6 +71,8 @@ internal sealed class ScribeCalendarContent : StatelessWidget
         CreateTitle = createTitle;
         OnCreateSubmit = onCreateSubmit;
         OnCreateCancel = onCreateCancel;
+        OnCreateArm = onCreateArm;
+        CreateArmed = createArmed;
         GridHeight = gridHeight;
         Rows = rows;
         ListOrder = listOrder;
@@ -134,6 +138,12 @@ internal sealed class ScribeCalendarContent : StatelessWidget
 
     public Action OnCreateCancel { get; }
 
+    /// <summary>The create popup's caret choice (Tracker, Link or Craft).</summary>
+    public Action<ScribeAddKind> OnCreateArm { get; }
+
+    /// <summary>True while the popup waits for a Handbook pick.</summary>
+    public bool CreateArmed { get; }
+
     /// <summary>The estimated height the month grid has to fill.</summary>
     public float GridHeight { get; }
 
@@ -168,7 +178,7 @@ internal sealed class ScribeCalendarContent : StatelessWidget
             {
                 content,
                 new Positioned(left: 0f, right: 0f, top: 0f, bottom: 0f,
-                    child: new ScribeCalendarCreatePopup(title, Style, OnCreateSubmit, OnCreateCancel)),
+                    child: new ScribeCalendarCreatePopup(title, Style, OnCreateSubmit, OnCreateCancel, OnCreateArm, CreateArmed)),
             });
         }
 

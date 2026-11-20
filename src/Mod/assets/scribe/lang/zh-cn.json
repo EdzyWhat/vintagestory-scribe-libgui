@@ -244,6 +244,7 @@
 	"calendar-create-title": "新任务：{0}",
 	"calendar-create-confirm": "创建",
 	"calendar-create-cancel": "取消",
+	"calendar-create-handbook-hint": "请在手册中选择一个物品。",
 	"calendar-month-title": "{1}年{0}",
 	"calendar-day-more": "另有{0}项",
 	"doctitle-notebook": "笔记本",

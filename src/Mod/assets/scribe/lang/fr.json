@@ -244,6 +244,7 @@
 	"calendar-create-title": "Nouvelle tâche : {0}",
 	"calendar-create-confirm": "Créer",
 	"calendar-create-cancel": "Annuler",
+	"calendar-create-handbook-hint": "Choisissez un objet dans le manuel.",
 	"calendar-month-title": "{0}, an {1}",
 	"calendar-day-more": "+{0} de plus",
 	"doctitle-notebook": "Carnet",

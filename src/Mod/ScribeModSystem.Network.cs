@@ -112,6 +112,19 @@ public sealed partial class ScribeModSystem
             ScribePlayerSettings.NormalizeNewTaskInsert((ScribeNewTaskInsert)message.Insert));
     }
 
+    internal void OnServerReceivedAddDatedBlocks(IServerPlayer fromPlayer, ScribeAddDatedBlocksMessage message)
+    {
+        if (!TryReadGuid(message.DocId, out var docId))
+        {
+            Trace("add-dated-blocks from {0}: MALFORMED packet (docId not 16 bytes) — ignored", fromPlayer.PlayerName);
+            return;
+        }
+        Trace("add-dated-blocks received from {0}: doc={1} {2}-{3}-{4}", fromPlayer.PlayerName, docId,
+            message.Year, message.Month, message.Day);
+        AddDatedBlocksForPlayer(fromPlayer, docId, message.Blocks, message.Year, message.Month, message.Day,
+            ScribePlayerSettings.NormalizeNewTaskInsert((ScribeNewTaskInsert)message.Insert));
+    }
+
     internal void OnServerReceivedSetTrackerQuantity(IServerPlayer fromPlayer, ScribeSetTrackerQuantityMessage message)
     {
         if (!TryReadDocTask("set-tracker-qty", fromPlayer, message.DocId, message.TaskId, out var docId, out var taskId)) return;

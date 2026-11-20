@@ -245,6 +245,7 @@
 	"calendar-create-title": "Нове завдання: {0}",
 	"calendar-create-confirm": "Створити",
 	"calendar-create-cancel": "Скасувати",
+	"calendar-create-handbook-hint": "Виберіть предмет у довіднику.",
 	"calendar-month-title": "{0}, {1} рік",
 	"calendar-day-more": "ще {0}",
 	"doctitle-notebook": "Блокнот",

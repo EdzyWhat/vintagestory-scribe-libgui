@@ -245,6 +245,7 @@
 	"calendar-create-title": "Nuova attività: {0}",
 	"calendar-create-confirm": "Crea",
 	"calendar-create-cancel": "Annulla",
+	"calendar-create-handbook-hint": "Scegli un oggetto nel manuale.",
 	"calendar-month-title": "{0}, Anno {1}",
 	"calendar-day-more": "+{0} altre",
 	"doctitle-notebook": "Taccuino",
