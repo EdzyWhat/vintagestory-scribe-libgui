@@ -8,6 +8,10 @@ Playtest items live in `TESTING.md` (gitignored, local), referenced here by code
 
 - **Look at the Vintage Story 1.23 pre-releases (needs help).** Scribe targets 1.22.x (`modinfo.json` game dependency 1.22.0, LibGUI 4.0.0). Download a 1.23 pre-release, point `VINTAGE_STORY` at it and run `build/verify.sh` (Core, then Atlas), then restage and play it. Check what the new API breaks (compile errors, Harmony patch targets, `VintagestoryLib` internals we read), whether LibGUI 4.0.0 still loads, and whether the world calendar and block-shape rules the Calendar relies on changed. Record what is learned in `VSAPI-NOTES.md`, and decide the `modinfo.json` game range afterwards. See the memory note on verifying against a downloaded build for the Gatekeeper and architecture gotchas.
 
+## Player reports
+
+- **La Belle Aurore: the item icon covers the quantity on crafting rows.** A player reports that with La Belle Aurore as the task font, the item image in a Notebook's crafting (Craft and ingredient Tracker) rows sits over the quantity needed. Changing the font size did not help. Needs a repro with that font: check where the quantity text is placed relative to the icon in the Craft and Tracker rows, since La Belle Aurore's metrics (wider glyphs or a different baseline and advance than the other fonts) probably push the text under a fixed-position icon. Compare against the other task fonts, then decide whether to measure the quantity text or reserve a fixed slot. Reporter's version and platform are not known yet.
+
 ## Open OpenSpec changes
 
 All the 1.5 changes are archived. Three older, unrelated changes remain open:
