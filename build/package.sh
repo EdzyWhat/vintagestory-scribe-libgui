@@ -58,7 +58,7 @@ fi
 # sources; and `reference-*` art is design reference the game never reads. These all live under
 # `assets/` in the repo (so they still ship in the GitHub "Source code" archives and full clones),
 # but they don't belong in the deliverable. Keep this list in sync if new source-file types appear.
-find "$STAGE/assets" \( -name '*.psd' -o -name '*.bbmodel' -o -name 'reference-*' \) -type f -delete 2>/dev/null || true
+find "$STAGE/assets" \( -name '*.psd' -o -name '*.bbmodel' -o -name 'reference-*' -o -name '*.backup.json' \) -type f -delete 2>/dev/null || true
 
 # Zip it up.
 mkdir -p Releases

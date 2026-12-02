@@ -8,12 +8,14 @@ secondary payoff. Note-keeping tools progress with your tech tree, from a crude 
 tablet in the stone age up to shared bulletin boards, grounded in both the real
 archaeology of writing and vanilla game mechanics.
 
-Three writing tiers ship today: handheld **clay & wax Tablets** (scratch a quick list, let
+Writing tools ship in tiers: handheld **clay & wax Tablets** (scratch a quick list, let
 it dry hard, then re-wet to revise or fire it to keep it forever), the carried **Notebook**
-(and its **Clockmaker's** timer variant), and the placeable, shared **Lectern** — all feeding
-a per-player pinned-task **HUD** that keeps your goals on screen while you play.
+(and its **Clockmaker's** timer variant), and the placeable, shared **Lectern**,
+**Chalkboard** and **Calendar** — all feeding a per-player pinned-task **HUD** that keeps
+your goals on screen while you play. Tasks can carry **dates and repeats**, and can be
+**assigned** to other players.
 
-> **Status:** released — v1.4.0, [live on the mod DB](https://mods.vintagestory.at/scribe).
+> **Status:** released — v1.5.0, [live on the mod DB](https://mods.vintagestory.at/scribe).
 > See [`ROADMAP.md`](./ROADMAP.md) for the staged plan ahead and [`CHANGELOG.md`](./CHANGELOG.md)
 > for what has shipped.
 
@@ -58,6 +60,15 @@ stood on the floor. Point at a wall to mount it facing outward. It holds a short
 to 10 tasks) and keeps a Guest Book of its visitors. This is **not** a drawable board —
 you write tasks on it the same way you write on a Lectern.
 
+### 🗓️ Calendar — dated tasks on the wall
+
+A shared, wall-hung block that shows a document's dated tasks by day. Its face shows the
+month and a day grid with today marked; opening it gives a filterable, date-ordered task list
+beside a **month view** and a **year view**. Click a day to filter to it, or click empty space
+in a day to create a task dated for it — including Trackers, Links and Crafting Tasks picked
+from the Handbook. There are no weekdays (Vintage Story has none), so days simply wrap to fit
+your world's days per month. It follows your Completion Policy and has no task limit.
+
 ### 📜 Scriptorium — the copy desk
 
 A placeable workbench for moving documents around. Drop a Scribe item in and **transcribe** it
@@ -83,6 +94,22 @@ subtasks underneath (liquids as litre trackers). Items with several grid recipes
 labeled link per variant. Item Trackers and Links are created the same way, from the same
 "Add to Scribe" footer.
 
+### 🗓️ Dates, repeats and reminders
+
+Right-click a Task, Tracker, Link or Crafting Task to **add a date**; the row shows a chip that
+reads as a plan ("Set for today", "In 3 days", "Still open (2 days)"). Plain tasks can also
+**repeat** daily, monthly, yearly or on a custom cadence with an end rule; completing one
+creates the next. Pinned dated tasks **remind** you at dawn, noon, dusk or midnight (your
+choice), optionally with chat lines and days of notice, including a "while you were away"
+summary on login.
+
+### 📬 Assignments — Assignment Desk and Inbox
+
+Send tasks to other players from the **Assignment Desk** and receive them in an **Inbox**, as
+instant assignments or hand-delivered Task Notices (depending on server settings). A due date
+travels with the assignment. Quest mods (VS Quest, Progression Framework) and Notice Board
+integrate with Scribe.
+
 ### 📌 Pinned Task HUD
 
 Pin a task from any Scribe item and it appears on an always-on overlay over the game world —
@@ -96,7 +123,14 @@ A shared in-place editor across every writing surface: type directly into rows, 
 add a task, drag to reorder, full caret/selection/clipboard support (including Mac
 conventions), and a **Shift + right-click quick-add** gesture that opens any item straight to
 a fresh, focused task. Configurable completion policies decide what a checked task does —
-keep, sink to bottom, unpin, or delete.
+keep, sink to bottom, unpin, or delete. **Right-click** any task row for a menu (edit, pin,
+date, repeat, delete). The in-game **Handbook** has guides for all of it.
+
+### 🌍 Languages
+
+English, plus Brazilian Portuguese, Spanish, Russian, Ukrainian, Polish, German, Simplified
+Chinese, Japanese, Czech, Swedish, French and Italian. Most translations are machine-assisted;
+`build/check-locales.py` checks them mechanically. Corrections are welcome.
 
 ## Requirements
 
