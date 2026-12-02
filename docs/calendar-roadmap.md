@@ -93,12 +93,11 @@ Calendar Handbook (TheJimmyBlaze) and Wall Calendar (nikok).
 | 5 | `add-calendar-block`: wall block, split view (filterable list plus month view), Today button. Month view: clicking a day to create a task is `add-calendar-day-click`, and adding a Tracker, Link or Craft to that day from the Handbook is `add-calendar-typed-create`; the editor's look around a calendar is a follow-up | 2, 3 |
 | 5b | `add-repeat-cadences`: Repeat submenu (Does not repeat, Daily, Monthly, Yearly, Custom), Custom window with end rules, completing a repeating task creates the next instance | 3, 5 |
 | 6 | `add-calendar-year-view`: Year button in the month header, 12-month grid with one highlight for days with tasks, a day click opens its month with the day selected, year navigation (Year 1 to 255), Today and Month buttons | 5 |
-| 7 | Calendar block face: month name, day grid, today marker, marks on days with tasks | 5 |
-| 8 | Drag to reschedule in the month view | 5 |
+| 7 | `add-calendar-block-face`: month name, day grid, today marker, marks on days with tasks (shipped in 1.5.0) | 5 |
 
 ### Calendar dialog details (changes 5 and 6)
 - **Left side:** the block's tasks ordered by date, with filters: all, today, upcoming, past,
-  overdue, completed, incomplete, undated.
+  still open, completed, incomplete, undated.
 - **Right side:** the month view or the year view.
 - **Month view:** day rectangles with the day number top-left, wrapped to fit the world's days per
   month (there are no weekdays). Today has an accent border. Click a day's number or a task to filter the
@@ -113,6 +112,9 @@ Calendar Handbook (TheJimmyBlaze) and Wall Calendar (nikok).
   rendering work for Scribe.
 
 ## Later
+Open work of every kind is tracked in [`outstanding.md`](./outstanding.md).
+
+- **Drag to reschedule in the month view** (formerly change 8). Drag a task onto another day to change its date.
 - **Assign in the row menu.** The `assignment-desk-block` spec makes the Create Assignments tab the only
   place assignments are created, so "Assign..." must route into that tab rather than create one directly.
 - **Date picker improvements.** The first picker has month, day and year steppers; a month dropdown is a later option. Later
@@ -127,7 +129,7 @@ Calendar Handbook (TheJimmyBlaze) and Wall Calendar (nikok).
 - **Month colors and seasonal art.**
 - **Event colors** (a small fixed palette that reads on Scribe's backdrops).
 - **Short month names**, only if full names do not fit.
-- **Dates on assigned tasks.** Planned as `add-assigned-task-dates`. The assigner dates the task before
+- **Dates on assigned tasks (shipped).** The assigner dates the task before
   sending, in the source Scribe item or on the Assignment Desk's Editor tab (the Desk's own document, which
   now offers dates). The due date travels with the assignment, is fixed at send time and shows as a separate
   chip beside the assignment info on the recipient's copy, the Sent Assignment History row, the Inbox row,

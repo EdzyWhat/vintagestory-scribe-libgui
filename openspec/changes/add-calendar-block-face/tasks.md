@@ -22,6 +22,6 @@
 
 ## 4. Docs and verification
 
-- [ ] 4.1 Write `docs/calendar-model-brief.md` for the artist (the flat unobstructed face rectangle with the `faceArea` numbers, units, front direction and depth, the margin, what may sit beside it, the four facings) and tick change 7 in `docs/calendar-roadmap.md`. Verify the brief's numbers match `calendar.json` after 3.1.
+- [x] 4.1 Cancelled: the Calendar art is final, so there is no artist brief. Change 7 is ticked in `docs/calendar-roadmap.md`.
 - [x] 4.2 Add `CHANGELOG.md` and `TESTING.md` entries (four facings, dark place, month turnover, day change while in view, a remote task add, many calendars in a base, a long-named locale, a long-month world) and verify the Core suite, the Atlas suite and the Mod build pass; run restage.
   - Confirmed 2026-12-01: TESTING.md `00000240` "(no note)" (submission 2026-12-01T19-57-19)
