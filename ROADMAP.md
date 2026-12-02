@@ -1,261 +1,199 @@
 # Roadmap
 
-Scribe grows one tier at a time. Each tier becomes one or more **OpenSpec changes**
-(`openspec/changes/`) when we reach it; this file is the high-level map.
+The one place for what Scribe has shipped, what is next, and what is only an idea. Design decisions for the
+Calendar and dates stay in [`docs/calendar-roadmap.md`](docs/calendar-roadmap.md). Older architect-level
+specs live in [`docs/specs/`](docs/specs/) and are the input to an `openspec-propose` when an item is picked
+up. Shipped history lives in [`CHANGELOG.md`](CHANGELOG.md), `openspec/changes/archive/` and git. Playtest
+items live in `TESTING.md` (gitignored, local), referenced here by code.
 
-Detailed architect-level implementation specs for the tiers and feature clusters below now
-live in **`docs/specs/`** (written 2026-07-21). Each links its VS API hooks, C# data
-structures, and sequencing. When a tier is picked up, its spec is the input to an
-`openspec-propose`. This file stays the map; the specs hold the "how."
+The progression axis is **less access friction**: early tools are clunky handheld objects, later tools make
+your tasks ambient. Releases are small and frequent on purpose.
 
-The progression axis is **less access friction**: early tools are clunky handheld
-objects; late tools make your tasks ambient. It's grounded in the archaeology of
-writing *and* vanilla mechanics (you write *into* clay with a stylus — stone age;
-you write *on* paper with ink + pen — metal age). Fully unlocked by the early metal
-age (the saw); anything past that is cosmetic.
+## Where Scribe is (v1.5.0, 2026-12-01)
 
-| Tier | Artifact | Capability | Status |
-|------|----------|-----------|--------|
-| Scratch | Clay & wax tablet (handheld) | up to 10 tasks, 1 pin; clay dries hard → re-wet in water or fire to make permanent; wax always rewritable | **shipped v1.0** |
-| ~~Scratch+~~ | ~~Reed/cattail paper~~ | ~~a few more lines~~ | **cut** — the clay→wax step already covers the low tier; a paper micro-tier added no capability |
-| Collection | Leather-bound notebook | infinite pages | **shipped v0.2** |
-| Organization | Scriptorium (shared block) | dedicated shared writing station; copy/paste + import/export; Tracker/Link/Crafting Tasks | **shipped v1.2** (block + Transcribe + Tracker/Link); Crafting Tasks + Chalkboard **shipped v1.3**. Assignment Desk + Inbox are **v1.4.0** work. |
-| Portability | Pinned-task HUD | pins from any source shown on an always-on HUD; quick-add gesture | **HUD shipped** (v0.1); backpack container **cut** |
-| Social | Bulletin board (public) + chalkboard | shared board; chalkboard is drawable | planned (Board). The **wall-mounted Chalkboard** that shipped in v1.3 is a Lectern form-factor variant (same document, hung on a wall, 10-task cap) — **not** this drawable v6 board. |
+| Tier | Artifact | Shipped |
+|---|---|---|
+| Scratch | Clay and Wax Tablets (10 tasks, 1 pin; clay dries, re-wets or fires) | 1.0 |
+| Collection | Notebook, Clockmaker's Notebook (timers), History chronicle | 0.2 |
+| Shared | Lectern, Scriptorium (copy/paste, JSON/TSV), Chalkboard | 0.1, 1.2, 1.3 |
+| Task kinds | Tracker, Link, Crafting Task with subtasks | 1.2, 1.3 |
+| Ambient | Pinned Task HUD, Pin Tab, light-aware GUI, typed arrows, cuneiform | 0.1 to 1.1 |
+| Social | Assignment Desk, Inbox, Task Notices, quest integrations, 12 languages | 1.4 |
+| Time | Calendar block, dated tasks, reminders, repeats, row menus | 1.5 |
 
-## Staged plan
+## Next up
 
-- **v1.4.0 — Assignments & Quest support** *(in progress)*: Assignment Desk and Inbox blocks,
-  player-to-player assignment state, and optional soft integration with VS Quest.
+- **Look at the Vintage Story 1.23 pre-releases (needs help).** Scribe targets 1.22.x (`modinfo.json` game
+  dependency 1.22.0, LibGUI 4.0.0). Download a pre-release, point `VINTAGE_STORY` at it, run
+  `build/verify.sh` (Core, then Atlas), then restage and play it. Check what the new API breaks (compile
+  errors, Harmony patch targets, `VintagestoryLib` internals we read), whether LibGUI 4.0.0 still loads, and
+  whether the world calendar rules the Calendar relies on changed. Record what is learned in
+  `VSAPI-NOTES.md`, then decide the `modinfo.json` game range. The memory note on verifying against a
+  downloaded build covers the Gatekeeper and architecture gotchas.
+- **La Belle Aurore: the item icon covers the quantity on crafting rows (player report).** With that font, a
+  Notebook's Craft and ingredient Tracker rows draw the item image over the quantity; changing the font size
+  did not help. Needs a repro with the font, comparing where the quantity text sits against the icon in each
+  task font. Probably the font's metrics push the text under a fixed-position icon; the fix is to measure
+  the text or reserve a fixed slot. The reporter's version and platform are not known.
 
-- **v1 — Lectern slice** *(shipped, v0.1.x)*: one lectern block (reuses the vanilla
-  "lecturn-book-open" shape — plain wood) with a task checklist + short note,
-  server-authoritative and multiplayer-safe. Built modularly so later tiers slot in. The
-  **row-list rework** (S1 + S2 shipped: `lectern-edit-in-place-rows` archived 2026-07-21)
-  delivered a single custom-drawn row element with native clipping, a continuous scroll path,
-  and edit-in-place keyboard conventions (Enter/Shift+Tab/Esc, Mac caret routing).
-- **v2 — Notebook (collection)** *(shipped, v0.2.0)* → `docs/specs/v2-notebook.md`. Leather-bound
-  held item, infinite pages. Introduced the **`docId`-on-item + server-side document store** that
-  v3 reuses. The single-editor lock does **not** carry over (a held stack has one holder — matches
-  vanilla `ItemBook`, which uses no lock).
-  - **Timers & alarms (Clockmaker perk)** *(shipped, v0.2.0)* → `docs/specs/timers-and-alarms.md`.
-    Real-time + in-game-time reminders that fire a toast + sound, optionally on the HUD next to pins.
-    Client-local state (a `ScribePlayerSettings`-style JSON + one client poller — no native scheduler
-    exists; poll `Calendar.TotalHours`/`DateTime.UtcNow`), gated to the clockmaker's `tinkerer` trait.
-    The timer PAGE lives on the notebook. Does NOT add due-dates to tasks (respects the discipline
-    reminder below) — it's a separate opt-in feature that may reference a task by id.
-- **v3 — Scratch tier: clay & wax tablets** *(shipped, v1.0.0)* → `docs/specs/v3-clay-tablet.md`
-  (retitled in place; the filename is unchanged so existing pointers still resolve). Two sibling
-  artifacts. **What actually shipped differs from the original spec in three ways** — reconciled here:
-  - **Clay tablet:** grid-crafted from knife + stick + clay (not clayforming), up to 10 tasks / 1
-    pin, in red / blue / fire-clay colours. **The "wets out / dissolves in water" mechanic was
-    replaced by a dry→hard→re-wet life-cycle:** a fresh tablet is wet and editable; left alone it
-    dries **hard** over ~2 in-game days (locking the writing); a hardened tablet is **softened back
-    to wet by dunking it in water** (`Harden`/rehydrate, not `dissolveInWater` — the tablet is never
-    destroyed), or **fired in a fire pit** to make its writing permanent. The fire-to-permanent
-    archive trade-off shipped as designed. Not rack-storable; no offhand stylus.
-  - **Wax tablet:** the reusable surface — a wooden frame of beeswax, grid-crafted (saw + planks +
-    stick + beeswax). **Never dries or fires**, so always rewritable; same 10-task / 1-pin limits as
-    clay. Balanced against clay by material cost (beeswax) and no permanent-archive path, not by a
-    water punishment. (The considered heat/melt-fragility inverse stayed cut.)
-  - **Added beyond the spec:** tablet text renders in a bespoke **cuneiform script** by default
-    (toggleable in Settings), and the unified **Shift+right-click quick-add** gesture (see v5) — a
-    BREAKING change to the lectern/held-item interaction map — landed alongside this tier.
-- **v4 → v7 — Organization tier (now the Scriptorium)** *(v1.2, shipped)* → `docs/specs/v7-scriptorium-and-task-types.md`
-  **re-scopes the old `v4-writing-desk.md`**: the organization tier is a **shared** writing station (the
-  **Scriptorium**), **not** the private owner-gated desk with kanban tabs originally sketched. **Shipped in
-  v1.2:** the Scriptorium block (plus Transcribe copy/append and JSON/TSV import/export) and the Tracker/Link
-  task types (carried-inventory count Trackers, Handbook-linking Links, and an "Add to Scribe" entry point on
-  every item's Handbook page). Provisional Lectern-derived art is still pending a dedicated model.
-- **v1.3 — Crafting Tasks + Chalkboard** *(shipped, v1.3.0)*. A **Crafting Task** is a handbook-created,
-  recipe-bound goal that auto-builds ingredient Item Tracker subtasks (including litre trackers for liquid
-  ingredients). The **Chalkboard** is a wall-mounted Lectern form-factor (same shared document, 10-task cap,
-  hung like a painting) — **not** the drawable chalkboard sketched for v6. Tablet cuneiform also gained
-  per-state readability (ink/glow/stroke by clay colour and wet/hard/fired).
-- **Later — assignment (Assign & History / Inbox).** Still on the Scriptorium cluster; not a numbered 1.4.
-  Place-bound assignment of tasks, with Inbox/History views. VS's first-party player-group system may cover
-  the assignment side with no external dependency (see open decision below).
-  - **Link tasks for cookable foods.** *(Shipped v1.3.)* Cooked-meal Handbook pages (stews, pies) now carry
-    an **Add Link** affordance, the same guide-page Link used for craftinginfo articles. Tracking or crafting
-    meals is still out of scope.
-- **v5 — Portability** → `docs/specs/v5-backpack-hud.md`. **The HUD half shipped early (v0.1.0):**
-  the always-on **pinned-task HUD** (native `HudElement`, not ImGui) now aggregates pins from every
-  source — lectern, notebook, and tablet — not just a held document. **Quick-add shipped in v1.0** but
-  as a unified **Shift+right-click** gesture on the writing item rather than a standalone hotkey (see
-  the v3 note; it's a BREAKING change to the interaction map). **The backpack container itself was
-  cut** — the HUD delivered the portability goal (your tasks are ambient) without a new container item.
-- **v6 — Bulletin board (social)** → `docs/specs/v6-bulletin-board.md`. Public shared block +
-  signatures + a guestbook (append-only) variant. The **drawable chalkboard** is recommended
-  as a v6.1 sub-change (no vanilla drawable precedent → from-scratch stroke GUI).
+## Roadmap candidates
 
-## Near-term, actionable (not tied to a future tier)
+Each becomes an OpenSpec change when picked up. Order is whatever is most worth doing; none is committed.
 
-- **Codec version-aware read migration (standalone Core change).** *(Decided 2026-07-21.)*
-  Today `ScribeDocumentCodec` hard-rejects any `Version` ≠ current; before any feature bumps the
-  version (v6 signatures/policy, chronicle stamps/flags), extract the version-branched read + the
-  bump into **its own small, dependency-free Core change** — pure `src/Core/`, unit-tested with a
-  "reads an older blob" fixture, no game install needed. Doing it in isolation de-risks the one
-  place a mistake corrupts existing saves, and both v6 and chronicle then build on a codec that
-  already tolerates old layouts. See `docs/specs/README.md` → Shared Core-model conventions #1 for
-  the single-version-line rule (append fields in version order; never two "v4"s).
-- **In-game user feedback / error surface** *(requested 2026-07-24, playtest submission
-  2026-07-24T22-41-15).* There is no user-facing way to surface an edit error today: the server
-  silently rejects an oversized edit (over `ScribeDocumentCodec.MaxBlocks`/`MaxTextLength`) and the
-  client shows nothing (confirmed in TESTING.md `fe168d81` / add-lectern-block 8.7 — rejection works,
-  feedback is absent). Build a lightweight in-Vintage-Story message/notice surface so the player is
-  told *what* went wrong and *what the limit is* when an edit is refused, with room to reuse it for
-  other edit issues (lost lock, save failure, etc.). User also wants a per-task soft length limit
-  (~1000 chars) surfaced through the same channel. NOTE: the earlier ToastLib approach was rejected
-  (see Done/superseded); pick a mechanism that fits the LibGUI rebuild (an in-dialog inline notice or
-  a native `HudElement`, not ToastLib). Promote to an OpenSpec change when picked up.
-  - **UPDATE 2026-07-26 — the length case is solved by CLIPPING instead of reporting.** v1 caps task
-    text at 1000 chars: the editor field enforces a maxlength and the codec clips-instead-of-rejects on
-    read (which also fixes the `fe168d81` silent-rejection bug). No user-facing error notice ships for it.
-  - **UPDATE 2026-08-06 — the error surface is now PARTIALLY RESOLVED (shipped in v1.0.0).**
-    `zero-point-three-fixes` §7 shipped a real in-Vintage-Story notice via `TriggerIngameError` —
-    the vanilla client error channel — so refused edits now tell the player *what* went wrong (e.g.
-    the tablet 10-task cap surfaces "A tablet holds at most 10 tasks", and the lost-lock / blocked-edit
-    cases route through the same channel). This is the LibGUI-appropriate mechanism the earlier note
-    called for (not ToastLib). Still open: a fuller inline notice for save-failure and other edge
-    cases — the channel exists, coverage is incremental.
-- **Lectern GUI polish** → `docs/specs/lectern-gui-polish.md`. Most items are now delivered
-  or retired. **Shipped:** placement facing (v0.1.0), custom SVG icon set
-  (`add-custom-svg-row-icons`), side-rail nav column (the LibGUI right-col nav IS the side
-  rail + skeuomorphic ribbon), pixel-art GUI backdrop (lectern aesthetic direction delivered),
-  "Edit" → "Task Editor" relabel (2026-07-30). **Obsolete:** fold-switch-into-toggle
-  (shelved — the nav column already provides clean view switching). **Still deferred:** damped
-  left-gutter scaling — `ControlSize` in `ScribeRowStyle.cs` scales linearly today; a
-  sub-linear factor would reduce the grip/checkbox column's proportional share at large text
-  sizes (minor, no OpenSpec change yet); block shape refinement + notebook item PNG update
-  (art-gated).
+### 1. Mappable tasks
 
-## Presentation & polish (deferred, mostly asset-gated)
+A task gets a map location, and the location shows on the world map. Two routes:
 
-→ `docs/specs/presentation-and-fonts.md`. Merges the checkbox stamp/erase animation
-(this is **S4** of the row-list rework — the seam already exists in
-`ScribeRowElement.DrawCheckboxGlyph`), the smooth drag-reorder preview animation (**S3**;
-supersedes the on-hold `lectern-drag-reorder-feedback` change's "rows don't shift" non-goal),
-custom per-tier fonts (cuneiform for the tablet, rustic script for books — loadable via
-FreeType, gated on a license check), and lightly-scoped handwriting-skill / item-aging visuals.
-All render-only; several need art/audio assets before they can start.
+- **A Scribe map layer (recommended starting point).** The local game source shows the world map is
+  extensible: `WorldMapManager.RegisterMapLayer<T>(code, position)` registers a `MapLayer` subclass, which
+  can draw its own markers (`Render`), react to the mouse (`OnMouseMoveClient`, `OnMouseUpClient`, hover
+  text) and add dialog controls (`ComposeDialogExtras`). Scribe would own the data (a position on the task)
+  and draw one marker per located task. There is no second copy to keep in sync.
+- **Vanilla waypoints.** `Waypoint` has a position, title, text, icon, colour and owner, and
+  `WaypointMapLayer.AddWaypoint` creates one on the server. Simple, and players already know the
+  waypoint UI, but the task and the waypoint are two objects: editing or deleting either leaves the other
+  stale, and the waypoint belongs to the player, not the shared document.
 
-**Sequencing vs. lectern-gui-polish** *(decided 2026-07-21, gate passed 2026-07-30)*: the
-chrome layout is now settled (side rail delivered, "Task Editor" relabel landed, fold-toggle
-shelved). S3 (drag preview) and S4 (checkbox animation) can proceed without rebasing risk.
+Open questions:
 
-## Chronicle & integrations (later)
+- **A Map tab or a layer?** A layer puts tasks on the map the player already uses. A Map tab in the
+  Notebook would only be a list of located tasks with a "show on map" action. Lean: the layer first, and
+  an action in the row menu ("Set location here" using the player's position), with no new tab.
+- Whether a shared Lectern or Chalkboard task shows its marker to everyone or only to pinners (pins are
+  personal; documents are shared).
+- Whether the map can be opened centred on a point from Scribe. Not yet checked in the source.
+- Concern: map UI is a separate surface from the writing dialogs and splits development.
 
-→ `docs/specs/chronicle-and-integrations.md`. Merges: death-leaves-a-last-entry,
-calendar-stamped entries + passive chronicle-building, milestone-suggested tasks (self-detected
-via inventory polling — zero dependency; three third-party trigger mods were researched and
-rejected), one-way Slack push via Incoming Webhooks (config-gated, undiscoverable, secret never
-logged/synced), and long-term Handbook bookmarking. Plus program-level meta workstreams:
-cross-world JSON export/import, localization (`lang/` beyond `en.json` — start the key structure
-early), a handbook/wiki authoring pass near shipping, and crediting JeanPierre (Wanderer's
-Sketchbook) in CREDITS.
+### 2. Search
 
-## Immersion ideas (curated — see project plan Reference for the full brainstorm)
+Highlight or filter tasks. The Calendar already filters its own list. Open points:
 
-Grounded, distinctive ideas worth tracking. The clay-tier and social-tier ones are folded into
-their specs above (`v3-clay-tablet.md`, `v6-bulletin-board.md`); the chronicle-style ones into
-`chronicle-and-integrations.md`. Still-open highlights:
+- **Validate demand first.** There is no evidence yet that players hold enough tasks to need it.
+- Scope: a filter box on the read view of one document (cheap), or search across every document a player
+  can open (a separate, larger change that needs the document store's index).
+- A shared filter rule with the Calendar's list, so "dated", "completed" and text search compose.
 
-- **Firing a tablet is a real crafting decision** *(shipped v1.0)* — a fired tablet becomes a
-  permanent, read-only archive vs. a hardened one that can be re-wet and revised. The single most
-  historically-grounded mechanic on the list; shipped as the dry→hard→re-wet/fire life-cycle (see
-  the v3 note above — the final mechanic is water-**reversible** hardening, not water-fragility).
-- **Fire vs. water asymmetric fragility across tiers** — as shipped, clay's water axis is
-  *reversible* (dunking re-wets a hardened tablet) rather than *destructive*. If a later paper/leather
-  tier wants an inverse, it would invert this reversibility, not a lost-to-water punishment.
-- **Death leaves a last entry**, **calendar-stamped passive chronicle**, **signed vs. unsigned
-  notes**, **guestbook board variant**, **milestone-suggested tasks** — all specced (see
-  chronicle + v6 specs).
-- **Wax-seal "soft security"** — **decided: not via Envelopes** (that mod is items-only with no
-  API to seal a Scribe block/docId). Build native later or skip. Not urgent.
-- **Writing desk as faction task-assignment** — folded into `v4-writing-desk.md`; the
-  faction-backing choice is an open decision below.
-- **Handbook bookmarking** and **Slack push** — both decided-pursue, both in the chronicle spec;
-  late-stage.
-- Lower-priority / needs investigation: handwriting neatening with practice (skill curve),
-  item aging/wear visuals.
+### 3. A Calendar tab on Notebooks
 
-### UX lessons from PM/notetaking apps (Notion, Todoist, Bullet Journal, GTD, etc.)
+The Calendar block's dialog is wider than a Notebook (the face art alone is 1.5 times the Lectern's width),
+and the month grid needs width to stay readable. The Notebook is kept deliberately narrow (under about 500 px
+in game), and chrome has to earn its place. Options:
 
-The core insight: **capture speed matters more than organization** — the game's "long branching
-tech tree → distraction" problem is GTD's "open-loop anxiety," relieved by getting a thought out
-fast. Concrete, cheap directions this suggests (several now folded into specs):
+- **A compact month grid under the list.** Day numbers and a mark on days with tasks, no task text in the
+  boxes; clicking a day filters the list below. The Calendar's Year view already draws small days, so the
+  cell drawing exists. Lean: try this first and judge legibility at the default size.
+- **Widen the dialog only while the Calendar tab is open.** Keeps the month view as it is, but the window
+  changes size on a tab switch, which may feel jumpy and needs checking against the player's size setting.
+- **A fixed wider Notebook.** Costs real estate everywhere; unlikely.
+- **Open the Calendar as a second window beside the Notebook.** Uses the existing dialog; the cost is two
+  windows and a way to open it.
 
-- **A dedicated quick-add hotkey** — highest-leverage UX investment for a held writing item.
-  Specced in `v5-backpack-hud.md`.
-- **Sort completed tasks toward the bottom** (or a collapsed "Done (N)" group) via the existing
-  `MoveBlock` primitive — the lighter cousin of the v4 kanban funnel.
-- **Reorder via mouse drag** (already shipped) over select+step buttons — VS is heavily
-  mouse-driven, so drag is the consistent choice.
-- **Tab / Shift+Tab / Enter to save-and-move-focus between rows** — shipped in S2
-  (`lectern-edit-in-place-rows`, archived 2026-07-21); survey adjacent hotkey affordances
-  (Ctrl+Enter to commit-and-add-below, etc.) as a small batch for a future change.
-- **A "carry forward" migration** for the clay tablet's 3-line cap (Bullet-Journal-style) — a
-  Core op, specced in `v3-clay-tablet.md`.
-- **Discipline reminder:** resist due dates / priority / tags as structured `ScribeBlock`
-  fields; let players encode them as plain-text conventions (e.g. a `!` prefix) — zero schema
-  cost, opt-in. A full multi-column Kanban is a mismatch for VS's single-column GUI; the desk's
-  categories/tabs cover grouping better.
+Also decide whether a Notebook tab shows the Notebook's own dated tasks (like the block) or every pinned
+dated task, since the Notebook is personal.
 
-For the full design record and rationale, see the project plan.
+### 4. Spreadsheet Desk
 
-## Open decisions (surfaced by the 2026-07-21 exploration; carried into each spec)
+A new block for basic spreadsheet-style tables: a grid of text and number cells, with row and column limits,
+and a TSV round trip (the Scriptorium already imports and exports TSV, so a table can come in from and go
+out to Google Sheets or Excel). Possibly simple sums.
 
-These are the cross-cutting forks the specs couldn't settle without you. They don't block the
-specs (each documents its assumed default) but they shape sequencing and scope.
+- It is not a Scribe task document, so it needs its own document type, codec, server store and grid editor.
+  That is the largest item here.
+- Concerns: the Desk fantasy risks feeling less grounded than the rest of Vintage Story, and "turns the
+  game into a job". Keep the first cut minimal (place the block, edit cells, copy and paste, TSV) and let
+  anything beyond it earn its place against real requests.
+- Open: model and crafting cost (iron nails were floated to mark it as a metal-age block), and wood
+  variants if the model is a full desk.
+- Related older spec: `docs/specs/v4-writing-desk.md` (written for a different, private desk; reuse the
+  ideas, not the scope).
 
-> **Coherence review (2026-07-21):** the eight specs were written in parallel and blind to
-> each other, so several extend the same `src/Core/` surface incompatibly — two specs both
-> claim codec "v4", two invent different entry-timestamp representations, two model
-> immutability on different axes, and `v4`/`v6` both need one shared access-policy enum.
-> These are reconciled in **`docs/specs/README.md` → "Shared Core-model conventions"**, which
-> is binding on any spec becoming a proposal. Decisions #4 and #5 below are the two forks from
-> that review that still need *you*, not just a convention.
+### 5. A custom backpack slot for the Notebook
 
-1. **v4 faction-backing** — **DECIDED 2026-07-21: defer.** Ship the personal writing desk first;
-   leave faction backing (built-in player groups vs. shared owner-UID list vs. third-party mod)
-   as an open question until v4 is actually scoped. The player-group finding (VSAPI-NOTES) means
-   the no-dependency path exists whenever we return to it.
-2. **Lectern-polish icon direction** — **DONE.** Custom SVGs authored and registered
-   (`add-custom-svg-row-icons`, archived 2026-07-21): `scribepin`/`scribegrip`/`scribeclose`/
-   `scribeedit`. All four row/control icons are hand-drawn, tooltip-backed, and wired.
-   "Edit" → "Task Editor" relabel landed 2026-07-30.
-3. **v5 HUD pin scope** — when the source document is on an item you're NOT holding, do pinned
-   tasks still show (needs a server-pushed "my pins" summary) or only the currently-held
-   document's pins?
-4. **Notebook document store** — **DECIDED 2026-07-21: one shared store, generalize the packets.**
-   A single artifact-agnostic `"scribe:doc:<docId>"` store in SaveGame holds notebook + desk +
-   tablet + backpack docs, distinguished only by docId (proves the store is artifact-agnostic — a
-   v3 goal, and makes the drop-on-death "current document" lookup trivial). The v1 lectern's
-   BlockPos-keyed edit/toggle/move packets are **generalized** to carry an abstract document
-   handle (BlockPos OR docId) so lectern and held items share one wire path — accepting the
-   rewrite of v1's confirmed wire format now, while it's early dev with no shipped saves. Gates
-   v2/v3/v5 and the buildable chronicle features (see `docs/specs/README.md` convention #6).
-5. **Public board concurrency & signatures** (v6) — **DECIDED 2026-07-21: lock-free last-write-wins
-   + always-attributed.** The editable public bulletin board takes NO editor lock (anyone edits;
-   whole-document last-write-wins on save), and every public-board entry is **always signed** with
-   the writer's name (no anonymous posting on public boards). These cohere: always-on attribution
-   makes lock-free clobbers traceable to a named author, and it also settles the "who may delete an
-   entry" question (author-match is always available). The append-only guestbook never contends
-   regardless. Supersedes v6's own recommended defaults (single-lock + board-level policy).
+A dedicated slot that holds the Notebook and gives it a hotkey, so it opens without hunting through the
+inventory. The backpack container itself was cut earlier because the HUD already made tasks ambient, so
+this is only the slot and the hotkey.
 
-### Reserved & don't-re-propose (forward-relevant guardrails)
+- **A first step that needs no slot:** a hover-aware open hotkey. It would open the hovered Scribe item, else
+  the held one, else the last one used. The game allows a client hotkey to open a dialog while the
+  inventory or Handbook is open (see `VSAPI-NOTES.md`), and `scribepinhud` on P already works that way.
+  This is small and could ship by itself.
+- **The slot itself:** unknown how a mod adds an equipment or backpack slot in 1.22. Needs a spike. Modular
+  Backpacks has a hook for attached tools but would be a new mod dependency, which needs your decision first.
+- Open: which keys are free (taken defaults include E, C, H, M, T, Q, P and the function keys), and an
+  active-window cue if Scribe and the Handbook are open together, since the game draws none.
 
-The full record of shipped, removed, and rejected work lives in `CHANGELOG.md`, the archived
-OpenSpec changes (`openspec/changes/archive/`), and git history. Two items are kept here because
-they still shape future work:
+## Smaller ideas, not yet built
 
-- **Reserved: freeform text-section blocks** (`ScribeBlockKind.Text`,
-  `ScribeDocument.AddTextSection`) are reserved for a future item/recipe, not the lectern (the
-  "Add Note" button was removed in add-lectern-block task 8.18). The Core capability +
-  `ScribeBlockRowCell` text-row rendering are kept working so a future recipe can reuse them with
-  no Core changes.
-- **Don't re-propose ConfigLib / the ImGui debug overlay / ToastLib.** All three were tried or
-  investigated and deliberately dropped (ConfigLib + the `#if DEBUG` ImGui overlay adopted then
-  removed once the LibGUI rebuild made them inert/never-rendered on Apple Silicon; ToastLib
-  rejected as stale for 1.22.x with no persist-and-update primitive). The HUD uses a native
-  `HudElement`, not ImGui. See the archived `add-imgui-configlib-tuning` change for the details.
+- **A draggable Pinned HUD.** A custom LibGUI drag handle that writes the existing `HudOffsetX/Y` settings,
+  so existing placements are untouched. Do not use the native movable-window flag, because the native
+  button hit-test is broken on macOS.
+- **Per-tab subtitles and colour themes** on the Notebook and Lectern, so tabs feel like separate places.
+- **A Clay Tablet block** that leans or hangs on a wall and is still usable; relates to how a held item's
+  document would map to a placed block.
+- **Art:** a more distinctive Lectern model (ink and quill), a stylus on the Tablet.
+- **A hover preview** of a placed block's tasks. Concern: it may break immersion.
+- **A bulletin board** with signed, world-visible text (`docs/specs/v6-bulletin-board.md`). Needs in-world
+  text rendering; the Calendar's block face is now a precedent for that.
+- **Chronicle and integrations** (`docs/specs/chronicle-and-integrations.md`): a last entry on death,
+  milestone-suggested tasks, one-way Slack push, cross-world export.
+- **VTML in task text**: needs a spike; low priority unless asked for.
+- **A non-colour reminder cue** (a glyph or text), because the due-today colours are not checked for
+  contrast.
+
+## Calendar and dates, later
+
+- Drag to reschedule in the month view.
+- A "Dated" filter with date sections on read views, sharing one rule with the Calendar's filters.
+- Date picker improvements: quick choices (Today, Tomorrow, +3 days, Next month) and a mini month grid.
+- Per-task lead time and reminder time; exact reminder times (a Clockmaker's Notebook idea).
+- Sorting the HUD by date.
+- Month colours, seasonal art and event colours.
+- Uneven month lengths (Solar Years compatibility).
+- Assigning from the row menu, routed into the Create Assignments tab.
+- Changing a due date after sending, dating a staged row on the Desk, and editing rows of an item in the
+  staging slot (needs a server path).
+- A possibly blank chat reminder line for a dated Craft.
+
+Not planned: moon phase, a season band, multi-day tasks and durations.
+
+## Open work
+
+### OpenSpec changes still open
+
+All the 1.5 changes are archived. Three older, unrelated changes remain:
+
+| Change | Tasks | What is left |
+|---|---|---|
+| `redirect-harfbuzz-to-system-lib` | 7/11 | Linux font crash; parked as backlog. |
+| `assess-libgui-decoupling` | 0/10 | Not started. |
+| `fix-dialog-open-white-flash` | 5/8 | Parked until a repro exists. |
+
+Spec housekeeping: 84 legacy specs fail `openspec validate --strict`, and about 85 main specs still carry a
+placeholder Purpose line. The newest, including `calendar-block-face` and `task-repeat`, have real ones.
+
+### Backlogged playtests
+
+Need a second player or a different world.
+
+- **A second player holding a lock:** `00000198`, `000001a8` (Calendar create and add under the Edit tab
+  lock); `000000f4`, `00000104`, `00000117` (read-view Delete, date change and Pin Tab dating under the
+  editor lock); `000001ff` (completing a repeating task while someone edits); `0000023f` (a remote task add
+  shows its face dot).
+- **A different days-per-month world:** `00000189`, `000001c4`, `000001d1`, `00000242`.
+- **Assigned dated pin reminds:** `0000012b`.
+- **Never run:** `00000203` and `00000204` (export and import of a Custom repeat as JSON and TSV). No second
+  player is needed, so these can be done any time.
+
+Older backlog (Inbox and Task Notice particles, LAN player list, white flash) is in `TESTING.md` and its
+archived history.
+
+## Guardrails that still shape the work
+
+- **Reserved:** freeform text blocks (`ScribeBlockKind.Text`) work in Core and render; the editor offers
+  them as notes. Keep them working.
+- **Do not re-propose ConfigLib, the ImGui debug overlay or ToastLib.** All three were tried or investigated
+  and dropped. The HUD is a native `HudElement`.
+- **Resist structured priority and tags as block fields.** Dates were the exception, for reminders and the
+  Calendar. Priority and tags stay plain-text conventions.
+- **Harmony is acceptable** where a feature needs it (Harmony ships with the game, so it is not a new
+  dependency). Keep each patch minimal, defensive and confined to one seam.

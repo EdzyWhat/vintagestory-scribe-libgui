@@ -112,7 +112,7 @@ Calendar Handbook (TheJimmyBlaze) and Wall Calendar (nikok).
   rendering work for Scribe.
 
 ## Later
-Open work of every kind is tracked in [`outstanding.md`](./outstanding.md).
+Open work of every kind is tracked in [`ROADMAP.md`](../ROADMAP.md).
 
 - **Drag to reschedule in the month view** (formerly change 8). Drag a task onto another day to change its date.
 - **Assign in the row menu.** The `assignment-desk-block` spec makes the Create Assignments tab the only
