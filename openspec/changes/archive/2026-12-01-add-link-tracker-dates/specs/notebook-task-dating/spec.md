@@ -12,21 +12,21 @@ generated ingredient Trackers are Trackers and are datable like any other. A Cra
 Link and is datable like any other. Date entries SHALL form their own
 group between the pin entries and Delete. They SHALL NOT be offered when the task is not datable, in a read
 view whose document is read-only (a hard or fired Tablet), on a wet Tablet, or on a staged row of the
-Assignment Desk's Create Assignments tab. A depth-1 subtask is datable. The Pin Tab offers the date entries
-on a pin that is not known to be an accepted assigned task, without Repeat yearly, as the pinned-task-tab
+Assignment Desk's Create Assignments tab. A depth-1 subtask is datable, but Repeat is offered only on a dated plain Task (a Task not placed by an assignment) that is not itself a subtask (see `task-repeat`); a task with subtasks is offered it. The Pin Tab offers the date entries
+on a pin that is not known to be an accepted assigned task, without Repeat, as the pinned-task-tab
 capability states.
 
 #### Scenario: Undated task
 - **WHEN** a player right-clicks an undated task in a Notebook's read view
-- **THEN** the menu lists Add date, and no Change date, Clear date or Repeat yearly
+- **THEN** the menu lists Add date, and no Change date, Clear date or Repeat
 
 #### Scenario: Dated task
 - **WHEN** a player right-clicks a dated task in an editor view
-- **THEN** the menu lists Change date, Clear date and Repeat yearly, with Repeat yearly showing its state
+- **THEN** the menu lists Change date, Clear date and Repeat, with Repeat opening the repeat submenu, whose current rule is marked
 
 #### Scenario: A tracker or a link
 - **WHEN** a player right-clicks an undated tracker or link in a Notebook's read view
-- **THEN** the menu lists Add date, and no Change date, Clear date or repeat entry
+- **THEN** the menu lists Add date, and no Change date, Clear date or Repeat
 
 #### Scenario: Other kinds and surfaces
 - **WHEN** a player right-clicks a note, a quest objective, any row on a Tablet or a staged row on
@@ -39,7 +39,7 @@ capability states.
 
 #### Scenario: A tracker or link on the Assignment Desk's Editor tab
 - **WHEN** a player right-clicks a tracker or a link on the Assignment Desk's Editor tab
-- **THEN** the menu lists the date entries, and no repeat entry
+- **THEN** the menu lists the date entries, and no Repeat
 
 #### Scenario: A craft's ingredient tracker
 - **WHEN** a player right-clicks an ingredient tracker under a Craft in a Notebook
@@ -57,41 +57,13 @@ capability states.
 - **WHEN** a player right-clicks an accepted assigned task, or an assigned tracker or link, in a Notebook
 - **THEN** the menu has no date entries
 
+#### Scenario: A dated tracker or link
+- **WHEN** a player right-clicks a dated tracker or a dated link
+- **THEN** the menu lists Change date and Clear date and no Repeat
+
 #### Scenario: A subtask
 - **WHEN** a player right-clicks a depth-1 subtask in the read view
-- **THEN** the menu lists the date entries
-
-### Requirement: The Repeat yearly entry
-
-On a dated plain Task (a Task not placed by an assignment) the date group SHALL include **Repeat yearly**, a
-checkbox entry that shows whether the task repeats and, when chosen, toggles it and leaves the menu open. The
-menu SHALL show the document's current state of the flag and of the date entries at all times, including after
-another player changes them, while Pin and Unpin keep the label the menu opened with. **Repeat yearly** SHALL
-NOT be offered on an undated task, or on a Tracker or a Link, dated or not.
-
-#### Scenario: Repeat yearly stays open
-- **WHEN** a player chooses Repeat yearly on a dated task
-- **THEN** the task's repeat state flips, the entry shows the new state, and the menu stays open
-
-#### Scenario: Two quick toggles
-- **WHEN** a player chooses Repeat yearly twice in a row in the read view before the server replies
-- **THEN** the task ends up as it started, not set twice
-
-#### Scenario: Another player changes the date while the menu is open
-- **WHEN** a menu is open on an undated task and another player dates it
-- **THEN** the open menu shows Change date, Clear date and Repeat yearly instead of Add date
-
-#### Scenario: The task loses its date while the menu is open
-- **WHEN** a menu is open with Repeat yearly and another player clears the task's date
-- **THEN** the open menu shows Add date and no Repeat yearly
-
-#### Scenario: A refused toggle shows the true state
-- **WHEN** a player chooses Repeat yearly in the read view while another player holds the editor lock
-- **THEN** the standard locked message appears and the menu, still open, shows the state it had before
-
-#### Scenario: No repeat on a dated tracker or link
-- **WHEN** a player right-clicks a dated tracker or a dated link
-- **THEN** the menu lists Change date and Clear date and no repeat entry
+- **THEN** the menu lists Add date or Change date and Clear date, and no Repeat
 
 ### Requirement: Date chip content and status
 
@@ -182,29 +154,25 @@ SHALL sit under its own content.
 ### Requirement: The server applies one date operation at a time
 
 A read-view date change SHALL be sent as one operation: set a date (keeping the task's repeat state), clear
-the date, or set the repeat state. A *plain Task* is a Task that was not placed by an assignment. The server
-SHALL refuse a set or clear when the document cannot be resolved, the task id is unknown, the row is not
-datable, the document is read-only, and a repeat change when the row is not a plain Task, the date is invalid (month
-outside 1 to 12, day outside 1 to 255, year outside 1 to 9999), or another player holds the editor lock. On
+the date, or set the repeat state. The server SHALL refuse a change when the document cannot be resolved,
+the task id is unknown, the row is not datable, the document is read-only, the date is invalid (month
+outside 1 to 12, day outside 1 to 255, year outside 1 to 9999), another player holds the editor lock, or, for a repeat rule, the rule is invalid (an interval outside 1 to 999, an unknown unit or end kind, a remaining count below 1, an invalid end date or an end date before the task's date) or the task cannot repeat (not a plain Task, assigned, undated, checked or itself a subtask). A *plain Task* is a Task that was not placed by an assignment. On
 every refusal the server SHALL send the authoritative document to the player who sent the change, so the
 player's view shows the true state. A refusal for the editor lock SHALL also show the standard locked
-message. A refusal because the row exists but is not datable (a note, quest objective or assigned row), a repeat
-change for a row that is not a plain Task (a Tracker, Link or Craft, setting or clearing the flag, dated or not), or
-because the document is read-only SHALL also send the sender an in-game error that the task's date can't be
-changed. The row-kind check comes before the no-op check: a repeat change on a Tracker or Link is refused with
-the error even when it would change nothing. The other refusals (unresolvable document, unknown task, invalid date) show no message. A change
-that leaves the task as it already is (setting the date it has, clearing an undated task, a repeat change on
-an undated task or to the value it already has) SHALL show no message. A change that is not refused SHALL be
+message. A refusal because the row exists but is not datable (a note, quest objective or assigned row), a repeat change (a rule set or cleared) for a row that is not a plain Task (a note, Tracker, Link, Craft or assigned row), or because
+the document is read-only SHALL also send the sender an in-game error that the task's date can't be
+changed. The row-kind check comes before the no-op check: a repeat change on a Tracker or Link is refused with the error even when it would change nothing. The other refusals (unresolvable document, unknown task, invalid date, invalid repeat rule, a plain Task that cannot repeat because it is undated, checked or a subtask) show no message. A change
+that leaves the task as it already is (setting the date it has, clearing an undated task, a repeat change to the rule it already has) SHALL show no message. A change that is not refused SHALL be
 persisted for every viewer.
 
 #### Scenario: Setting a date keeps the repeat state
-- **WHEN** a player changes the date of a task that repeats yearly from the read view
-- **THEN** the task has the new date and still repeats yearly
+- **WHEN** a player changes the date of a task that repeats from the read view
+- **THEN** the task has the new date and still repeats
 
 #### Scenario: Concurrent clear then toggle
 - **WHEN** another player clears a task's date and, before the first player's view updates, the first
-  player chooses Repeat yearly
-- **THEN** the task stays undated and its repeat state stays off, and no message is shown
+  player chooses a Repeat preset
+- **THEN** the task stays undated with no repeat rule, and no message is shown
 
 #### Scenario: Invalid date
 - **WHEN** the server receives a set-date for month 13, day 0 or Year 0
@@ -220,7 +188,7 @@ persisted for every viewer.
 - **THEN** the date is stored and persisted, then cleared, and no message is shown
 
 #### Scenario: The server refuses repeat on a tracker or link
-- **WHEN** the server receives a repeat change, setting or clearing the flag, for a tracker or a link
+- **WHEN** the server receives a repeat change, setting or clearing the rule, for a tracker or a link
 - **THEN** the row is unchanged, the sender's view shows the unchanged row, and the sender sees the in-game error that the date can't be changed
 
 #### Scenario: Read-only document
@@ -244,16 +212,40 @@ persisted for every viewer.
 - **WHEN** a player sets a date and the server accepts it
 - **THEN** the date, the repeat state and any pins on the task survive saving and reloading the document
 
+#### Scenario: Invalid or impossible repeat rule
+- **WHEN** the server receives a set-repeat with an interval of 0 or 1000, an unknown unit, a remaining count of 0, or an end date before the task's date
+- **THEN** the task is unchanged, the sender's view shows the unchanged task, and no message is shown
+
+#### Scenario: Repeat on a task that cannot repeat
+- **WHEN** the server receives a set-repeat for a note, a tracker, a link, a craft or an assigned task
+- **THEN** the task is unchanged, the sender's view shows the unchanged task, and the sender sees the in-game error that the date can't be changed
+
+#### Scenario: Repeat on a plain task that cannot repeat yet
+- **WHEN** the server receives a set-repeat for an undated task, a checked task or a subtask
+- **THEN** the task is unchanged, the sender's view shows the unchanged task, and no message is shown
+
+#### Scenario: A refused repeat change shows the true state
+- **WHEN** a player's read-view repeat change is refused while another player holds the editor lock
+- **THEN** the menu, still open, shows the rule the task had before
+
+#### Scenario: A message from an older client
+- **WHEN** the server receives a set-repeat that carries only the older Repeat flag
+- **THEN** true sets the task to Yearly (every 1 year, never ending) and false clears the rule
+
+#### Scenario: Choosing the same preset twice
+- **WHEN** a player chooses a Repeat preset and, before the server replies, chooses the same preset again
+- **THEN** the task ends with that rule, applied once, and no message is shown for the second
+
 ## ADDED Requirements
 
 ### Requirement: A Tracker or Link never repeats
 
-Repeating SHALL apply to plain Tasks only. A Tracker or Link that carries a stored repeat flag (for example
+Repeating SHALL apply to plain Tasks only. A Tracker or Link that carries a stored repeat rule (for example
 from an imported JSON document) SHALL ignore it: checking such a row does not roll its date over or uncheck
 it, and it is never offered a repeat entry.
 
-#### Scenario: A stored repeat flag on a tracker
-- **WHEN** a tracker with a date in the past and a stored repeat flag is checked
+#### Scenario: A stored repeat rule on a tracker
+- **WHEN** a tracker with a date in the past and a stored repeat rule is checked
 - **THEN** it stays checked on its date and no next instance is created
 
 #### Scenario: Imported dates become visible

@@ -8,9 +8,9 @@ Defines how a Scribe document block carries an optional calendar date, how that 
 ### Requirement: A block can carry an optional date and repeat flag
 
 Any document block SHALL be able to carry an optional date made of a year (1 or later), a month (1 to 12)
-and a day of the month (1 or later), and a "repeat yearly" flag. A block without a date SHALL behave exactly
+and a day of the month (1 or later), and an optional repeat rule (see `task-repeat`). A block without a date SHALL behave exactly
 as before. Adding, changing or removing a date by a player SHALL NOT change the block's identity, kind,
-text, done state or pins. The repeat flag SHALL only exist on a dated block: removing a date SHALL clear it.
+text, done state or pins. The repeat rule SHALL only exist on a dated block: removing a date SHALL clear it.
 
 #### Scenario: Removing a date keeps the task
 - **WHEN** a dated task has its date removed
@@ -18,7 +18,7 @@ text, done state or pins. The repeat flag SHALL only exist on a dated block: rem
 
 #### Scenario: Removing a date clears the repeat flag
 - **WHEN** a repeating dated task has its date removed and a date is later added again
-- **THEN** the task does not repeat until the flag is set again
+- **THEN** the task does not repeat until a repeat rule is set again
 
 #### Scenario: Undated documents save identically
 - **WHEN** a document with only undated blocks is saved, reloaded and exported as JSON and TSV
@@ -27,13 +27,13 @@ text, done state or pins. The repeat flag SHALL only exist on a dated block: rem
 
 ### Requirement: Dates survive saving, syncing and copying
 
-A block's date and repeat flag SHALL survive world save and load, network sync, Scriptorium copy (replace
+A block's date and repeat rule SHALL survive world save and load, network sync, Scriptorium copy (replace
 and append), and Scriptorium JSON export and import. Documents saved before dates existed SHALL load with
 no dates and no other change. Import from an export without dates SHALL produce undated blocks.
 
 #### Scenario: Save and reload
 - **WHEN** a world containing a dated, repeating task is saved and reloaded
-- **THEN** the task has the same date and repeat flag
+- **THEN** the task has the same date and repeat rule
 
 #### Scenario: Old saves load
 - **WHEN** a document saved by a Scribe version without dates is loaded
@@ -41,20 +41,20 @@ no dates and no other change. Import from an export without dates SHALL produce 
 
 #### Scenario: Copy keeps dates
 - **WHEN** a Scriptorium copies a document with dated tasks, replacing or appending to the target
-- **THEN** the copied tasks have new identities and the same dates and repeat flags
+- **THEN** the copied tasks have new identities and the same dates and repeat rules
 
 #### Scenario: JSON round trip
 - **WHEN** a document with dated blocks of several kinds is exported as JSON and imported again
-- **THEN** each block keeps its date and repeat flag
+- **THEN** each block keeps its date and repeat rule
 
 ### Requirement: TSV export carries dates for plain tasks only
 
-The TSV export SHALL carry the date and repeat flag of plain task rows. Dates on other block kinds SHALL
+The TSV export SHALL carry the date and repeat rule of plain task rows. Dates on other block kinds SHALL
 be dropped from TSV, because those kinds already use the TSV reference cell.
 
 #### Scenario: TSV round trip for a plain task
 - **WHEN** a dated, repeating plain task is exported as TSV and imported again
-- **THEN** it keeps its date and repeat flag
+- **THEN** it keeps its date and repeat rule
 
 #### Scenario: TSV drops a tracker's date
 - **WHEN** a dated tracker row is exported as TSV and imported again
@@ -64,7 +64,7 @@ be dropped from TSV, because those kinds already use the TSV reference cell.
 
 When a saved document, a synced document or an import contains a date with a year below 1 or above 255, a month
 outside 1 to 12, a day below 1, or an unreadable date value, that block SHALL load as undated with the
-repeat flag cleared, and the rest of the document SHALL load normally. A repeat flag without a date SHALL
+repeat rule cleared, and the rest of the document SHALL load normally. A repeat rule without a date SHALL
 read as not repeating. A day past its month's end is valid (see the calendar shape requirement).
 
 #### Scenario: Bad month in a saved document
@@ -170,36 +170,36 @@ blocks (notes and quest objectives) SHALL have no status.
 
 ### Requirement: A repeating task's next occurrence is defined
 
-For a checked, completable task with "repeat yearly" whose date is before today, the system SHALL define
-its next occurrence as the stored month and day in the earliest year that puts the clamped date on or after
-today, unchecked. A checked repeating task whose date is today or later SHALL have no rollover yet. An
-unchecked repeating task whose date has passed SHALL stay overdue on its date. Rollover is the only change
-to a block's done state that a date causes.
+For a completable task with a repeat rule whose series has not ended, the system SHALL define its next
+occurrence, when the task is completed, as the stored date stepped forward by the rule's interval in days,
+months or years until the result is strictly after the stored date and its clamped date is on or after
+today, as the `task-repeat` capability specifies. A task whose series has ended SHALL have no next
+occurrence. A date never changes a block's done state, and no block's date moves by itself: the next
+occurrence is the date of a new task made when the repeating task is completed. An unchecked repeating task
+whose date has passed SHALL stay overdue on its date.
 
 #### Scenario: Rollover after the date passes
-- **WHEN** a repeating task dated 5 May, Year 3 is checked and today is 6 May, Year 3
-- **THEN** its next occurrence is 5 May, Year 4, unchecked
+- **WHEN** a yearly task dated 5 May, Year 3 is completed on 6 May, Year 3
+- **THEN** its next occurrence is 5 May, Year 4
 
 #### Scenario: Checked early
-- **WHEN** a repeating task dated 5 May, Year 3 is checked on 2 May, Year 3
-- **THEN** it stays checked with its date unchanged until its date has passed
+- **WHEN** a yearly task dated 5 May, Year 3 is completed on 2 May, Year 3
+- **THEN** its next occurrence is 5 May, Year 4
 
 #### Scenario: Late rollover lands on the anniversary
-- **WHEN** a repeating task dated 5 May, Year 3 is checked, and its rollover is first evaluated on
-  5 May, Year 4
-- **THEN** its next occurrence is 5 May, Year 4, unchecked, and it is due today
+- **WHEN** a yearly task dated 5 May, Year 3 is completed on 5 May, Year 4
+- **THEN** its next occurrence is 5 May, Year 4, and it is due today
 
 #### Scenario: Several years skipped
-- **WHEN** a repeating task dated 5 May, Year 3 is checked, and its rollover is first evaluated on
-  1 June, Year 6
-- **THEN** its next occurrence is 5 May, Year 7, unchecked
+- **WHEN** a yearly task dated 5 May, Year 3 is completed on 1 June, Year 6
+- **THEN** its next occurrence is 5 May, Year 7
 
 #### Scenario: Unchecked past date stays overdue
-- **WHEN** a repeating task dated 5 May, Year 3 is unchecked and today is 6 May, Year 3
+- **WHEN** a yearly task dated 5 May, Year 3 is unchecked and today is 6 May, Year 3
 - **THEN** its date stays 5 May, Year 3 and it is overdue by 1 day
 
 #### Scenario: Stored day carries forward
-- **WHEN** the world has 9 days per month and a checked repeating task stored as 25 May, Year 3 rolls over
+- **WHEN** the world has 9 days per month and a yearly task stored as 25 May, Year 3 is completed
 - **THEN** its next occurrence is stored as 25 May, Year 4 and shown as 9 May, Year 4
 
 ### Requirement: Dates are shown with month names

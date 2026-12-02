@@ -43,8 +43,8 @@ worked example using the v4→v5 title addition as the reference case.
 `ScribeDocumentCodec` SHALL read any format version within an accepted window
 `[MinVersion, Version]` using **progressive append-only reads**: each
 version's trailing fields are read only behind a `version >=` threshold, and fields absent from
-an older-but-accepted blob are set to their documented defaults by a single named defaulting
-method (`ApplyPreV6Defaults`), which SHALL be the sole place per-version defaulting lives.
+an older-but-accepted blob are set to their documented defaults by named defaulting
+methods (`ApplyPreV6Defaults` for fields added up to v6, `ApplyPreV15Repeat` for the repeat rule), each of which SHALL be the sole place defaulting for its fields lives.
 Ad-hoc inline branching on a `bool isCurrent` flag SHALL NOT be used. A version below
 `MinVersion` or above `Version` SHALL fail-safe (`TryDeserialize` returns `false`) rather than
 partially reading. `MinVersion` advances only when the oldest shipped layout is deliberately
@@ -150,4 +150,45 @@ The pin store blob SHALL be version 11, appending per pin `bool hasRemindedDate;
 
 #### Scenario: Newer blob
 - **WHEN** a pin store version 12 is read
+- **THEN** it is rejected
+
+### Requirement: Document codec writes v15 and reads v5 through v15
+
+`ScribeDocumentCodec` SHALL write version 15 and read versions 5 through 15. Version 15 SHALL append, for
+every block that has a date in the stream (whether or not the date validated), an optional repeat record
+after the v14 date fields: `hasRepeat`, then unit, interval, end kind, optional end date and remaining count.
+In a v15 blob the v14 repeat-yearly bool SHALL be written false and ignored on read, so the rule comes only
+from the record. A v14 or older blob with a true repeat-yearly bool SHALL load as every 1 year, never ending,
+through the named defaulting method `ApplyPreV15Repeat`. The record sits immediately after the block's v14 date fields and before any later trailing fields. An invalid record (unknown unit or end kind, interval outside
+1 to 999, remaining below 1, or a missing or invalid end date for an On a date end) SHALL load as no repeat
+and SHALL NOT stop the rest of the document reading. A document newer than v15 SHALL be rejected. Opening and
+saving a v14 document re-saves it as v15. `docs/CODEC-MIGRATION.md` and the accepted-version table in
+`ScribeDocumentCodec.cs` SHALL list v15 with a worked example, and golden bytes SHALL cover a v15 block.
+
+#### Scenario: v14 older-blob test
+- **WHEN** a hand-built v14 byte array with a true repeat-yearly bool on a task is read
+- **THEN** the test asserts the task repeats every 1 year and never ends, and that the same bool on a tracker, an assigned task and an undated block yields no rule
+
+#### Scenario: v14 yearly document
+- **WHEN** a v14 document with a repeating-yearly task is read
+- **THEN** the task repeats every 1 year and never ends
+
+#### Scenario: v15 round trip
+- **WHEN** a task with every 2 months ending after 5 occurrences is written and read
+- **THEN** the cadence, end rule and remaining count are unchanged
+
+#### Scenario: Invalid record
+- **WHEN** a v15 block's repeat record has an interval of 0
+- **THEN** that block loads with its date and no repeat and following blocks read normally
+
+#### Scenario: A v15 block with a true bool and an invalid record
+- **WHEN** a v15 block's v14 bool is true and its record is invalid
+- **THEN** it loads with no repeat
+
+#### Scenario: Invalid date with a record
+- **WHEN** a v15 block has an out-of-range date and a repeat record
+- **THEN** it loads undated with no repeat and following blocks read normally
+
+#### Scenario: Newer than v15
+- **WHEN** a document with version 16 is read
 - **THEN** it is rejected

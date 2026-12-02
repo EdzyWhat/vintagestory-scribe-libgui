@@ -18,7 +18,8 @@
 ## 3. Row menu and server
 
 - [x] 3.1 Row menu (`ScribeDialogBase.RowMenu.cs`): date entries follow `IsDatable`, on the Assignment Desk's Editor tab too (staged rows on the Create Assignments tab still offer none); `allowRepeat = view != PinTab && block is not null && CanRepeat(block)`; `RunDateAction`'s RepeatYearly case returns unless `CanRepeat`. Add a Core test on `ScribeRowMenuEntries.For` that a dated Tracker and Link get no repeat entry and a dated plain Task does. Verify on a Tracker and a Link in the read view, editor view and Pin Tab, that a Task's menu is unchanged, and that the Desk's Editor tab offers the date entries (and no repeat entry) on a Tracker and a Link.
-- [ ] 3.2 Server: an Atlas scenario dates, changes and clears a Tracker and a Link, refuses a repeat set and a repeat clear on both with the in-game error and the authoritative document re-sent, and still refuses a note and an assigned Tracker (a Craft is dated by `add-craft-task-dates`).
+- [x] 3.2 Server: an Atlas scenario dates, changes and clears a Tracker and a Link, refuses a repeat set and a repeat clear on both with the in-game error and the authoritative document re-sent, and still refuses a note and an assigned Tracker (a Craft is dated by `add-craft-task-dates`).
+  - Confirmed 2026-12-01: Atlas `DatedTaskScenarios.TrackerAndLink_CanBeDatedChangedAndCleared_ButNeverRepeat_AndNoteAndAssignedStayUndatable`. The in-game error and the re-sent document come from `ShouldReportDateRefusal` (Core-tested) and `PersistFromReader`; Atlas asserts the refused operations leave the document unchanged.
 
 ## 4. Display
 
@@ -30,7 +31,7 @@
 ## 5. Docs and verification
 
 - [x] 5.1 `docs/calendar-roadmap.md`: record that Tracker and Link are datable, that assigned due dates travel with them and repeat for them is later, and that the reminder line uses the display text; CHANGELOG Unreleased "Added" line.
-- [ ] 5.2 At archive time, after `add-repeat-cadences` has archived: rebase the four modified requirements here onto the cadences wording (design D8) and update the main `notebook-task-dating` Purpose line, which still says "plain tasks". Also the `add-calendar-block` tasks line 22 wording ("every plain Task") is history and stays.
-- [ ] 5.3 Core and Mod build and test suites pass; the Atlas suite passes locally.
+- [x] 5.2 At archive time, after `add-repeat-cadences` has archived: rebase the four modified requirements here onto the cadences wording (design D8) and update the main `notebook-task-dating` Purpose line, which still says "plain tasks". Also the `add-calendar-block` tasks line 22 wording ("every plain Task") is history and stays.
+- [x] 5.3 Core and Mod build and test suites pass; the Atlas suite passes locally.
 - [x] 5.4 Playtest items in `TESTING.md`: date a Tracker and a Link from the menu, chip on each surface, pin and watch the HUD, a reminder line showing the counter and item or link name, both on the Calendar's day and list with the same text, no repeat entry, date entries on the Desk's Editor tab for a Tracker and a Link, a dated Tracker and Link sent from a Notebook and from the Desk's own document showing their chip staged, in the Inbox, Sent History and notice and on the accepted row, and a Craft's ingredient Tracker's date survives a reconcile.
   - Confirmed 2026-12-01: TESTING.md `00000210` "(no note)" (submission 2026-12-01T19-57-19)

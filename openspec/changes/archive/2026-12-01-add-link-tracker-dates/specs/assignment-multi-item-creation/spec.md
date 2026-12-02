@@ -8,7 +8,7 @@ due date. A row that is not a plain row (a note, a quest objective or an assigne
 or whose date the server cannot read as a valid date (one that
 `ScribeDate.TryCreate` rejects: a month outside 1 to 12, a day outside 1 to 255, or a year outside 1 to
 9999) SHALL be sent undated, without affecting
-the other rows. A day past the length of its month is valid and is clamped when shown. The repeat flag SHALL
+the other rows. A day past the length of its month is valid and is clamped when shown. The repeat rule SHALL
 NOT be sent. The due date sent SHALL be the one on the row when the batch was sent, even if the source
 document's task is re-dated or deleted after staging. The due date SHALL be the same whether the batch is
 delivered by Local Inboxes or by a sealed Task Notice, and SHALL NOT change after sending (see
@@ -35,8 +35,8 @@ delivered by Local Inboxes or by a sealed Task Notice, and SHALL NOT change afte
 - **THEN** its assignment carries that due date and it is clamped to the month's end when shown
 
 #### Scenario: A repeating task is sent without its repeat
-- **WHEN** the assigner sends a Task row that repeats yearly
-- **THEN** the assignment carries the due date and no repeat flag
+- **WHEN** the assigner sends a Task row that repeats
+- **THEN** the assignment carries the due date and no repeat rule
 
 #### Scenario: An assigned task sent on is undated
 - **WHEN** an assignee stages a Notebook whose dated task, tracker or link is an accepted assigned row and sends it to another

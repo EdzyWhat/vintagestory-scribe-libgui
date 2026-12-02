@@ -99,7 +99,7 @@ task's pin is orphaned and offers no entries.
 
 #### Scenario: Repeat yearly on the Pin Tab
 - **WHEN** a player right-clicks a dated pin
-- **THEN** the menu has no Repeat yearly entry
+- **THEN** the menu has no Repeat entry
 
 #### Scenario: Surfaces and pins without date entries
 - **WHEN** a player right-clicks an orphaned pin, a pinned note, a pinned accepted assigned task, or any row
