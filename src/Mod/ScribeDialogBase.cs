@@ -152,6 +152,11 @@ public abstract partial class ScribeDialogBase : GuiDialogBlockEntityBase
     /// <summary>Editor-view-only scratch copy; never aliased to <see cref="BlockEntityScribeLectern.Document"/>.</summary>
     private ScribeDocument? scratch;
     private bool isDirty;
+
+    /// <summary>Ids of blocks this editor removed from its scratch copy and the server's document may still hold (the
+    /// removal is not saved yet). <see cref="RefreshReadView"/> never adopts a server block back while its id is here.
+    /// An id leaves the set once the server's document no longer has it.</summary>
+    private readonly HashSet<Guid> editorDeletedTaskIds = new();
     private long? autosaveTickListenerId;
     /// <summary>Block index of the focused editor row, so commit-on-close/switch normalizes the right row.</summary>
     private int? focusedEditIndex;
@@ -187,6 +192,9 @@ public abstract partial class ScribeDialogBase : GuiDialogBlockEntityBase
     /// <summary>Set by both title edit-mode transitions so the slot-swapping <see cref="ForceRebuild"/> runs from
     /// <see cref="OnRenderGUI"/>, not inside pointer dispatch (same <c>ButtonState.PlaySound</c> NPE as <see cref="_pendingTitleFocus"/>).</summary>
     private bool _pendingTitleEditRebuild;
+    /// <summary>Set by the title menu's "Change Title" when the editor must be entered first; the access grant then starts the title edit
+    /// (see <see cref="EnterEditorMode"/>). Cleared when the request is refused or the dialog closes.</summary>
+    private bool _pendingTitleEditOnEntry;
 
     // ---- Guestbook note focus ----
     /// <summary>One focus node per editable own-entry note field, keyed by <see cref="GuestbookNoteKey"/>

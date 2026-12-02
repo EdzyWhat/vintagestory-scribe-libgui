@@ -3,13 +3,13 @@
 		// Own pattern, diverged from the Scriptorium's recipe (no longer a clone): feather, parchment,
 		// leather, 1 L black ink in a fired ceramic bowl (container consumed), 8 boards (4 cells x qty 2),
 		// 1 nails and strips.
-		//   FPL   feather    parchment   leather
+		//   FPL   feather    3 parchment   leather
 		//   IBB   ink bowl   2 boards    2 boards
 		//   BNB   2 boards   nails       2 boards
 		ingredientPattern: "FPL,IBB,BNB",
 		ingredients: {
 			"F": { type: "item", code: "game:feather" },
-			"P": { type: "item", code: "game:paper-parchment" },
+			"P": { type: "item", code: "game:paper-parchment", quantity: 3 },
 			"L": { type: "item", code: "game:leather-normal-plain" },
 			"I": { type: "block", code: "game:bowl-*-fired" },
 			"B": { type: "item", code: "game:plank-*", quantity: 2 },

@@ -7,9 +7,8 @@ using Vintagestory.API.MathTools;
 namespace Integration.Tests;
 
 /// <summary>
-/// The Calendar block through the real server completion path: a completion under the Delete policy behaves as
-/// Sink (the task stays, checked and moved below the unchecked tasks) while every other host still deletes,
-/// and a task can still be deleted by hand.
+/// The Calendar block through the real server completion path: it follows the player's Completion Policy like
+/// every other host, so a completion under Delete removes the task, and a task can also be deleted by hand.
 /// </summary>
 public class CalendarScenarios : AtlasScenarioBase
 {
@@ -33,7 +32,7 @@ public class CalendarScenarios : AtlasScenarioBase
     }
 
     [AtlasScenario(RollbackWorld = true)]
-    public async Task Pinned_completion_under_delete_policy_keeps_the_calendar_task_sunk()
+    public async Task Pinned_completion_under_delete_policy_deletes_the_calendar_task()
     {
         var player = await World.JoinPlayer("CalPinned");
         var (cal, docId, a, b) = await Seed<BlockEntityScribeCalendar>(player, World.Spawn.Offset(5, 0, 0), "scribe:calendar-north");
@@ -41,22 +40,21 @@ public class CalendarScenarios : AtlasScenarioBase
         Mod.SetPinForPlayer(player.Player, docId, a, pinned: true);
         Mod.CompleteTaskForPlayer(player.Player, docId, a, ScribeCompletionPolicy.Delete);
 
-        Assert.NotNull(cal.Document.FindByTaskId(a));
-        Assert.True(cal.Document.FindByTaskId(a)!.Done);
-        Assert.Equal(new[] { b, a }, cal.Document.Blocks.Select(x => x.TaskId));   // sunk below the unchecked task
-        Assert.True(Mod.PinStore!.IsPinned(player.Player.PlayerUID, docId, a));    // Sink keeps the pin
+        Assert.Null(cal.Document.FindByTaskId(a));
+        Assert.NotNull(cal.Document.FindByTaskId(b));
+        Assert.False(Mod.PinStore!.IsPinned(player.Player.PlayerUID, docId, a));
     }
 
     [AtlasScenario(RollbackWorld = true)]
-    public async Task Unpinned_completion_under_delete_policy_keeps_the_calendar_task_sunk()
+    public async Task Unpinned_completion_under_delete_policy_deletes_the_calendar_task()
     {
         var player = await World.JoinPlayer("CalUnpinned");
         var (cal, docId, a, b) = await Seed<BlockEntityScribeCalendar>(player, World.Spawn.Offset(5, 0, 0), "scribe:calendar-north");
 
         Mod.CompleteTaskForPlayer(player.Player, docId, a, ScribeCompletionPolicy.Delete);
 
-        Assert.True(cal.Document.FindByTaskId(a)!.Done);
-        Assert.Equal(new[] { b, a }, cal.Document.Blocks.Select(x => x.TaskId));
+        Assert.Null(cal.Document.FindByTaskId(a));
+        Assert.NotNull(cal.Document.FindByTaskId(b));
     }
 
     [AtlasScenario(RollbackWorld = true)]
@@ -170,7 +168,7 @@ public class CalendarScenarios : AtlasScenarioBase
     }
 
     [AtlasScenario(RollbackWorld = true)]
-    public async Task Adding_a_craft_dates_its_ingredients_and_leaves_the_parent_undated()
+    public async Task Adding_a_craft_dates_the_craft_and_leaves_its_ingredients_undated()
     {
         var player = await World.JoinPlayer("CalAddCraft");
         var (cal, docId, _, _) = await Seed<BlockEntityScribeCalendar>(player, World.Spawn.Offset(5, 0, 0), "scribe:calendar-north");
@@ -183,9 +181,9 @@ public class CalendarScenarios : AtlasScenarioBase
 
         Assert.Equal(5, cal.Document.Blocks.Count);
         Assert.Equal(ScribeBlockKind.Craft, cal.Document.Blocks[0].Kind);
-        Assert.Null(cal.Document.Blocks[0].Date);
-        Assert.Equal(ScribeDate.Create(3, 5, 9), cal.Document.Blocks[1].Date);
-        Assert.Equal(ScribeDate.Create(3, 5, 9), cal.Document.Blocks[2].Date);
+        Assert.Equal(ScribeDate.Create(3, 5, 9), cal.Document.Blocks[0].Date);
+        Assert.Null(cal.Document.Blocks[1].Date);
+        Assert.Null(cal.Document.Blocks[2].Date);
         Assert.Equal(1, cal.Document.Blocks[1].Depth);
     }
 

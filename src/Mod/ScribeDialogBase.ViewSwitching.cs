@@ -46,6 +46,7 @@ public abstract partial class ScribeDialogBase
             StartAutosaveTick();
             isDirty = true;   // force the pending edit to be re-sent on the next flush
             FlushIfDirty();
+            ApplyPendingTitleEdit();
             if (IsOpened()) ForceRebuild();
             return;
         }
@@ -73,6 +74,7 @@ public abstract partial class ScribeDialogBase
 
         // A read-view Edit entry's row, after the append so its index is final.
         ApplyPendingEditFocus();
+        ApplyPendingTitleEdit();
 
         if (IsOpened())
         {
@@ -646,6 +648,7 @@ public abstract partial class ScribeDialogBase
         OnLeftEditorMode();
         scratch = null;
         isDirty = false;
+        editorDeletedTaskIds.Clear();
         focusedEditIndex = null;
         autoFocusRowOnRebuild = null;
         saveFailureRetries = 0;
@@ -689,6 +692,7 @@ public abstract partial class ScribeDialogBase
         if (host.IsLockedByOther(capi.World.Player.PlayerUID))
         {
             pendingEditFocusTaskId = null;
+            _pendingTitleEditOnEntry = false;
             capi.TriggerIngameError(this, "scribe-lectern-locked", Lang.Get("scribe:scribe-gui-locked"));
             return;
         }
@@ -812,12 +816,22 @@ public abstract partial class ScribeDialogBase
             if (!b.IsCompletable || !serverDone.TryGetValue(b.TaskId, out bool serverBlockDone)) continue;
             if (b.Done == serverBlockDone) continue;
             scratch.ToggleTask(i);
+            // The server clears a repeating task's rule when it makes the next instance; adopt that so the next save does not re-arm it.
+            if (serverBlockDone && host.Document.FindByTaskId(b.TaskId)?.Repeat is null) b.Repeat = null;
             isDirty = true; // carry the synced done-state into the next flush so it isn't reverted
             doneChanged = true;
             // A just-completed task now last server-side was sunk by Sink/UnpinSink; mirror it. Only that row moves, so a local drag-reorder elsewhere is undisturbed.
             if (serverBlockDone && serverLastTaskId == b.TaskId && i != scratch.Blocks.Count - 1)
                 sinkFrom = i;
         }
+
+        // (2b) Adopt blocks the server inserted that this editor does not have (the next instance of a repeating task
+        // completed from the HUD, Pin Tab or read view while this editor was open), except ones this editor deleted
+        // and has not saved. Each goes after the block that precedes it on the server, below that block's subtasks,
+        // else at the end.
+        editorDeletedTaskIds.RemoveWhere(id => host.Document.FindByTaskId(id) is null);
+        bool adopted = AdoptServerBlocks();
+        if (adopted) isDirty = true;
 
         // (3) Mirror the sink move via reconcile, preserving the edited row's focus (the move is external). It owns its own rebuild.
         if (sinkFrom >= 0)
@@ -828,6 +842,33 @@ public abstract partial class ScribeDialogBase
 
         // A deletion already scheduled its rebuild; a done-only change still needs one to repaint the checkbox.
         if (structural) return;
-        if (doneChanged) RebuildBody();
+        if (doneChanged || adopted) RebuildBody();
+    }
+
+    /// <summary>Copies the server's completable blocks that <see cref="scratch"/> lacks into it (see step 2b of
+    /// <see cref="RefreshReadView"/>). Returns whether any was added.</summary>
+    private bool AdoptServerBlocks()
+    {
+        if (scratch is null) return false;
+        if (!ScribeDocumentCodec.TryDeserialize(ScribeDocumentCodec.Serialize(host.Document), out var serverCopy) || serverCopy is null)
+            return false;
+
+        bool any = false;
+        for (int i = 0; i < serverCopy.Blocks.Count; i++)
+        {
+            var block = serverCopy.Blocks[i];
+            if (!block.IsCompletable || editorDeletedTaskIds.Contains(block.TaskId) || scratch.IndexOf(block.TaskId) >= 0) continue;
+
+            int at = scratch.Blocks.Count;
+            if (i > 0 && scratch.IndexOf(serverCopy.Blocks[i - 1].TaskId) is var predecessor and >= 0)
+            {
+                at = predecessor + 1;
+                while (at < scratch.Blocks.Count && scratch.Blocks[at].Depth == 1 && block.Depth == 0) at++;
+            }
+            scratch.InsertBlock(at, block);
+            NoteEditorBlockInserted(at);
+            any = true;
+        }
+        return any;
     }
 }

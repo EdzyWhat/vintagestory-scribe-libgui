@@ -16,7 +16,7 @@ namespace Scribe.Core;
 /// <item><b>Text</b> — the human-readable label (task text, a guide-link's title, or the title row's title).</item>
 /// <item><b>Special</b> — the machine reference: a tracker's item code, a link's target, or a craft's
 /// <c>outputCode[,recipeSignature]</c>, or a plain task's date as <c>date:Y-M-D</c> with an optional
-/// <c>,yearly</c>. Dates on other kinds are not exported here, because their Special cell already holds
+/// repeat (<c>,yearly</c>, or <c>,repeat:&lt;N&gt;&lt;d|m|y&gt;</c> plus <c>,until:Y-M-D</c> or <c>,count:N</c>). Dates on other kinds are not exported here, because their Special cell already holds
 /// their reference (the JSON codec carries them).</item>
 /// <item><b>Count</b> — a tracker's or craft's target quantity.</item>
 /// <item><b>Depth</b> — integer nesting (no parent links).</item>
@@ -184,9 +184,9 @@ public static class ScribeDocumentTsvCodec
                     targetItemCode: questItemCode, targetQuantity: count, linkLabel: questLabel);
 
             case ScribeBlockKind.Task:
-                bool dated = TryParseTaskDateSpecial(special, out var date, out bool yearly);
+                bool dated = TryParseTaskDateSpecial(special, out var date, out var repeat);
                 return new ScribeBlock(kind, text, done: done, depth: depth,
-                    date: dated ? date : null, repeatYearly: dated && yearly);
+                    date: dated ? date : null, repeat: dated ? repeat : null);
 
             default: // Text, and any future kind
                 return new ScribeBlock(kind, text, done: done, depth: depth);
@@ -195,30 +195,76 @@ public static class ScribeDocumentTsvCodec
 
     private const string DatePrefix = "date:";
     private const string YearlySuffix = ",yearly";
+    private const string RepeatPart = "repeat:";
+    private const string UntilPart = "until:";
+    private const string CountPart = "count:";
 
-    /// <summary>The Special-cell payload for a plain task: <c>date:Y-M-D</c>, plus <c>,yearly</c> when it
-    /// repeats; empty when undated.</summary>
+    /// <summary>The Special-cell payload for a plain task: <c>date:Y-M-D</c>, plus <c>,yearly</c> for a plain
+    /// yearly repeat or <c>,repeat:&lt;N&gt;&lt;d|m|y&gt;</c> with an optional <c>,until:Y-M-D</c> or
+    /// <c>,count:N</c> for any other; empty when undated.</summary>
     private static string TaskDateSpecial(ScribeBlock block)
     {
         if (block.Date is not { } date) return "";
-        return DatePrefix + date + (block.RepeatYearly ? YearlySuffix : "");
+        string text = DatePrefix + date;
+        if (block.Repeat is not { } rule) return text;
+        if (rule == ScribeRepeat.Yearly) return text + YearlySuffix;
+        char unit = rule.Unit switch { ScribeRepeatUnit.Day => 'd', ScribeRepeatUnit.Month => 'm', _ => 'y' };
+        text += "," + RepeatPart + rule.Interval + unit;
+        return rule.End switch
+        {
+            ScribeRepeatEnd.OnDate => text + "," + UntilPart + rule.EndDate,
+            ScribeRepeatEnd.AfterCount => text + "," + CountPart + rule.Remaining,
+            _ => text,
+        };
     }
 
     /// <summary>Inverse of <see cref="TaskDateSpecial"/>. False (undated) for a blank, malformed or
-    /// out-of-range cell.</summary>
-    private static bool TryParseTaskDateSpecial(string special, out ScribeDate date, out bool yearly)
+    /// out-of-range cell. A malformed or unknown repeat part leaves the date and drops the rule.</summary>
+    private static bool TryParseTaskDateSpecial(string special, out ScribeDate date, out ScribeRepeat? repeat)
     {
         date = default;
-        yearly = false;
+        repeat = null;
         string cell = special.Trim();
         if (!cell.StartsWith(DatePrefix, System.StringComparison.OrdinalIgnoreCase)) return false;
-        string body = cell[DatePrefix.Length..];
-        if (body.EndsWith(YearlySuffix, System.StringComparison.OrdinalIgnoreCase))
+        var parts = cell[DatePrefix.Length..].Split(',');
+        if (!ScribeDate.TryParse(parts[0], out date)) return false;
+
+        int interval = 0;
+        var unit = ScribeRepeatUnit.Year;
+        var end = ScribeRepeatEnd.Never;
+        ScribeDate? endDate = null;
+        int count = 0;
+        bool hasRule = false, valid = true;
+        foreach (string raw in parts.Skip(1))
         {
-            yearly = true;
-            body = body[..^YearlySuffix.Length];
+            string part = raw.Trim();
+            if (part.Equals("yearly", System.StringComparison.OrdinalIgnoreCase))
+            {
+                (hasRule, interval, unit) = (true, 1, ScribeRepeatUnit.Year);
+            }
+            else if (part.StartsWith(RepeatPart, System.StringComparison.OrdinalIgnoreCase) && part.Length > RepeatPart.Length + 1)
+            {
+                hasRule = true;
+                char suffix = char.ToLowerInvariant(part[^1]);
+                unit = suffix switch { 'd' => ScribeRepeatUnit.Day, 'm' => ScribeRepeatUnit.Month, _ => ScribeRepeatUnit.Year };
+                valid &= suffix is 'd' or 'm' or 'y'
+                    && int.TryParse(part[RepeatPart.Length..^1], System.Globalization.NumberStyles.None,
+                        System.Globalization.CultureInfo.InvariantCulture, out interval);
+            }
+            else if (part.StartsWith(UntilPart, System.StringComparison.OrdinalIgnoreCase))
+            {
+                end = ScribeRepeatEnd.OnDate;
+                if (ScribeDate.TryParse(part[UntilPart.Length..], out var parsed)) endDate = parsed; else valid = false;
+            }
+            else if (part.StartsWith(CountPart, System.StringComparison.OrdinalIgnoreCase))
+            {
+                end = ScribeRepeatEnd.AfterCount;
+                valid &= int.TryParse(part[CountPart.Length..], System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out count);
+            }
         }
-        return ScribeDate.TryParse(body, out date);
+        if (hasRule && valid && ScribeRepeat.TryCreate(unit, interval, end, endDate, count, out var rule)) repeat = rule;
+        return true;
     }
 
     /// <summary>The Special-cell payload for a Craft: the output item code, optionally followed by <c>","</c>

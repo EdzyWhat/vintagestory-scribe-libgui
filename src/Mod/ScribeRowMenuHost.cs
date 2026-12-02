@@ -31,13 +31,24 @@ namespace Scribe;
 /// checkbox in that state and never closes the menu when chosen.</param>
 /// <param name="Refreshable">Whether <see cref="ScribeRowMenuHost"/> replaces the entry while the menu is open when
 /// the document changes (Edit and the date group). Other entries keep what the menu opened with.</param>
+/// <param name="Submenu">The entries of a second menu this entry opens beside the menu, on hover or click; null for
+/// an entry that acts directly. Choosing the entry opens the submenu and never closes the menu.</param>
+/// <param name="State">What the entry shows beyond its label (the marked submenu entry), so an open menu redraws
+/// when it changes.</param>
 internal sealed record ScribeRowMenuItem(
     string LabelLangKey, Action OnChoose, bool CloseOnChoose = true, bool SeparatorBefore = false,
-    bool? Checked = null, bool Refreshable = false);
+    bool? Checked = null, bool Refreshable = false, IReadOnlyList<ScribeRowSubmenuEntry>? Submenu = null,
+    string? State = null);
+
+/// <summary>One entry of a submenu: a localized label, whether it is the marked (current) choice, and what choosing it
+/// does. Choosing closes the menus, unless <paramref name="KeepsMenuOpen"/> (an entry that opens a window over the
+/// menu, which needs the menu's anchor).</summary>
+internal sealed record ScribeRowSubmenuEntry(string LabelLangKey, bool Marked, Action OnChoose, bool KeepsMenuOpen = false);
 
 /// <summary>Where a secondary press landed: the row's build context, its render object and the pointer position
-/// in the same window coordinates the render objects report through <c>LocalToGlobal</c>.</summary>
-internal readonly record struct ScribeRowPress(BuildContext Context, RenderObject? RowRender, float PointerX, float PointerY);
+/// in the same window coordinates the render objects report through <c>LocalToGlobal</c>. <paramref name="Surface"/>
+/// names the part of the dialog the row sits in, for a task that is shown in more than one place at once.</summary>
+internal readonly record struct ScribeRowPress(BuildContext Context, RenderObject? RowRender, float PointerX, float PointerY, string Surface = "");
 
 /// <summary>
 /// The pointer button of the press currently being dispatched, recorded by the dialog before LibGUI sees the
@@ -82,8 +93,14 @@ internal sealed class ScribeRowMenuHost : IDisposable
     private readonly Func<ScribeRowStyle> style;
     private readonly Func<ScribeAmbientLightSampler.Shade> shade;
 
-    /// <summary>Every mounted row, oldest first; the newest entry for a <c>TaskId</c> is the live one.</summary>
+    /// <summary>Every mounted row, oldest first; the newest entry for a <c>TaskId</c> on the open menu's surface is
+    /// the live one.</summary>
     private readonly List<MountedRow> mounted = new();
+
+    /// <summary>The task and surface of the last press that opened a menu; a menu and its picker or window anchor
+    /// to that surface's row when the task is also shown on another surface.</summary>
+    private Guid anchorTaskId;
+    private string anchorSurface = "";
 
     /// <summary>Set when the open menu's row remounted, so the next <see cref="Tick"/> re-points the follower at the
     /// new row. Deferred because rows report from <c>InitState</c>/<c>Dispose</c>, in the middle of a build.</summary>
@@ -99,6 +116,18 @@ internal sealed class ScribeRowMenuHost : IDisposable
     // The date picker: an overlay pair like the menu, owned here so one Tick closes either for a vanished row.
     private OverlayEntry? pickerBarrierEntry;
     private OverlayEntry? pickerEntry;
+
+    // The submenu is drawn inside the menu's own overlay; the Custom window is a third overlay above it.
+    private bool submenuOpen;
+
+    /// <summary>Set when the pointer leaves the menu's hover region; <see cref="Tick"/> closes the submenu then.
+    /// The dispatcher reports an exit to every ancestor each time the hovered element changes (a tile to the
+    /// panel's margin, say) and the matching enter right after, so the close waits to see whether an enter
+    /// cancels it.</summary>
+    private bool submenuExitPending;
+    private OverlayEntry? customEntry;
+    private ScribeRepeatDraft? customDraft;
+    private Placement customPlacement;
     private Guid pickerTaskId;
     private Placement pickerPlacement;
     private Guid openTaskId;
@@ -129,18 +158,26 @@ internal sealed class ScribeRowMenuHost : IDisposable
     /// <summary>True while a date picker is showing. A menu and a picker are never open together.</summary>
     internal bool IsPickerOpen => pickerEntry is not null;
 
+    /// <summary>True while the Custom repeat window is showing; the menu and its submenu stay open beneath it.</summary>
+    internal bool IsCustomOpen => customEntry is not null;
+
     /// <summary>The link a row's overlays anchor to, or null when no row for <paramref name="taskId"/> is mounted.</summary>
     internal LayerLink? LinkOf(Guid taskId)
     {
+        string surface = SurfaceOf(taskId);
         for (int i = mounted.Count - 1; i >= 0; i--)
-            if (mounted[i].TaskId == taskId) return mounted[i].Link;
+            if (mounted[i].TaskId == taskId && mounted[i].Surface == surface) return mounted[i].Link;
         return null;
     }
 
+    /// <summary>The surface the menu for <paramref name="taskId"/> was opened from; empty when it was last opened
+    /// for another task.</summary>
+    private string SurfaceOf(Guid taskId) => taskId == anchorTaskId ? anchorSurface : "";
+
     /// <summary>A row mounted. <paramref name="renderOf"/> returns the row's current render object.</summary>
-    internal void RowMounted(Guid taskId, LayerLink link, Func<RenderObject?> renderOf)
+    internal void RowMounted(Guid taskId, LayerLink link, Func<RenderObject?> renderOf, string surface = "")
     {
-        mounted.Add(new MountedRow(taskId, link, renderOf));
+        mounted.Add(new MountedRow(taskId, link, renderOf, surface));
         if (IsOpen && taskId == openTaskId) refollow = true;
     }
 
@@ -169,6 +206,8 @@ internal sealed class ScribeRowMenuHost : IDisposable
         if (reuseColors is null) openButtonStyle = Theme.Of(press.Context).ButtonStyle;
 
         openTaskId = taskId;
+        anchorTaskId = taskId;
+        anchorSurface = press.Surface;
         openItems = items;
         openContext = press.Context;
         lastPress = press;
@@ -186,12 +225,32 @@ internal sealed class ScribeRowMenuHost : IDisposable
     internal void CloseAll()
     {
         ClosePicker();
+        CloseCustom();
         Close();
     }
 
-    /// <summary>Closes the topmost open overlay (the picker, else the menu). Returns whether one was open.</summary>
+    /// <summary>Closes the innermost open layer: the Custom window's date picker, then the window, then the
+    /// submenu, then the date picker or the menu. Returns whether one was open.</summary>
     internal bool CloseTopmost()
     {
+        if (IsCustomOpen)
+        {
+            if (customDraft is { PickerOpen: true } draft)
+            {
+                draft.PickerOpen = false;
+                RebuildCustom();
+            }
+            else
+            {
+                CloseCustom();
+            }
+            return true;
+        }
+        if (submenuOpen)
+        {
+            CloseSubmenu();
+            return true;
+        }
         if (IsPickerOpen)
         {
             ClosePicker();
@@ -212,13 +271,16 @@ internal sealed class ScribeRowMenuHost : IDisposable
         barrierEntry?.Remove();
         barrierEntry = null;
         refollow = false;
+        submenuOpen = false;
+        CloseCustom();
     }
 
     /// <summary>The current render object of the live row for <paramref name="taskId"/>, or null when none is mounted.</summary>
     internal RenderObject? RenderOf(Guid taskId)
     {
+        string surface = SurfaceOf(taskId);
         for (int i = mounted.Count - 1; i >= 0; i--)
-            if (mounted[i].TaskId == taskId) return mounted[i].RenderOf();
+            if (mounted[i].TaskId == taskId && mounted[i].Surface == surface) return mounted[i].RenderOf();
         return null;
     }
 
@@ -232,6 +294,11 @@ internal sealed class ScribeRowMenuHost : IDisposable
             Open(next.TaskId, next.Press, next.Overlay, next.Colors);
         }
         TickPicker();
+        if (submenuExitPending)
+        {
+            submenuExitPending = false;
+            if (!IsCustomOpen) CloseSubmenu();
+        }
         if (!IsOpen) return;
         var live = LiveRow();
         if (live is null) { Close(); return; }
@@ -240,6 +307,7 @@ internal sealed class ScribeRowMenuHost : IDisposable
             refollow = false;
             RebuildFollower();
         }
+        if (IsCustomOpen && !HasRepeatEntry(openItems)) CloseCustom();
         if (live.Value.RenderOf() is { } ro && IsScrolledOutOfView(ro))
         {
             Close();
@@ -270,7 +338,7 @@ internal sealed class ScribeRowMenuHost : IDisposable
         if (!IsOpen) return;
 
         static IEnumerable<ScribeRowMenuItemKey> Keys(IEnumerable<ScribeRowMenuItem> items) =>
-            items.Select(i => new ScribeRowMenuItemKey(i.LabelLangKey, i.Checked, i.CloseOnChoose, i.SeparatorBefore, i.Refreshable));
+            items.Select(i => new ScribeRowMenuItemKey(i.LabelLangKey, i.Checked, i.CloseOnChoose, i.SeparatorBefore, i.Refreshable, i.State));
         if (!ScribeRowMenuRules.RefreshableEntriesChanged(Keys(openItems), Keys(fresh))) return;
 
         var kept = new Queue<ScribeRowMenuItem>(openItems.Where(i => !i.Refreshable));
@@ -278,6 +346,7 @@ internal sealed class ScribeRowMenuHost : IDisposable
         foreach (var item in fresh)
             merged.Add(item.Refreshable || kept.Count == 0 ? item : kept.Dequeue());
         openItems = merged;
+        if (!HasRepeatEntry(merged)) submenuOpen = false;
 
         var row = RenderOf(openTaskId);
         placement = Place(lastPress with { RowRender = row }, EstimateWidth(style()), MenuHeight(merged));
@@ -285,6 +354,91 @@ internal sealed class ScribeRowMenuHost : IDisposable
     }
 
     public void Dispose() => CloseAll();
+
+    // ---- Submenu and Custom window ----
+
+    private static bool HasRepeatEntry(IReadOnlyList<ScribeRowMenuItem> items) => items.Any(i => i.Submenu is not null);
+
+    private ScribeRowMenuItem? SubmenuItem => openItems.FirstOrDefault(i => i.Submenu is not null);
+
+    private void OpenSubmenu()
+    {
+        if (submenuOpen || SubmenuItem is null) return;
+        submenuOpen = true;
+        ReplaceFollower();
+    }
+
+    private void CloseSubmenu()
+    {
+        if (!submenuOpen) return;
+        submenuOpen = false;
+        ReplaceFollower();
+    }
+
+    /// <summary>Redraws the menu, with or without its submenu.</summary>
+    private void ReplaceFollower() => RebuildFollower();
+
+    private float SubmenuWidth()
+    {
+        var entries = SubmenuItem?.Submenu;
+        if (entries is null || entries.Count == 0) return 0f;
+        float glyph = TileLabelSize * (style().UseCuneiform ? 1.1f : 0.6f);
+        float widest = entries.Max(e => Lang.Get(e.LabelLangKey).Length) * glyph + 2f * (TilePadX + PanelPadding) + 2f + 18f;
+        float min = MinWidth(style());
+        return Math.Clamp(widest, min, min * MaxWidthFactor);
+    }
+
+    /// <summary>Opens the Custom repeat window beside the row, over the menu, which stays open. The window keeps
+    /// <paramref name="draft"/>; <paramref name="onApply"/> gets the rule the player applied.</summary>
+    internal void OpenCustom(ScribeRepeatDraft draft, ScribeDate taskDate, ScribeDate today, IScribeCalendarShape shape,
+        Func<ScribeDate, string> formatDate, Action<ScribeRepeat> onApply)
+    {
+        var overlay = openOverlay;
+        if (overlay is null || !IsOpen) return;
+        CloseCustom();
+
+        customDraft = draft;
+        customPlacement = Place(lastPress with { RowRender = RenderOf(openTaskId) },
+            ScribeRepeatWindow.Width, ScribeRepeatWindow.EstimatedHeight);
+        customFormat = formatDate;
+        customEntry = new OverlayEntry(BuildCustomFollower(taskDate, today, shape, onApply));
+        customEntryArgs = (taskDate, today, shape, onApply);
+        overlay.Insert(customEntry);
+    }
+
+    private Func<ScribeDate, string> customFormat = date => date.ToString();
+    private (ScribeDate TaskDate, ScribeDate Today, IScribeCalendarShape Shape, Action<ScribeRepeat> OnApply)? customEntryArgs;
+
+    /// <summary>Closes the Custom window if it is open.</summary>
+    internal void CloseCustom()
+    {
+        if (customEntry is null) return;
+        customEntry.Remove();
+        customEntry = null;
+        customDraft = null;
+        customEntryArgs = null;
+    }
+
+    private void RebuildCustom()
+    {
+        if (customEntry is null || customEntryArgs is not { } args) return;
+        customEntry.Widget = BuildCustomFollower(args.TaskDate, args.Today, args.Shape, args.OnApply);
+        customEntry.MarkNeedsBuild();
+    }
+
+    private Widget BuildCustomFollower(ScribeDate taskDate, ScribeDate today, IScribeCalendarShape shape, Action<ScribeRepeat> onApply)
+    {
+        var link = LinkOf(openTaskId) ?? new LayerLink();
+        return new CompositedTransformFollower(
+            link,
+            offset: customPlacement.Offset,
+            child: new ScribeRepeatWindow(
+                customDraft!, taskDate, today, shape, openColors, openButtonStyle, shade(), customFormat,
+                onApply: rule => { CloseAll(); onApply(rule); },
+                onCancel: CloseCustom,
+                onChanged: RebuildCustom),
+            showAbove: customPlacement.Above);
+    }
 
     // ---- Date picker ----
 
@@ -346,15 +500,16 @@ internal sealed class ScribeRowMenuHost : IDisposable
 
     // ---- Geometry ----
 
-    private readonly record struct MountedRow(Guid TaskId, LayerLink Link, Func<RenderObject?> RenderOf);
+    private readonly record struct MountedRow(Guid TaskId, LayerLink Link, Func<RenderObject?> RenderOf, string Surface);
 
     /// <summary>The menu's offset from the row's top-left corner, and whether it opens above the row.</summary>
     private readonly record struct Placement(Vector2 Offset, bool Above);
 
     private MountedRow? LiveRow()
     {
+        string surface = SurfaceOf(openTaskId);
         for (int i = mounted.Count - 1; i >= 0; i--)
-            if (mounted[i].TaskId == openTaskId) return mounted[i];
+            if (mounted[i].TaskId == openTaskId && mounted[i].Surface == surface) return mounted[i];
         return null;
     }
 
@@ -458,7 +613,7 @@ internal sealed class ScribeRowMenuHost : IDisposable
                 || e.Y < Math.Min(origin.Y, far.Y) || e.Y > Math.Max(origin.Y, far.Y)) continue;
             // Reopened on the next frame: inserting the new overlay in the same dispatch that removed the old one
             // does not redraw until something else invalidates the screen.
-            pendingReopen = (mounted[i].TaskId, new ScribeRowPress(context, row, e.X, e.Y), overlay, colors);
+            pendingReopen = (mounted[i].TaskId, new ScribeRowPress(context, row, e.X, e.Y, mounted[i].Surface), overlay, colors);
             return;
         }
     }
@@ -466,11 +621,82 @@ internal sealed class ScribeRowMenuHost : IDisposable
     private Widget BuildFollower()
     {
         var link = LiveRow()?.Link ?? new LayerLink();
-        return new CompositedTransformFollower(
-            link,
-            offset: placement.Offset,
-            child: BuildPanel(),
-            showAbove: placement.Above);
+        var offset = placement.Offset;
+        Widget panel = BuildPanel();
+        var children = new List<Widget> { panel };
+        if (submenuOpen && SubmenuItem is { } owner)
+        {
+            // The submenu sits to the right of the menu, or to its left when it would pass the window's edge; in
+            // that case the menu keeps its x and the submenu hangs out to the left of it.
+            // The submenu has an exact width, so the menu never shifts when it opens. The strip between the panels
+            // is padding on the submenu's own container (a standalone spacer has no height, so no hits), so the
+            // pointer stays inside the region while it crosses.
+            bool flipsLeft = SubmenuFlipsLeft();
+            var sub = new Container(
+                style: new BoxStyle
+                {
+                    Padding = flipsLeft ? EdgeInsets.Only(right: MenuGap) : EdgeInsets.Only(left: MenuGap),
+                    HitTestBehavior = HitTestBehavior.Opaque,
+                },
+                child: new SizedBox(width: SubmenuWidth(), child: BuildSubmenuPanel(owner)));
+            if (flipsLeft)
+            {
+                children = new List<Widget> { sub, panel };
+                offset = new Vector2(offset.X - SubmenuWidth() - MenuGap, offset.Y);
+            }
+            else
+            {
+                children.Add(sub);
+            }
+        }
+        // Always the same wrapper, so opening the submenu does not remount the menu's entries.
+        Widget child = new MouseRegion(
+            onEnter: _ => submenuExitPending = false,
+            onExit: _ => submenuExitPending = true,
+            child: new Row(
+                crossAxisAlignment: placement.Above ? CrossAxisAlignment.End : CrossAxisAlignment.Start,
+                mainAxisSize: MainAxisSize.Min,
+                children: children));
+        return new CompositedTransformFollower(link, offset: offset, child: child, showAbove: placement.Above);
+    }
+
+    private bool SubmenuFlipsLeft()
+    {
+        if (RenderOf(openTaskId) is not { } row) return false;
+        float windowWidth = Root(row).Size.X;
+        if (windowWidth <= 0f) return false;
+        float menuLeft = row.LocalToGlobal(Vector2.Zero).X + placement.Offset.X;
+        return menuLeft + EstimateWidth(style()) + MenuGap + SubmenuWidth() > windowWidth;
+    }
+
+    /// <summary>The submenu's panel: the entries of <paramref name="owner"/>, the current one marked. Choosing one
+    /// closes the menus first, then acts.</summary>
+    private Widget BuildSubmenuPanel(ScribeRowMenuItem owner)
+    {
+        var colors = openColors;
+        var rowStyle = style();
+        var tiles = owner.Submenu!.Select(entry => (Widget)new ScribeRowMenuTile(
+            label => BuildLabel(Lang.Get(entry.LabelLangKey), label, rowStyle),
+            colors,
+            rowStyle.UseCuneiform ? CuneiformTilePadY : TilePadY,
+            TilePadX,
+            TileCorner,
+            TileLabelSize,
+            button =>
+            {
+                if (button != PointerButton.Left) return;
+                if (!entry.KeepsMenuOpen) CloseSubmenuAndMenu();
+                entry.OnChoose();
+            },
+            entry.Marked)).ToList();
+        return BuildSurface(tiles);
+    }
+
+    /// <summary>Closes the submenu, the Custom window and the menu.</summary>
+    private void CloseSubmenuAndMenu()
+    {
+        submenuOpen = false;
+        CloseAll();
     }
 
     private Widget BuildPanel()
@@ -502,11 +728,20 @@ internal sealed class ScribeRowMenuHost : IDisposable
                 TileCorner,
                 TileLabelSize,
                 button => Choose(item, button),
-                item.Checked));
+                item.Checked,
+                onHover: () => { if (item.Submenu is not null) OpenSubmenu(); else if (!IsCustomOpen) CloseSubmenu(); },
+                submenuArrow: item.Submenu is null ? null : SubmenuFlipsLeft() ? "scribetriangleleft" : "scribetriangleright"));
         }
 
-        // One flat raised surface; the hovered entry gets its own accent fill inside the panel padding.
-        float minWidth = MinWidth(rowStyle);
+        return BuildSurface(entries);
+    }
+
+    /// <summary>One flat raised surface holding <paramref name="entries"/>; the hovered entry gets its own accent
+    /// fill inside the panel padding.</summary>
+    private Widget BuildSurface(List<Widget> entries)
+    {
+        var colors = openColors;
+        float minWidth = MinWidth(style());
         return new ConstrainedBox(
             new LayoutConstraints(minWidth: minWidth, maxWidth: minWidth * MaxWidthFactor),
             new IntrinsicWidth(new ScribeGlobalTint(
@@ -537,6 +772,11 @@ internal sealed class ScribeRowMenuHost : IDisposable
     private void Choose(ScribeRowMenuItem item, PointerButton button)
     {
         if (button != PointerButton.Left) return;
+        if (item.Submenu is not null)
+        {
+            OpenSubmenu();
+            return;
+        }
         if (ScribeRowMenuRules.ClosesOnChoose(item.CloseOnChoose, item.Checked)) Close();
         item.OnChoose();
     }
@@ -568,16 +808,19 @@ internal sealed class ScribeRowMenuAnchor
     private ScribeRowMenuHost? host;
     private Guid taskId;
     private Func<RenderObject?>? renderOf;
+    private string surface = "";
     private float pointerX;
     private float pointerY;
 
-    /// <summary>Registers the row with <paramref name="menuHost"/> (null when the surface has no row menu).</summary>
-    internal void Mount(ScribeRowMenuHost? menuHost, Guid rowTaskId, Func<RenderObject?> rowRender)
+    /// <summary>Registers the row with <paramref name="menuHost"/> (null when the surface has no row menu).
+    /// <paramref name="rowSurface"/> tells apart two rows for the same task that are on screen together.</summary>
+    internal void Mount(ScribeRowMenuHost? menuHost, Guid rowTaskId, Func<RenderObject?> rowRender, string rowSurface = "")
     {
         host = menuHost;
         taskId = rowTaskId;
         renderOf = rowRender;
-        host?.RowMounted(taskId, link, rowRender);
+        surface = rowSurface;
+        host?.RowMounted(taskId, link, rowRender, surface);
     }
 
     /// <summary>Re-registers the row when it is reused for a different task or host.</summary>
@@ -586,7 +829,7 @@ internal sealed class ScribeRowMenuAnchor
         if (ReferenceEquals(menuHost, host) && rowTaskId == taskId) return;
         var render = renderOf;
         Unmount();
-        if (render is not null) Mount(menuHost, rowTaskId, render);
+        if (render is not null) Mount(menuHost, rowTaskId, render, surface);
     }
 
     /// <summary>Unregisters the row.</summary>
@@ -616,7 +859,7 @@ internal sealed class ScribeRowMenuAnchor
     /// <summary>Opens the row's menu at the last known pointer position. Does nothing for a row without a menu.</summary>
     internal void Open(BuildContext context)
     {
-        host?.Open(taskId, new ScribeRowPress(context, renderOf?.Invoke(), pointerX, pointerY));
+        host?.Open(taskId, new ScribeRowPress(context, renderOf?.Invoke(), pointerX, pointerY, surface));
     }
 
     /// <summary>A checkbox toggle caused by a right-click: opens the menu instead of toggling. Returns false when
@@ -638,8 +881,9 @@ internal sealed class ScribeRowMenuTile : StatefulWidget
 {
     public ScribeRowMenuTile(
         Func<TextStyle, Widget> buildLabel, ColorScheme colors, float padY, float padX, float corner, float fontSize,
-        Action<PointerButton> onChoose, bool? isChecked = null)
+        Action<PointerButton> onChoose, bool? isChecked = null, Action? onHover = null, string? submenuArrow = null)
     {
+        SubmenuArrow = submenuArrow;
         BuildLabel = buildLabel;
         Colors = colors;
         PadY = padY;
@@ -648,7 +892,15 @@ internal sealed class ScribeRowMenuTile : StatefulWidget
         FontSize = fontSize;
         OnChoose = onChoose;
         IsChecked = isChecked;
+        OnHover = onHover;
     }
+
+    /// <summary>Runs when the pointer enters the entry.</summary>
+    public Action? OnHover { get; }
+
+    /// <summary>The icon name of an arrow pointing to the side the entry's submenu opens on; null for an entry
+    /// that opens none. A left arrow leads the label, a right arrow trails it.</summary>
+    public string? SubmenuArrow { get; }
 
     public Func<TextStyle, Widget> BuildLabel { get; }
     public ColorScheme Colors { get; }
@@ -692,7 +944,11 @@ internal sealed class ScribeRowMenuTileState : State<ScribeRowMenuTile>
         };
 
         return new MouseRegion(
-            onEnter: _ => { if (!hovered) SetState(() => hovered = true); },
+            onEnter: _ =>
+            {
+                if (!hovered) SetState(() => hovered = true);
+                Widget.OnHover?.Invoke();
+            },
             onExit: _ => { if (hovered) SetState(() => hovered = false); },
             child: new GestureDetector(
                 onTap: e => Widget.OnChoose(e.Button),
@@ -710,6 +966,14 @@ internal sealed class ScribeRowMenuTileState : State<ScribeRowMenuTile>
                             crossAxisAlignment: CrossAxisAlignment.Center,
                             mainAxisSize: MainAxisSize.Min,
                             children: new Widget[] { Checkbox(on, labelStyle.Color), Widget.BuildLabel(labelStyle) })
-                        : Widget.BuildLabel(labelStyle))));
+                        : Widget.SubmenuArrow is { } arrow
+                            ? new Row(
+                                spacing: 8f,
+                                crossAxisAlignment: CrossAxisAlignment.Center,
+                                mainAxisSize: MainAxisSize.Min,
+                                children: arrow == "scribetriangleleft"
+                                    ? new Widget[] { new ScribeVsIconGlyph(arrow, Widget.FontSize * 0.6f, labelStyle.Color), Widget.BuildLabel(labelStyle) }
+                                    : new Widget[] { Widget.BuildLabel(labelStyle), new ScribeVsIconGlyph(arrow, Widget.FontSize * 0.6f, labelStyle.Color) })
+                            : Widget.BuildLabel(labelStyle))));
     }
 }

@@ -38,6 +38,10 @@ internal static class ScribeBackdrops
     public static readonly ScribeBackdropSpec NotebookPage =
         new(new AssetLocation("scribe", "textures/gui/scribe-notebook.png"));
 
+    /// <summary>The Calendar page (<c>scribe-calendar.png</c>, 192x145). The block entity is sized to this aspect.</summary>
+    public static readonly ScribeBackdropSpec CalendarPage =
+        new(new AssetLocation("scribe", "textures/gui/scribe-calendar.png"));
+
     /// <summary>The Chalkboard page (<c>scribe-chalkboard.png</c>, 128x145). The block entity is sized to this aspect.</summary>
     public static readonly ScribeBackdropSpec ChalkboardPage =
         new(new AssetLocation("scribe", "textures/gui/scribe-chalkboard.png"));

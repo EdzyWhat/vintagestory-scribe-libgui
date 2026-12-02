@@ -9,7 +9,7 @@ public class ScribeDateTests
     private static ScribeDate D(int year, int month, int day) => ScribeDate.Create(year, month, day);
 
     private static ScribeBlock Task(ScribeDate? date, bool done = false, bool repeat = false) =>
-        new(ScribeBlockKind.Task, "Task", done: done, date: date, repeatYearly: repeat);
+        new(ScribeBlockKind.Task, "Task", done: done, date: date, repeat: repeat ? ScribeRepeat.Yearly : null);
 
     // ---- ScribeDate ----
 
@@ -150,67 +150,6 @@ public class ScribeDateTests
         Assert.Equal(ScribeDateStatusKind.Overdue, ScribeDateRules.Classify(tracker, D(3, 5, 5), Nine)!.Value.Kind);
     }
 
-    // ---- Next occurrence ----
-
-    [Fact]
-    public void NextOccurrence_RollsOverAfterTheDatePasses()
-    {
-        var block = Task(D(3, 5, 5), done: true, repeat: true);
-        Assert.Equal(D(4, 5, 5), ScribeDateRules.NextOccurrence(block, D(3, 5, 6), Nine));
-    }
-
-    [Fact]
-    public void NextOccurrence_CheckedEarlyOrOnTheDay_WaitsForTheDateToPass()
-    {
-        Assert.Null(ScribeDateRules.NextOccurrence(Task(D(3, 5, 5), done: true, repeat: true), D(3, 5, 2), Nine));
-        Assert.Null(ScribeDateRules.NextOccurrence(Task(D(3, 5, 5), done: true, repeat: true), D(3, 5, 5), Nine));
-    }
-
-    [Fact]
-    public void NextOccurrence_LateRolloverLandsOnTheAnniversary()
-    {
-        var block = Task(D(3, 5, 5), done: true, repeat: true);
-        var next = ScribeDateRules.NextOccurrence(block, D(4, 5, 5), Nine);
-
-        Assert.Equal(D(4, 5, 5), next);
-        var rolled = Task(next, done: false, repeat: true);
-        Assert.Equal(ScribeDateStatusKind.DueToday, ScribeDateRules.Classify(rolled, D(4, 5, 5), Nine)!.Value.Kind);
-    }
-
-    [Fact]
-    public void NextOccurrence_SeveralYearsSkipped()
-    {
-        var block = Task(D(3, 5, 5), done: true, repeat: true);
-        Assert.Equal(D(7, 5, 5), ScribeDateRules.NextOccurrence(block, D(6, 6, 1), Nine));
-    }
-
-    [Fact]
-    public void NextOccurrence_UncheckedPastDateStaysOverdue()
-    {
-        var block = Task(D(3, 5, 5), done: false, repeat: true);
-        Assert.Null(ScribeDateRules.NextOccurrence(block, D(3, 5, 6), Nine));
-        Assert.Equal(new ScribeDateStatus(ScribeDateStatusKind.Overdue, 1), ScribeDateRules.Classify(block, D(3, 5, 6), Nine));
-    }
-
-    [Fact]
-    public void NextOccurrence_CarriesTheStoredDay()
-    {
-        var block = Task(D(3, 5, 25), done: true, repeat: true);
-        var next = ScribeDateRules.NextOccurrence(block, D(3, 6, 1), Nine);
-
-        Assert.Equal(D(4, 5, 25), next);
-        Assert.Equal(D(4, 5, 9), Nine.Clamp(next!.Value));
-    }
-
-    [Fact]
-    public void NextOccurrence_NonRepeatingOrNonCompletable_DoesNotRollOver()
-    {
-        var today = D(3, 5, 6);
-        Assert.Null(ScribeDateRules.NextOccurrence(Task(D(3, 5, 5), done: true, repeat: false), today, Nine));
-        var note = new ScribeBlock(ScribeBlockKind.Text, "Note", done: true, date: D(3, 5, 5), repeatYearly: true);
-        Assert.Null(ScribeDateRules.NextOccurrence(note, today, Nine));
-    }
-
     // ---- Block fields ----
 
     [Fact]
@@ -231,9 +170,9 @@ public class ScribeDateTests
     public void RepeatYearly_IsIgnoredWithoutADate()
     {
         var block = Task(null);
-        block.RepeatYearly = true;
+        block.Repeat = ScribeRepeat.Yearly;
         Assert.False(block.RepeatYearly);
-        Assert.False(new ScribeBlock(ScribeBlockKind.Task, "x", repeatYearly: true).RepeatYearly);
+        Assert.False(new ScribeBlock(ScribeBlockKind.Task, "x", repeat: ScribeRepeat.Yearly).RepeatYearly);
     }
 
     [Fact]
@@ -242,7 +181,7 @@ public class ScribeDateTests
         var source = new ScribeDocument();
         source.AddTask("Festival");
         source.Blocks[0].Date = D(3, 5, 5);
-        source.Blocks[0].RepeatYearly = true;
+        source.Blocks[0].Repeat = ScribeRepeat.Yearly;
 
         var clone = source.CloneWithNewIdentity();
         Assert.NotEqual(source.Blocks[0].TaskId, clone.Blocks[0].TaskId);

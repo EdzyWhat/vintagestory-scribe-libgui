@@ -55,6 +55,8 @@ public sealed partial class ScribeModSystem
         RegisterSvgIcon(api, "scribetriangledown", new AssetLocation("scribe", "textures/icons/triangle-down.svg"));
         RegisterSvgIcon(api, "scribeassignment", new AssetLocation("scribe", "textures/icons/scroll.svg"));
         RegisterSvgIcon(api, "scribeinboxarrow", new AssetLocation("scribe", "textures/icons/inbox-arrow.svg"));
+        // The loop arrow of a repeating task's pill.
+        RegisterSvgIcon(api, "scribeloop", new AssetLocation("scribe", "textures/icons/repeat.svg"));
         RegisterSvgIcon(api, "scribeplus", new AssetLocation("scribe", "textures/icons/plus-thin.svg"));
     }
 

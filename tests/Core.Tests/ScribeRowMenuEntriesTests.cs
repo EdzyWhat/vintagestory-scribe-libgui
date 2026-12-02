@@ -42,6 +42,15 @@ public class ScribeRowMenuEntriesTests
             ScribeRowMenuEntries.For(ScribeRowMenuView.Read, readOnly: false, pinLive: false, isPinned: false));
     }
 
+    [Fact]
+    public void Read_EditableWithoutLivePin_OffersEditDateGroupAndDelete_NeverPin()
+    {
+        Assert.Equal(new[] { Edit, AddDate, Delete },
+            ScribeRowMenuEntries.For(ScribeRowMenuView.Read, readOnly: false, pinLive: false, isPinned: false, canDate: true));
+        Assert.Equal(new[] { Edit, ChangeDate, ClearDate, Repeat, Delete },
+            ScribeRowMenuEntries.For(ScribeRowMenuView.Read, readOnly: false, pinLive: false, isPinned: false, canDate: true, hasDate: true));
+    }
+
     [Theory]
     [InlineData(false, new[] { Pin, Delete })]
     [InlineData(true, new[] { Unpin, Delete })]

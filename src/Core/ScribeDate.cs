@@ -14,8 +14,8 @@ namespace Scribe.Core;
 /// </summary>
 public readonly record struct ScribeDate
 {
-    /// <summary>Highest accepted year. Keeps year arithmetic far from overflow.</summary>
-    public const int MaxYear = 9999;
+    /// <summary>Highest accepted year: more than a world reaches, and the same one-byte range the day uses.</summary>
+    public const int MaxYear = 255;
 
     /// <summary>Months per year. Vintage Story's calendar always has 12.</summary>
     public const int MonthsPerYear = 12;

@@ -49,8 +49,10 @@ internal sealed class ScribeAssignmentFormContent : StatefulWidget
         Widget? noticeOutputSlot,
         Action onOpenDeliveryInfo,
         bool showSubtitleRow = true,
+        ScribeRowMenuHost? rowMenu = null,
         Gui.Widgets.Framework.Key? key = null) : base(key)
     {
+        RowMenu = rowMenu;
         TargetPlayers = targetPlayers;
         SelectedTargetUid = selectedTargetUid;
         OnTargetSelected = onTargetSelected;
@@ -122,6 +124,8 @@ internal sealed class ScribeAssignmentFormContent : StatefulWidget
     public Action OnOpenDeliveryInfo { get; }
     /// <summary>Whether <see cref="ScribeTabHeader.Build"/> renders its Row 2 subtitle line.</summary>
     public bool ShowSubtitleRow { get; }
+    /// <summary>The dialog's row menu while the rows are the Desk's own document; null while a staged item's rows show.</summary>
+    public ScribeRowMenuHost? RowMenu { get; }
 
     public override State CreateState() => new ScribeAssignmentFormContentState();
 }
@@ -221,7 +225,8 @@ internal sealed class ScribeAssignmentFormContentState : State<ScribeAssignmentF
                 onCreateTasks: Widget.OnCreateTasks,
                 onPullFromDesk: Widget.OnPullFromDesk,
                 style: style,
-                scrollController: Widget.ScrollController));
+                scrollController: Widget.ScrollController,
+                rowMenu: Widget.RowMenu));
 
         // Row 3 holds only the send-to controls; everything else sits below the divider.
         Widget header = ScribeTabHeader.Build(colors, style,

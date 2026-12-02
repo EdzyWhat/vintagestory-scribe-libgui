@@ -225,7 +225,7 @@ public class ScribeDocumentTsvCodecTests
     {
         var original = SampleDocument();
         original.Blocks[0].Date = ScribeDate.Create(3, 5, 25);
-        original.Blocks[0].RepeatYearly = true;
+        original.Blocks[0].Repeat = ScribeRepeat.Yearly;
         original.AddTask("One-off");
         original.Blocks[^1].Date = ScribeDate.Create(1, 2, 3);
 

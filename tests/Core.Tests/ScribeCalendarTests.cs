@@ -19,7 +19,7 @@ public class ScribeCalendarTests
     // ---- tracker and link rows ----
 
     [Fact]
-    public void TrackerAndLink_BucketOntoTheirDay_AndFollowTheStatusFilters()
+    public void TrackerLinkAndCraft_BucketOntoTheirDay_AndFollowTheStatusFilters()
     {
         var tracker = new ScribeBlock(ScribeBlockKind.Tracker, "", targetItemCode: "game:flax", targetQuantity: 40, date: D(3, 5, 2));
         var link = new ScribeBlock(ScribeBlockKind.Link, "", linkTarget: "game:flax", date: D(3, 5, 2));
@@ -27,13 +27,13 @@ public class ScribeCalendarTests
         var blocks = new[] { tracker, link, craft };
 
         var month = ScribeCalendarMonth.Build(3, 5, blocks, Today, Shape);
-        Assert.Equal(new[] { 0, 1 }, month.Days[1].BlockIndices);
+        Assert.Equal(new[] { 0, 1, 2 }, month.Days[1].BlockIndices);
 
         Assert.True(In(tracker, ScribeCalendarFilter.Overdue));
         Assert.True(In(link, ScribeCalendarFilter.Past));
-        Assert.False(In(craft, ScribeCalendarFilter.Past));
-        Assert.True(In(craft, ScribeCalendarFilter.Undated));
-        Assert.Equal(new[] { 0, 1 }, ScribeCalendarFilterRules.Ordered(blocks, ScribeCalendarFilter.Overdue, Today, Shape));
+        Assert.True(In(craft, ScribeCalendarFilter.Past));
+        Assert.False(In(craft, ScribeCalendarFilter.Undated));
+        Assert.Equal(new[] { 0, 1, 2 }, ScribeCalendarFilterRules.Ordered(blocks, ScribeCalendarFilter.Overdue, Today, Shape));
     }
 
     [Fact]
@@ -41,7 +41,7 @@ public class ScribeCalendarTests
     {
         var doc = new ScribeDocument();
         doc.AppendExternalBlock(new ScribeBlock(ScribeBlockKind.Tracker, "", targetItemCode: "game:flax",
-            targetQuantity: 40, date: D(3, 5, 4), repeatYearly: true));
+            targetQuantity: 40, date: D(3, 5, 4), repeat: ScribeRepeat.Yearly));
         doc.AppendExternalBlock(new ScribeBlock(ScribeBlockKind.Link, "", linkTarget: "game:flax", date: D(3, 5, 6)));
 
         Assert.True(ScribeDocumentJsonCodec.TryDeserialize(ScribeDocumentJsonCodec.Serialize(doc), out var loaded));
@@ -301,7 +301,7 @@ public class ScribeCalendarTests
     [Fact]
     public void TryAddDatedTask_IsNotCappedByTheCalendarPolicy()
     {
-        var policy = ScribeDocumentPolicy.Unlimited with { DeleteBecomesSink = true };
+        var policy = ScribeDocumentPolicy.Unlimited;
         var doc = new ScribeDocument();
         for (int i = 0; i < 300; i++) Assert.True(doc.TryAddDatedTask("t" + i, D(3, 5, 9), doc.Blocks.Count));
         Assert.True(policy.CanAdd(doc.BlockCount));
@@ -342,7 +342,7 @@ public class ScribeCalendarTests
     }
 
     [Fact]
-    public void TryAddDatedBlocks_CraftParentStaysUndated_AndItsIngredientsAreDated()
+    public void TryAddDatedBlocks_CraftParentIsDated_AndItsIngredientsStayUndated()
     {
         var doc = new ScribeDocument();
         var blocks = new[]
@@ -354,10 +354,10 @@ public class ScribeCalendarTests
         };
         Assert.True(doc.TryAddDatedBlocks(blocks, D(3, 5, 9), 0));
         Assert.Equal(4, doc.Blocks.Count);
-        Assert.Null(doc.Blocks[0].Date);
+        Assert.Equal(D(3, 5, 9), doc.Blocks[0].Date);
         Assert.Equal("sig", doc.Blocks[0].RecipeSignature);
-        Assert.Equal(D(3, 5, 9), doc.Blocks[1].Date);
-        Assert.Equal(D(3, 5, 9), doc.Blocks[2].Date);
+        Assert.Null(doc.Blocks[1].Date);
+        Assert.Null(doc.Blocks[2].Date);
         Assert.Null(doc.Blocks[3].Date);
         Assert.Equal(new[] { 0, 1, 1, 1 }, doc.Blocks.Select(b => b.Depth));
     }
@@ -386,40 +386,5 @@ public class ScribeCalendarTests
         var doc = new ScribeDocument();
         Assert.False(doc.TryAddDatedBlocks(new[] { Tracker("game:flax"), Tracker("game:flour", depth: 1) }, D(3, 5, 9), 0));
         Assert.Empty(doc.Blocks);
-    }
-
-    // ---- Delete becomes Sink ----
-
-    [Theory]
-    [InlineData(ScribeCompletionPolicy.Delete, ScribeCompletionPolicy.Sink)]
-    [InlineData(ScribeCompletionPolicy.Sink, ScribeCompletionPolicy.Sink)]
-    [InlineData(ScribeCompletionPolicy.Unpin, ScribeCompletionPolicy.Unpin)]
-    [InlineData(ScribeCompletionPolicy.Keep, ScribeCompletionPolicy.Keep)]
-    [InlineData(ScribeCompletionPolicy.UnpinSink, ScribeCompletionPolicy.UnpinSink)]
-    public void EffectiveCompletionPolicy_FlaggedHost_OnlyDeleteChanges(ScribeCompletionPolicy given, ScribeCompletionPolicy expected)
-    {
-        var policy = ScribeDocumentPolicy.Unlimited with { DeleteBecomesSink = true };
-        Assert.Equal(expected, policy.EffectiveCompletionPolicy(given));
-    }
-
-    [Theory]
-    [InlineData(ScribeCompletionPolicy.Delete)]
-    [InlineData(ScribeCompletionPolicy.Sink)]
-    [InlineData(ScribeCompletionPolicy.Unpin)]
-    [InlineData(ScribeCompletionPolicy.Keep)]
-    [InlineData(ScribeCompletionPolicy.UnpinSink)]
-    public void EffectiveCompletionPolicy_UnflaggedHost_ChangesNothing(ScribeCompletionPolicy given)
-    {
-        Assert.Equal(given, ScribeDocumentPolicy.Unlimited.EffectiveCompletionPolicy(given));
-        Assert.Equal(given, ScribeDocumentPolicy.Tablet.EffectiveCompletionPolicy(given));
-        Assert.Equal(given, ScribeDocumentPolicy.UneditableTablet.EffectiveCompletionPolicy(given));
-    }
-
-    [Fact]
-    public void ExistingPresets_DoNotFlagDeleteBecomesSink()
-    {
-        Assert.False(ScribeDocumentPolicy.Unlimited.DeleteBecomesSink);
-        Assert.False(ScribeDocumentPolicy.Tablet.DeleteBecomesSink);
-        Assert.False(ScribeDocumentPolicy.UneditableTablet.DeleteBecomesSink);
     }
 }

@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: A pin reminds when its reminder moment is reached
-A pinned Task, Tracker or Link whose snapshot has a date and is not done SHALL be *reminding* while the current world time is at or after its reminder moment. The reminder moment is the task's date (clamped to its month's end) minus the player's "Remind days ahead" in days, at the player's "Reminder time" of that day, compared as day numbers (a moment before the world's first day is already past). Reminding is re-evaluated against the current settings and time, so it stops if the task is checked, its date moves to one whose moment has not come, Remind days ahead is lowered, or world time moves backward. A checked pin, an orphaned pin, an undated pin and a pin of a block that is not a Task, Tracker or Link (a note or craft that carries a date) SHALL NOT remind. A pin of an accepted assigned task SHALL remind like any other dated pin. A pin is *already due* when it is reminding the first time the client sees it with that date and done state (pinned, dated, unchecked or loaded).
+A pinned Task, Tracker, Link or Craft whose snapshot has a date and is not done SHALL be *reminding* while the current world time is at or after its reminder moment. The reminder moment is the task's date (clamped to its month's end) minus the player's "Remind days ahead" in days, at the player's "Reminder time" of that day, compared as day numbers (a moment before the world's first day is already past). Reminding is re-evaluated against the current settings and time, so it stops if the task is checked, its date moves to one whose moment has not come, Remind days ahead is lowered, or world time moves backward. A checked pin, an orphaned pin, an undated pin and a pin of a block that is not a Task, Tracker, Link or Craft (a note that carries a date) SHALL NOT remind. A pin of an accepted assigned task SHALL remind like any other dated pin. A pin is *already due* when it is reminding the first time the client sees it with that date and done state (pinned, dated, unchecked or loaded).
 
 #### Scenario: Reminding starts at the reminder time
 - **WHEN** a pin is dated tomorrow, Remind days ahead is 1 and Reminder time is noon, and the in-game time passes noon today
@@ -39,9 +39,9 @@ A pinned Task, Tracker or Link whose snapshot has a date and is not done SHALL b
 - **WHEN** a pinned text note carries a date that has passed
 - **THEN** it is not reminding
 
-#### Scenario: A dated craft does not remind
-- **WHEN** a pinned craft carries a date that has passed
-- **THEN** it is not reminding
+#### Scenario: A dated craft reminds
+- **WHEN** a pinned, unchecked craft carries a date that has passed
+- **THEN** it is reminding
 
 #### Scenario: Reminding follows a changed date on a tracker or link
 - **WHEN** a pinned tracker is reminding and its date is cleared, or moved to a future date whose moment has not come

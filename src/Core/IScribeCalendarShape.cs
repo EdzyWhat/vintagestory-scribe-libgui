@@ -33,6 +33,23 @@ public interface IScribeCalendarShape
             ordinal += DaysInMonth(clamped.Year, month);
         return ordinal + clamped.Day - 1;
     }
+
+    /// <summary>The date for a day ordinal (0 = the first day of Year 1), walking the months once. A negative
+    /// ordinal maps to the first day; one past the last day of <see cref="ScribeDate.MaxYear"/> maps to that
+    /// last day.</summary>
+    ScribeDate FromOrdinal(long ordinal)
+    {
+        if (ordinal < 0) ordinal = 0;
+        for (int year = 1; year <= ScribeDate.MaxYear; year++)
+            for (int month = 1; month <= ScribeDate.MonthsPerYear; month++)
+            {
+                int days = DaysInMonth(year, month);
+                if (ordinal < days) return ScribeDate.Create(year, month, (int)ordinal + 1);
+                ordinal -= days;
+            }
+        return ScribeDate.Create(ScribeDate.MaxYear, ScribeDate.MonthsPerYear,
+            DaysInMonth(ScribeDate.MaxYear, ScribeDate.MonthsPerYear));
+    }
 }
 
 /// <summary>

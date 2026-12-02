@@ -8,7 +8,7 @@ using Gui.Widgets.Basic;         // Text, RichText, Container, Button
 using Gui.Widgets.Events;        // PointerEvent
 using Gui.Widgets.Framework;     // Widget, StatelessWidget, StatefulWidget, State, BuildContext, ColorScheme, ValueKey
 using Gui.Widgets.Gestures;      // ScrollController
-using Gui.Widgets.Input;         // GestureDetector
+using Gui.Widgets.Input;         // GestureDetector, MouseRegion
 using Gui.Widgets.Layout;        // Column, Row, Expanded, Padding, SizedBox, Center, Wrap, Stack, Positioned
 using Gui.Widgets.Painting;      // BoxStyle
 using Gui.Widgets.Scroll;        // Scrollbar, SingleChildScrollView
@@ -63,8 +63,16 @@ internal sealed class ScribeCalendarContent : StatelessWidget
         Action<string> onCreateSubmit,
         Action onCreateCancel,
         Action<ScribeAddKind> onCreateArm,
-        bool createArmed)
+        bool createArmed,
+        Action onYear,
+        Widget? yearPane,
+        string? dayPillLabel,
+        Action onClearDay)
     {
+        DayPillLabel = dayPillLabel;
+        OnClearDay = onClearDay;
+        OnYear = onYear;
+        YearPane = yearPane;
         SelectedDay = selectedDay;
         OnDayFilter = onDayFilter;
         OnDayCreate = onDayCreate;
@@ -122,6 +130,11 @@ internal sealed class ScribeCalendarContent : StatelessWidget
     public ScribeRowMenuHost RowMenu { get; }
 
     /// <summary>The day of the viewed month the list is filtered to, if any; its box is highlighted.</summary>
+    /// <summary>The selected day's date as the pill shows it; null when no day is selected.</summary>
+    public string? DayPillLabel { get; }
+
+    public Action OnClearDay { get; }
+
     public int? SelectedDay { get; }
 
     /// <summary>Called with a day number when its number or one of its tasks is tapped.</summary>
@@ -144,6 +157,12 @@ internal sealed class ScribeCalendarContent : StatelessWidget
     /// <summary>True while the popup waits for a Handbook pick.</summary>
     public bool CreateArmed { get; }
 
+    /// <summary>Called when the Year button is chosen.</summary>
+    public Action OnYear { get; }
+
+    /// <summary>The year view that replaces the month view while it shows, or null for the month view.</summary>
+    public Widget? YearPane { get; }
+
     /// <summary>The estimated height the month grid has to fill.</summary>
     public float GridHeight { get; }
 
@@ -158,7 +177,7 @@ internal sealed class ScribeCalendarContent : StatelessWidget
             children: new Widget[]
             {
                 new Expanded(flex: 5, child: BuildListPane(colors)),
-                new Expanded(flex: 6, child: BuildMonthPane(colors)),
+                new Expanded(flex: 6, child: YearPane ?? BuildMonthPane(colors)),
             });
 
         var header = ScribeTabHeader.Build(colors, Style,
@@ -189,10 +208,9 @@ internal sealed class ScribeCalendarContent : StatelessWidget
 
     private Widget BuildListPane(ColorScheme colors)
     {
-        var pills = new Wrap(
-            spacing: 5f,
-            runSpacing: 5f,
-            children: ScribeCalendarFilterRules.All.Select(f => BuildFilterPill(f, colors)).ToList());
+        var pillList = ScribeCalendarFilterRules.All.Select(f => BuildFilterPill(f, colors)).ToList();
+        if (DayPillLabel is { } dayLabel) pillList.Add(BuildDayPill(dayLabel, colors));
+        var pills = new Wrap(spacing: 5f, runSpacing: 5f, children: pillList);
 
         Widget list;
         if (ListOrder.Count == 0)
@@ -279,6 +297,26 @@ internal sealed class ScribeCalendarContent : StatelessWidget
                 child: new Text(label, new TextStyle { FontSize = 12f, Color = fg, FontFamily = ScribeTaskFont.ButtonFamily })));
     }
 
+    /// <summary>The pill for the selected day: always active, and a tap clears the day.</summary>
+    private Widget BuildDayPill(string label, ColorScheme colors) =>
+        new GestureDetector(
+            onTap: _ => OnClearDay(),
+            child: new Container(
+                style: new BoxStyle
+                {
+                    Color = ScribeRowConstants.ReadFilterActive with { W = 1f },
+                    CornerRadius = new Vector4(10f),
+                    BorderThickness = 1f,
+                    BorderColor = colors.Border,
+                    Padding = EdgeInsets.Symmetric(horizontal: 8f, vertical: 3f),
+                },
+                child: new Text(label, new TextStyle
+                {
+                    FontSize = 12f,
+                    Color = ScribeRowConstants.NavActiveGlyph,
+                    FontFamily = ScribeTaskFont.ButtonFamily,
+                })));
+
     private static Vector4 FilterColor(ScribeCalendarFilter filter) => filter switch
     {
         ScribeCalendarFilter.Today => ScribeRowConstants.ReadFilterActive,
@@ -295,29 +333,10 @@ internal sealed class ScribeCalendarContent : StatelessWidget
 
     private Widget BuildMonthPane(ColorScheme colors)
     {
-        var navStyle = new TextStyle { FontSize = 14f, Color = colors.OnPrimary, FontFamily = ScribeTaskFont.ButtonFamily };
-        Widget NavButton(string glyph, Action onTap) => new Button(child: new Text(glyph, navStyle), onTap: _ => onTap());
-
-        // One row, as in Google Calendar: Today, previous, next, then the month title left-aligned.
-        var header = new Row(
-            spacing: 6f,
-            crossAxisAlignment: CrossAxisAlignment.Center,
-            mainAxisSize: MainAxisSize.Max,
-            children: new Widget[]
-            {
-                NavButton(Lang.Get("scribe:calendar-today"), OnToday),
-                NavButton("<", OnPreviousMonth),
-                NavButton(">", OnNextMonth),
-                new Expanded(child: new Padding(EdgeInsets.Only(left: 4f), child: new Text(MonthTitle, new TextStyle
-                {
-                    FontSize = Style.FontSize * 1.05f,
-                    Weight = FontWeight.Bold,
-                    Color = colors.OnSurface,
-                    FontFamily = ScribeTaskFont.ButtonFamily,
-                    SoftWrap = true,
-                    Align = TextAlignment.Left,
-                }))),
-            });
+        // One row, as in Google Calendar: Today, Year, previous, next, then the month title left-aligned.
+        var header = BuildHeaderRow(colors, Style, MonthTitle, (OnPreviousMonth, OnNextMonth),
+            (Lang.Get("scribe:calendar-today"), OnToday),
+            (Lang.Get("scribe:calendar-year"), OnYear));
 
         var pane = new List<Widget> { header };
 
@@ -362,6 +381,41 @@ internal sealed class ScribeCalendarContent : StatelessWidget
             children: pane);
     }
 
+    /// <summary>The header row both views share: a button per entry, then the title left-aligned.</summary>
+    internal static Widget BuildHeaderRow(ColorScheme colors, ScribeRowStyle style, string title,
+        (Action Previous, Action Next) arrows, params (string Label, Action OnTap)[] buttons)
+    {
+        var navStyle = new TextStyle { FontSize = 14f, Color = colors.OnPrimary, FontFamily = ScribeTaskFont.ButtonFamily };
+        var children = new List<Widget>();
+        foreach (var (label, onTap) in buttons)
+        {
+            children.Add(new Button(child: new Text(label, navStyle), onTap: _ => onTap()));
+        }
+        children.Add(new Row(
+            spacing: 0f,
+            crossAxisAlignment: CrossAxisAlignment.Center,
+            mainAxisSize: MainAxisSize.Min,
+            children: new Widget[]
+            {
+                new ScribeCalendarArrow("<", navStyle.FontSize, arrows.Previous),
+                new ScribeCalendarArrow(">", navStyle.FontSize, arrows.Next),
+            }));
+        children.Add(new Expanded(child: new Padding(EdgeInsets.Only(left: 4f), child: new Text(title, new TextStyle
+        {
+            FontSize = style.FontSize * 1.05f,
+            Weight = FontWeight.Bold,
+            Color = colors.OnSurface,
+            FontFamily = ScribeTaskFont.ButtonFamily,
+            SoftWrap = true,
+            Align = TextAlignment.Left,
+        }))));
+        return new Row(
+            spacing: 6f,
+            crossAxisAlignment: CrossAxisAlignment.Center,
+            mainAxisSize: MainAxisSize.Max,
+            children: children);
+    }
+
     private Widget BuildDayBox(ScribeCalendarDay day, ColorScheme colors, float fontSize, float lineHeight, float cellHeight, int boxLines)
     {
         var (shown, hidden) = ScribeCalendarMonth.Fit(day.BlockIndices.Count, boxLines);
@@ -370,16 +424,18 @@ internal sealed class ScribeCalendarContent : StatelessWidget
         {
             new Row(mainAxisSize: MainAxisSize.Max, children: new Widget[]
             {
-                new GestureDetector(
-                    onTap: _ => OnDayFilter(day.Day),
-                    child: new Text(day.Day.ToString(), new TextStyle
-                    {
-                        FontSize = fontSize,
-                        Weight = day.IsToday ? FontWeight.Bold : FontWeight.Normal,
-                        // Primary is a dark green that vanishes on the dark boards; the border already marks today.
-                        Color = day.IsToday ? colors.OnSurface : colors.OnSurfaceVariant,
-                        FontFamily = ScribeTaskFont.ButtonFamily,
-                    })),
+                // The whole bar to the right of the number filters to the day, not just the digits.
+                new Expanded(child: new ScribeHoverBuilder(
+                    onTap: () => OnDayFilter(day.Day),
+                    builder: hovered => new Container(
+                        style: new BoxStyle(),
+                        child: new Text(day.Day.ToString(), new TextStyle
+                        {
+                            FontSize = fontSize,
+                            Weight = FontWeight.Bold,
+                            Color = ScribeCalendarHover.Text(colors, day.IsToday ? colors.OnSurface : colors.OnSurfaceVariant, hovered),
+                            FontFamily = ScribeTaskFont.ButtonFamily,
+                        })))),
             }),
         };
         for (int i = 0; i < shown; i++)
@@ -401,12 +457,12 @@ internal sealed class ScribeCalendarContent : StatelessWidget
         bool selected = SelectedDay == day.Day;
         return new SizedBox(
             height: cellHeight,
-            child: new GestureDetector(
-                onTap: _ => OnDayCreate(day.Day),
-                child: new Container(
+            child: new ScribeHoverBuilder(
+                onTap: () => OnDayCreate(day.Day),
+                builder: hovered => new Container(
                 style: new BoxStyle
                 {
-                    Color = colors.SurfaceHigh with { W = 1f },
+                    Color = ScribeCalendarHover.Fill(colors, colors.SurfaceHigh with { W = 1f }, hovered),
                     CornerRadius = new Vector4(4f),
                     BorderThickness = selected || day.IsToday ? 2f : 1f,
                     BorderColor = selected ? colors.OnSurface : day.IsToday ? colors.Primary : colors.Border,
@@ -451,11 +507,12 @@ internal sealed class ScribeCalendarDayTask : StatefulWidget
 internal sealed class ScribeCalendarDayTaskState : State<ScribeCalendarDayTask>
 {
     private readonly ScribeRowMenuAnchor menu = new();
+    private bool hovered;
 
     public override void InitState()
     {
         base.InitState();
-        menu.Mount(Widget.RowMenu, Widget.Data.TaskId, () => Element?.RenderObject);
+        menu.Mount(Widget.RowMenu, Widget.Data.TaskId, () => Element?.RenderObject, rowSurface: "calendar-day");
     }
 
     public override void Dispose()
@@ -474,9 +531,12 @@ internal sealed class ScribeCalendarDayTaskState : State<ScribeCalendarDayTask>
     {
         var data = Widget.Data;
         // A fully transparent W would read as the "unset" sentinel, so dimming keeps some alpha.
-        Vector4 color = data.Done ? Widget.TextColor with { W = 0.55f } : Widget.TextColor;
+        var colors = Theme.Of(context).ColorScheme;
+        Vector4 color = ScribeCalendarHover.Text(colors, data.Done ? Widget.TextColor with { W = 0.55f } : Widget.TextColor, hovered);
         Widget line = new RichText(
-            new TextSpan(ScribeDisplayText.Compose(data.Kind, data.Text, data.DisplayName, data.CurrentQuantity, data.TargetQuantity)),
+            new TextSpan(data.IsCraft
+                ? data.Label
+                : ScribeDisplayText.Compose(data.Kind, data.Text, data.DisplayName, data.CurrentQuantity, data.TargetQuantity)),
             new TextStyle { FontSize = Widget.FontSize, Color = color, FontFamily = ScribeTaskFont.ButtonFamily },
             maxLines: 1,
             overflow: TextOverflow.Ellipsis);
@@ -484,17 +544,26 @@ internal sealed class ScribeCalendarDayTaskState : State<ScribeCalendarDayTask>
         if (data.Done)
         {
             float thickness = MathF.Max(1f, Widget.LineHeight * 0.07f);
-            line = new Stack(children: new Widget[]
-            {
-                line,
-                new Positioned(left: 0f, right: 0f, top: Widget.LineHeight / 2f - thickness / 2f, height: thickness,
-                    child: new Container(style: new BoxStyle { Color = color })),
-            });
+            // The row and its loose Flexible let the stack shrink to the text, so the line spans the text only.
+            line = new Row(
+                mainAxisSize: MainAxisSize.Min,
+                children: new Widget[]
+                {
+                    new Flexible(child: new Stack(children: new Widget[]
+                    {
+                        line,
+                        new Positioned(left: 0f, right: 0f, top: Widget.LineHeight / 2f - thickness / 2f, height: thickness,
+                            child: new Container(style: new BoxStyle { Color = color })),
+                    })),
+                });
         }
 
-        return menu.Wrap(new GestureDetector(
-            onTap: _ => Widget.OnTap(),
-            onPress: e => menu.Secondary(e, context),
-            child: new SizedBox(height: Widget.LineHeight, child: line)));
+        return menu.Wrap(new MouseRegion(
+            onEnter: _ => { if (!hovered) SetState(() => hovered = true); },
+            onExit: _ => { if (hovered) SetState(() => hovered = false); },
+            child: new GestureDetector(
+                onTap: _ => Widget.OnTap(),
+                onPress: e => menu.Secondary(e, context),
+                child: new SizedBox(height: Widget.LineHeight, child: line))));
     }
 }

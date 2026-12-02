@@ -829,13 +829,13 @@ set stay applied while it's collapsed — you only need it expanded to *move* a 
 
 > Sending an assignment to a known-but-offline player now works: Task Notice delivery produces a Sealed notice, Local Inboxes delivery lands in the recipient's Inbox on reconnect, and notice-delivered assignments no longer trigger ambient block particles.
 
-- [ ] `000000cc` **Check offline send with Send a Notice.** Host a world open to LAN (or use a dedicated server), have a second player join once and disconnect, restart the server process, open the Assignment Desk, pick the now-offline player with "Send a Notice" delivery, and send a batch — confirm a Sealed Task Notice appears in the Desk's output slot (previously nothing was produced).
+- [ ] `00000244` **Check offline send with Send a Notice.** Host a world open to LAN (or use a dedicated server), have a second player join once and disconnect, restart the server process, open the Assignment Desk, pick the now-offline player with "Send a Notice" delivery, and send a batch — confirm a Sealed Task Notice appears in the Desk's output slot (previously nothing was produced).
       *(fix-offline-assignment-send-validation 4.1)*
       - **Backlogged 2026-10-19**: change closed out before archive; in-game verification not yet done.
-- [ ] `000000cd` **Check offline send with Local Inboxes.** Repeat the offline-player send above with "Local Inboxes" delivery — confirm the recipient sees the new assignment in their Inbox once they reconnect.
+- [ ] `00000245` **Check offline send with Local Inboxes.** Repeat the offline-player send above with "Local Inboxes" delivery — confirm the recipient sees the new assignment in their Inbox once they reconnect.
       *(fix-offline-assignment-send-validation 4.2)*
       - **Backlogged 2026-10-19**: change closed out before archive; in-game verification not yet done.
-- [ ] `000000ce` **Check notice delivery suppresses ambient particles.** Send yourself (or a second player) a Task Notice via "Send a Notice", staying within particle range of a Desk/Lectern/Scriptorium/Chalkboard/Inbox throughout — confirm that once the sealed notice lands in inventory the block's ambient particle does NOT start. Then, without opening an Inbox, walk near a block while a separate Local-Inboxes-delivered assignment is still unseen — confirm that block's particle STILL fires as before.
+- [ ] `00000246` **Check notice delivery suppresses ambient particles.** Send yourself (or a second player) a Task Notice via "Send a Notice", staying within particle range of a Desk/Lectern/Scriptorium/Chalkboard/Inbox throughout — confirm that once the sealed notice lands in inventory the block's ambient particle does NOT start. Then, without opening an Inbox, walk near a block while a separate Local-Inboxes-delivered assignment is still unseen — confirm that block's particle STILL fires as before.
       *(fix-offline-assignment-send-validation 7.2)*
       - **Backlogged 2026-10-19**: change closed out before archive; in-game verification not yet done.
 
@@ -843,7 +843,7 @@ set stay applied while it's collapsed — you only need it expanded to *move* a 
 
 > Known players persist across world reloads so the Assignment Desk picker still lists players who joined earlier but are offline.
 
-- [ ] `000000cf` **Check known player survives world reload.** In a singleplayer world open to LAN, have a second client join and disconnect, close and reopen the world — confirm that player appears in the Assignment Desk's picker.
+- [ ] `00000247` **Check known player survives world reload.** In a singleplayer world open to LAN, have a second client join and disconnect, close and reopen the world — confirm that player appears in the Assignment Desk's picker.
       *(persist-known-players-for-assignment 6.1)*
       - **Backlogged 2026-10-19**: change closed out before archive; in-game verification not yet done.
 
@@ -851,7 +851,7 @@ set stay applied while it's collapsed — you only need it expanded to *move* a 
 
 > Accepting an assignment via the Inbox tab consumes a matching sealed Task Notice still held in inventory.
 
-- [ ] `000000d0` **Check notice vanishes on Inbox accept.** Seal a notice, then accept the same assignment via the Inbox tab while still holding the notice — confirm the notice disappears from inventory immediately, with no further interaction needed.
+- [ ] `00000248` **Check notice vanishes on Inbox accept.** Seal a notice, then accept the same assignment via the Inbox tab while still holding the notice — confirm the notice disappears from inventory immediately, with no further interaction needed.
       *(consume-tasknotice-on-inbox-accept 4.2)*
       - **Backlogged 2026-10-19**: change closed out before archive; in-game verification not yet done.
 
@@ -859,25 +859,25 @@ set stay applied while it's collapsed — you only need it expanded to *move* a 
 
 > A non-recipient tapping Accept on a Task Notice gets a confirm popup before the assignment is redirected to them.
 
-- [ ] `000000d1` **Check Cancel leaves notice untouched.** Hold a sealed notice addressed to another player, tap Accept, then Cancel on the popup — confirm the notice stays sealed and unconsumed, no packet is sent, and the notice dialog is still open. Then repeat and Confirm — confirm it proceeds exactly like the recipient Accept path (destination placement, item consumed).
+- [ ] `00000249` **Check Cancel leaves notice untouched.** Hold a sealed notice addressed to another player, tap Accept, then Cancel on the popup — confirm the notice stays sealed and unconsumed, no packet is sent, and the notice dialog is still open. Then repeat and Confirm — confirm it proceeds exactly like the recipient Accept path (destination placement, item consumed).
       *(add-task-notice-redirect-confirm 3.4)*
       - **Backlogged 2026-10-19**: change closed out before archive; in-game verification not yet done.
-- [ ] `000000d2` **Check redirect trace and Inbox silence.** After a confirmed redirect, check the original recipient's Inbox — confirm it shows no record at all of the redirected notice. Check the redirected-to player's own Inbox — confirm it shows the new detail line naming both players.
+- [ ] `0000024a` **Check redirect trace and Inbox silence.** After a confirmed redirect, check the original recipient's Inbox — confirm it shows no record at all of the redirected notice. Check the redirected-to player's own Inbox — confirm it shows the new detail line naming both players.
       *(add-task-notice-redirect-confirm 4.3)*
       - **Backlogged 2026-10-19**: change closed out before archive; in-game verification not yet done.
-- [ ] `000000d3` **Check full redirect flow.** Run: recipient Accept (unchanged), recipient Decline (unchanged), non-recipient Decline (silently ignored), non-recipient Accept with Cancel (no-op), non-recipient Accept with Confirm (redirect succeeds, history trace visible, original recipient's Inbox stays silent).
+- [ ] `0000024b` **Check full redirect flow.** Run: recipient Accept (unchanged), recipient Decline (unchanged), non-recipient Decline (silently ignored), non-recipient Accept with Cancel (no-op), non-recipient Accept with Confirm (redirect succeeds, history trace visible, original recipient's Inbox stays silent).
       *(add-task-notice-redirect-confirm 5.2)*
       - **Backlogged 2026-10-19**: change closed out before archive; in-game verification not yet done.
 
 ## remove-dead-code
 
-- [x] `000000d4` **Check Clockmaker timer and HUD pinning after dead-code removal.** Open the Clockmaker's Notebook Timer tab, set a timer and watch it count down; then pin and unpin a task on the HUD.
+- [x] `0000024c` **Check Clockmaker timer and HUD pinning after dead-code removal.** Open the Clockmaker's Notebook Timer tab, set a timer and watch it count down; then pin and unpin a task on the HUD.
       *(remove-dead-code 3.2)*
       - **Confirmed 2026-10-21**: timer works fully; pinning and unpinning work fully.
 
 ## add-tablet-style-facade
 
-- [x] `000000d5` **Check all 10 tablet variants after the TabletStyle facade.** Open a red, blue and fire tablet in each of wet, hard and fired, plus a wax tablet. Confirm the ink, backdrop, glow, Quest Link color and layout look as before.
+- [x] `0000024d` **Check all 10 tablet variants after the TabletStyle facade.** Open a red, blue and fire tablet in each of wet, hard and fired, plus a wax tablet. Confirm the ink, backdrop, glow, Quest Link color and layout look as before.
       *(add-tablet-style-facade 3.2)*
       - **Confirmed 2026-10-25**: all 10 variants (red/blue/fire in wet, hard, fired, plus wax) look as before.
 
@@ -1048,11 +1048,13 @@ set stay applied while it's collapsed — you only need it expanded to *move* a 
 > assignment; `00000119` and `00000120` together with one notice. One two-player session where a
 > second player holds a Lectern's editor open also covers `000000f4`, `00000104` and `00000117`.
 
-- [ ] `00000118` **A dated task keeps its due date through a local-inbox assignment.** Date a task in a Notebook (for example three days ahead), stage that Notebook on the Assignment Desk and confirm the staged row shows the chip (the staged rows offer no date entries). Send it, with a second undated task, to another player by local inbox. The sender's Sent Assignment History row and the recipient's Inbox row show the due date on a second line under the task text ("in 3 days" and the date), also on a collapsed row, and expanding and collapsing the row still animates normally; the undated one stays one line with no chip. Accept it: the placed task in the recipient's Notebook shows the same chip under the text with the assigned-info marker still at the row's leading edge, and its Pin Tab and HUD rows (after pinning) show it too.
+- [x] `00000118` **A dated task keeps its due date through a local-inbox assignment.** Date a task in a Notebook (for example three days ahead), stage that Notebook on the Assignment Desk and confirm the staged row shows the chip (the staged rows offer no date entries). Send it, with a second undated task, to another player by local inbox. The sender's Sent Assignment History row and the recipient's Inbox row show the due date on a second line under the task text ("in 3 days" and the date), also on a collapsed row, and expanding and collapsing the row still animates normally; the undated one stays one line with no chip. Accept it: the placed task in the recipient's Notebook shows the same chip under the text with the assigned-info marker still at the row's leading edge, and its Pin Tab and HUD rows (after pinning) show it too.
       *(add-assigned-task-dates 3.1, 3.3, 3.4, 4.4)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
 
-- [ ] `00000119` **A dated task keeps its due date through a Task Notice.** With the server set to deliver by notice (or the Send a Notice toggle), send a dated task. The Sent History row shows the due date before the notice is picked up; opening the sealed notice shows the chip on its row; accepting it (also as a different holder through the redirect confirmation) places the task with the same due date. Repeat with one notice holding a dated and an undated task: the dialog shows a chip on the dated row only, and Accept places each with its own due date.
+- [x] `00000119` **A dated task keeps its due date through a Task Notice.** With the server set to deliver by notice (or the Send a Notice toggle), send a dated task. The Sent History row shows the due date before the notice is picked up; opening the sealed notice shows the chip on its row; accepting it (also as a different holder through the redirect confirmation) places the task with the same due date. Repeat with one notice holding a dated and an undated task: the dialog shows a chip on the dated row only, and Accept places each with its own due date.
       *(add-assigned-task-dates 3.4, 4.4)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
 
 - [x] `0000011a` **The assignee cannot change an assigned task's due date.** Right-click an accepted dated assigned task in the read view, in the editor, and on the Pin Tab: no Add date, Change date, Clear date or Repeat yearly in any of them. Edit and save the document and confirm the due date is unchanged. Send a task that repeats yearly and confirm the placed task has the due date but no Repeat yearly state.
       *(add-assigned-task-dates 3.2, 3.5, 4.4)*
@@ -1070,34 +1072,48 @@ set stay applied while it's collapsed — you only need it expanded to *move* a 
       *(add-assigned-task-dates 3.1, 3.4, 4.4)*
       - **Confirmed 2026-11-17** (submission 2026-11-17T16-37-54): "(no note)"
 
-- [ ] `0000011e` **An assigned task sent on goes out undated.** As the assignee, stage a Notebook holding an accepted dated assigned task: its staged row shows no chip. Send it to a third player: their Inbox row and the placed task have no due date.
+- [x] `0000011e` **An assigned task sent on goes out undated.** As the assignee, stage a Notebook holding an accepted dated assigned task: its staged row shows no chip. Send it to a third player: their Inbox row and the placed task have no due date.
       *(add-assigned-task-dates 2.1, 3.4, 4.4)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
 
-- [ ] `0000011f` **A finished assigned task's pin reports a refused date.** Pin an accepted dated assigned task, complete it (with the Keep policy so the pin stays), then right-click its Pin Tab row. If a date entry is offered, choose it: the date does not change and an in-game error says the date can't be changed. (If no entry is offered, note that.)
+- [x] `0000011f` **A finished assigned task's pin reports a refused date.** Pin an accepted dated assigned task, complete it (with the Keep policy so the pin stays), then right-click its Pin Tab row. If a date entry is offered, choose it: the date does not change and an in-game error says the date can't be changed. (If no entry is offered, note that.)
       *(add-assigned-task-dates 2.5, 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
 
-- [ ] `00000120` **The notice dialog shows the due date.** Open a sealed Task Notice for a dated task as its holder: the dialog row shows the chip in your Date order. Change your Date order setting, reopen the notice and confirm the chip follows it.
+- [x] `00000120` **The notice dialog shows the due date.** Open a sealed Task Notice for a dated task as its holder: the dialog row shows the chip in your Date order. Change your Date order setting, reopen the notice and confirm the chip follows it.
       *(add-assigned-task-dates 3.4, 4.4)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
 
-- [ ] `00000121` **An unchecked assigned task stays Overdue and the assignee cannot clear it.** Accept a dated assignment and let its due date pass (or send one dated in the past). The row, its Pin Tab row and its HUD row show "Overdue (N days)" and the assignee has no way to clear or change the date. (Known and accepted: the assigner fixes it only by cancelling and resending.)
+- [x] `00000121` **An unchecked assigned task stays Overdue and the assignee cannot clear it.** Accept a dated assignment and let its due date pass (or send one dated in the past). The row, its Pin Tab row and its HUD row show "Overdue (N days)" and the assignee has no way to clear or change the date. (Known and accepted: the assigner fixes it only by cancelling and resending.)
       *(add-assigned-task-dates 4.4)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
 
-## calendar-changes-backlog
+## calendar-carryover
 
-> Unverified leftovers from the calendar changes, written here as Backlogged before those
-> changes were archived. Everything else in them is implemented and covered by the items above.
+> Leftovers from calendar changes that were archived before in-game verification.
 
 - [ ] `00000122` **A dated repeating task completes like any task under each policy.** Set the completion policy to Keep, Sink, Unpin and UnpinSink in turn. Under each, check a pinned dated task that repeats yearly, and also one under a Bound parent. Confirm each acts exactly as it does for a non-repeating task. Under Delete it is already covered by an automated test.
       *(add-notebook-task-dating 6.1)*
-      - **Backlogged 2026-11-17**: change archived before in-game verification; only the Delete policy has automated coverage.
+      - **Obsolete 2026-12-01**: repeating tasks now create a next instance when completed (add-repeat-cadences), so a yearly task no longer acts exactly like a non-repeating one; the completion policies are covered by the add-repeat-cadences items.
 
-- [ ] `00000123` **A dated row collapses from its full height.** Delete a dated row and unpin a dated row on the Pin Tab, and check a dated pinned task on the HUD under the Delete policy. Confirm each row collapses from its full height (chip included) with no jump.
-      *(add-pinned-task-dates 4.2, 5.2)*
-      - **Backlogged 2026-11-17**: change archived before in-game verification.
-
-- [ ] `00000124` **HUD sizing with several dated rows.** Pin several dated tasks with wrapped chips. Anchor the HUD to each corner and reach the row-count limit. Confirm rows stay inside the HUD and nothing clips or overlaps.
-      *(add-pinned-task-dates 5.6)*
-      - **Backlogged 2026-11-17**: change archived before in-game verification.
+- [x] `00000165` **Collapse a deleted dated row.** Delete a dated row on the Pin Tab: the row collapses from its full height, chip included, with no jump. *(add-pinned-task-dates 4.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [x] `00000166` **Collapse an unpinned dated row.** Unpin a dated row on the Pin Tab: the row collapses from its full height with no jump. *(add-pinned-task-dates 4.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [x] `00000167` **Collapse a HUD row under Delete.** Set the Completion Policy to Delete and check a dated pinned task on the HUD: the row collapses from its full height with no jump. *(add-pinned-task-dates 5.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [x] `00000168` **Pin several dated rows.** Pin several dated tasks with wrapped chips: every row stays inside the HUD, with no clipping or overlap. *(add-pinned-task-dates 5.6)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [x] `00000169` **Anchor the HUD top left.** With several dated pins, anchor the HUD to the top-left corner: rows stay inside the HUD. *(add-pinned-task-dates 5.6)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [x] `0000016a` **Anchor the HUD top right.** With several dated pins, anchor the HUD to the top-right corner: rows stay inside the HUD. *(add-pinned-task-dates 5.6)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [x] `0000016b` **Anchor the HUD bottom left.** With several dated pins, anchor the HUD to the bottom-left corner: rows stay inside the HUD. *(add-pinned-task-dates 5.6)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [x] `0000016c` **Anchor the HUD bottom right.** With several dated pins, anchor the HUD to the bottom-right corner: rows stay inside the HUD. *(add-pinned-task-dates 5.6)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [x] `0000016d` **Reach the HUD row limit.** Pin dated tasks up to the HUD's row-count limit: nothing clips or overlaps. *(add-pinned-task-dates 5.6)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
 
 ## add-date-reminders
 
@@ -1141,54 +1157,518 @@ set stay applied while it's collapsed — you only need it expanded to *move* a 
       *(add-date-reminders 3.2)*
       - **Confirmed 2026-11-17** (submission 2026-11-17T20-38-38): "(no note)"
 
-
 ## add-calendar-block
-
-> The Calendar block is creative only (search "Calendar") and uses placeholder art, a recoloured chalkboard. Clicking a day or a task does nothing yet by design; tasks are written in the Edit tab.
-
-- [ ] `00000130` **Place and open.** Place a Calendar against a wall on each of the four sides, then right-click it: it hangs like a Chalkboard, faces outward, can be walked through, breaks when its wall is removed, and opens on a Calendar view (task list left, month right) with the Edit, Pinned and Guest Book tabs still in the nav column.
-      *(add-calendar-block 2.2, 4.1)*
-
-- [ ] `00000131` **Month view layout.** Open a Calendar: the title shows the month name and year (Year 1 is the first), one box per day wrapped into rows, today's box has an accent border; Today, `<` and `>` sit on one row left of the title. Click `>` through the end of a year and `<` back: the year rolls over, and Today returns you to today's month.
-      *(add-calendar-block 4.3)*
-
-- [ ] `00000132` **Fill it with dated tasks.** In the Edit tab add several tasks, then date them from the row menu (some today, some earlier, some later, two on one day, one checked, one left undated). Back in the Calendar view each dated task shows on its day in the month, a checked one dimmed with a line through it, and a day with more tasks than fit shows "+N more".
-      *(add-calendar-block 4.3, 4.4)*
-
-- [ ] `00000133` **List order and Undated.** The list on the left orders tasks by date, earliest first, each with its date chip, and the undated ones sit last under an "Undated" heading. Complete and pin a task from the list: the checkbox and pin work as in a Lectern's read view.
-      *(add-calendar-block 4.2)*
 
 - [x] `00000134` **Each filter.** Click each pill (All, Today, Upcoming, Past, Overdue, Completed, Incomplete, Undated): the list shows the right tasks and the counts in the pills match. A task whose chip says "Due today" is under Today only; an unchecked past task is under Past and Overdue; a checked past task is under Past and Completed. A filter with nothing shows the empty message.
       *(add-calendar-block 4.2)*
       - **Confirmed 2026-11-18** from the user's screenshot of a live Calendar: the pills show counts (Today 1, Upcoming 2, Past 2, Overdue 1, Completed 1, Incomplete 5, Undated 1) that agree with the month view (a checked task struck through on yesterday, today's task, tomorrow's), and the Today filter lists only the task whose chip reads "Due today". Past includes every task dated before today whether or not it is checked; Overdue is the unchecked ones among them, so the two counts differ by the checked past task. The empty-filter message was seen earlier on an empty calendar.
 
-- [ ] `00000135` **Right-click menu.** Right-click a task in the list and a task on a day: the usual menu opens (Add or Change date, Clear date, Pin, Delete). Add a date to an undated task from the list: it moves from Undated to its day. Left-clicking an empty day or a task does nothing.
-      *(add-calendar-block 4.4)*
-
-- [ ] `00000136` **Completing never deletes.** Set your Completion Policy to Delete (Scribe Settings), then check a calendar task in the list, from the HUD after pinning it, and from the Pin Tab: the task stays on the calendar, checked and struck through on its day, never removed. Check a task in a Chalkboard or Lectern under Delete for comparison: it is removed there.
-      *(add-calendar-block 3.1, 3.2)*
-
-- [ ] `00000137` **Month and filter survive tabs; day change.** Browse to another month and pick a filter, switch to Pinned and back: the same month and filter show. Leave the Calendar open while the in-game day changes (advance time): today's border and the chips update without reopening. Also try a world with a different days-per-month setting if you have one: the grid wraps to that many days.
-      *(add-calendar-block 4.1, 4.3)*
-- [ ] `00000138` **Click a day to filter.** Click a day's number (or a task on it): the list shows only that day's tasks, the box gets a heavier border and every filter pill goes inactive. Click it again (or a pill) to clear. Change months with a day selected, then come back: the highlight returns on that month.
-      *(add-calendar-block 4.5)*
+- [x] `0000016e` **Hang it on a wall.** Place a Calendar against a wall: it hangs flat on the wall, facing outward, like a Chalkboard. *(add-calendar-block 2.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [x] `0000016f` **Walk through it.** Walk into a placed Calendar: you pass through it. *(add-calendar-block 2.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [x] `00000170` **Break its wall.** Break the block a Calendar hangs on: the Calendar breaks with it. *(add-calendar-block 2.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [x] `00000171` **Open the view.** Right-click a Calendar: it opens on the Calendar view, task list on the left and month on the right. *(add-calendar-block 4.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [x] `00000172` **Find the tabs.** With a Calendar open, look at the nav column: Edit, Pinned and Guest Book tabs are there. *(add-calendar-block 4.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [x] `00000173` **Read the title.** Look at the month title: it shows the month name and the year, and the first year is Year 1. *(add-calendar-block 4.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [x] `00000174` **Spot today.** Look at the month grid: today's box has an accent border. *(add-calendar-block 4.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [x] `00000175` **Roll the year forward.** Click > through the last month of a year: the next year's first month shows. *(add-calendar-block 4.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [x] `00000176` **Roll the year back.** Click < back through the first month of a year: the previous year's last month shows. *(add-calendar-block 4.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [x] `00000177` **Return to today.** Browse to another month, then click Today: today's month shows. *(add-calendar-block 4.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [x] `00000178` **Date a task.** In the Edit tab, add a task and give it a date from the row menu: back in the Calendar view it shows on its day. *(add-calendar-block 4.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [x] `00000179` **Check a dated task.** Check a dated task: on its day it looks dimmed with a line through it. *(add-calendar-block 4.4)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [x] `0000017a` **Crowd a day.** Put more tasks on one day than fit in its box: the box shows "+N more". *(add-calendar-block 4.4)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [x] `0000017b` **Read the list order.** Look at the task list: dated tasks run earliest first, each with a date chip. *(add-calendar-block 4.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [x] `0000017c` **Find Undated.** Add an undated task: it sits last in the list under an "Undated" heading. *(add-calendar-block 4.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [x] `0000017d` **Check from the list.** Click a task's checkbox in the list: it checks, as in a Lectern's read view. *(add-calendar-block 4.2)*
+      - **Still broken 2026-12-01:** the checkbox works, but the strike-through on a checked list row runs the full row width instead of only through the text (screenshots/../2026-12-01T17-38-43-0000017d.png, submission 2026-12-01T17-44-10).
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "Fixed!"
+- [x] `0000017e` **Pin from the list.** Click a task's pin in the list: it pins, as in a Lectern's read view. *(add-calendar-block 4.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [x] `0000017f` **Right-click a list task.** Right-click a task in the list: the menu opens with Add or Change date, Clear date, Pin and Delete. *(add-calendar-block 4.4)*
+      - **Still broken 2026-12-01:** right-clicking a list task opens the menu away from the click point, as if anchored to the task on the month grid instead (submission 2026-12-01T17-44-10).
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "Fixed!"
+- [x] `00000180` **Right-click a day task.** Right-click a task on a day: the same menu opens. *(add-calendar-block 4.4)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [x] `00000181` **Date from the list.** Add a date to an undated task from the list menu: it moves from Undated to its day. *(add-calendar-block 4.4)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [ ] `00000182` **Complete under Delete.** Set your Completion Policy to Delete (Scribe Settings) and check a task in the Calendar list: it stays, checked and struck through on its day. *(add-calendar-block 3.1)*
+      - **Obsolete 2026-12-01**: the Calendar now follows the Completion Policy, so Delete removes a Calendar task like everywhere else (refine-calendar-polish); replaced by the "Delete removes a Calendar task" items below.
+- [ ] `00000183` **Complete from the HUD.** Under Delete, pin a Calendar task and check it on the HUD: it stays on the Calendar, checked. *(add-calendar-block 3.2)*
+      - **Obsolete 2026-12-01**: the Calendar now follows the Completion Policy, so Delete removes a Calendar task like everywhere else (refine-calendar-polish); replaced by the "Delete removes a Calendar task" items below.
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [ ] `00000184` **Complete from the Pin Tab.** Under Delete, check a pinned Calendar task on the Pin Tab: it stays on the Calendar, checked. *(add-calendar-block 3.2)*
+      - **Obsolete 2026-12-01**: the Calendar now follows the Completion Policy, so Delete removes a Calendar task like everywhere else (refine-calendar-polish); replaced by the "Delete removes a Calendar task" items below.
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [x] `00000185` **Compare a Chalkboard.** Under Delete, check a task on a Chalkboard: it is removed there. *(add-calendar-block 3.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [x] `00000186` **Keep the month.** Browse to another month, switch to Pinned and back: the same month shows. *(add-calendar-block 4.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [x] `00000187` **Keep the filter.** Pick a filter pill, switch to Pinned and back: the same filter is active. *(add-calendar-block 4.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [x] `00000188` **Pass a day.** Leave the Calendar open and advance the in-game day: today's border and the chips update without reopening. *(add-calendar-block 4.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [ ] `00000189` **Try another month length.** Open a Calendar in a world with a different days-per-month setting: the grid wraps to that many days. *(add-calendar-block 4.3)*
+      - **Backlogged 2026-12-01** (submission 2026-12-01T18-38-09): you will leave this one to players; needs a world with a different days-per-month setting.
+- [x] `0000018a` **Click a day number.** Click a day's number: the list shows only that day's tasks and the box gets a heavier border. *(add-calendar-block 4.5)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [x] `0000018b` **Clear the day.** Click the selected day's number again: the filter clears. *(add-calendar-block 4.5)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
+- [x] `0000018c` **Return to a selected day.** Select a day, change months, then come back: the highlight returns on that month. *(add-calendar-block 4.5)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T17-44-10): "(no note)"
 
 ## add-calendar-day-click
 
-- [ ] `00000139` **Click the empty part of a day.** Click blank space inside a day box (not its number, not a task): a popup titled "New task: <date>" opens with a text field already focused. Type text and press Enter (or click Create): the popup closes, the list filters to that day and the task shows on that day. *(add-calendar-day-click 3.1, 3.2)*
-- [ ] `0000013a` **Cancel and blank create.** Open the popup, then press Escape, click Cancel, or click outside the card: nothing is created and the previous filter stays. With an empty field, Enter and Create do nothing. *(add-calendar-day-click 3.1)*
-- [ ] `0000013b` **Click a task and the number.** Left-click a task on a day: the list filters to that day (no menu, no toggle). Right-click it: the row menu still opens. Click the number or a task of the already-selected day: the filter clears. *(add-calendar-day-click 1.2)*
-- [ ] `0000013c` **Create under a lock.** With a second player holding the Edit tab, click empty space in a day, then try creating: you get the "in use" message and no task appears. Also check a crowded day (many tasks): the number and tasks still filter, and any free pixel creates. *(add-calendar-day-click 2.2, 5.2)*
-
+- [x] `0000018d` **Open the create popup.** Click blank space inside a day box: a popup titled "New task: <date>" opens with its text field focused. *(add-calendar-day-click 3.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `0000018e` **Create with Enter.** Type text in the popup and press Enter: the popup closes and the task shows on that day. *(add-calendar-day-click 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `0000018f` **Create with the button.** Type text in the popup and click Create: the popup closes and the task shows on that day. *(add-calendar-day-click 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `00000190` **Cancel with Escape.** Open the popup and press Escape: nothing is created. *(add-calendar-day-click 3.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `00000191` **Cancel with the button.** Open the popup and click Cancel: nothing is created. *(add-calendar-day-click 3.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `00000192` **Cancel by clicking out.** Open the popup and click outside the card: nothing is created. *(add-calendar-day-click 3.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `00000193` **Enter on blank text.** Open the popup and press Enter with an empty field: nothing happens. *(add-calendar-day-click 3.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `00000194` **Create on blank text.** Open the popup and click Create with an empty field: nothing happens. *(add-calendar-day-click 3.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `00000195` **Click a day's task.** Left-click a task on a day: the list filters to that day, with no menu and no toggle. *(add-calendar-day-click 1.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `00000196` **Right-click a day's task.** Right-click a task on a day: the row menu opens. *(add-calendar-day-click 1.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `00000197` **Click the selected number.** Click the number of the already-selected day: the filter clears. *(add-calendar-day-click 1.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [ ] `00000198` **Create under a lock.** While a second player holds the Edit tab, click a day and try to create: you get the "in use" message and no task appears. *(add-calendar-day-click 2.2)*
+      - **Backlogged 2026-12-01** (submission 2026-12-01T18-38-09): needs a second player holding the Edit tab; left for players to test.
+- [x] `00000199` **Filter a crowded day.** On a day crowded with tasks, click its number: the list filters to that day. *(add-calendar-day-click 5.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `0000019a` **Create on a crowded day.** On a crowded day, click any free pixel in its box: the create popup opens. *(add-calendar-day-click 5.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
 
 ## add-calendar-typed-create
 
-- [ ] `0000013d
-0000013e
-0000013f
-00000140
-00000141` **Caret and Cancel.** Click empty space in a day: the popup shows the text field, Cancel, Create and a caret. Open the caret: it lists Add Item Tracker, Add Link and Add Crafting Task. Create with typed text still makes a plain Task on that day. *(add-calendar-typed-create 3.1)*
-- [ ] `` **Arm a day.** Pick Add Link in the caret: the Handbook opens with its search focused, the popup stays open with "Pick an item in the Handbook." and only Cancel. Click Cancel: the popup closes. Then pick a Handbook item and click Add to Scribe: it goes through the normal editor flow (the day was forgotten). *(add-calendar-typed-create 3.2)*
-- [ ] `` **Add to the day.** With a day armed, click Add to Scribe on an item page, or Add Link on a guide page: the row lands on the clicked day with its date chip, the popup closes, the list filters to that day, and the Calendar never switches to the Edit tab or takes the lock. The caret entry you chose does not decide the kind, the Handbook button does. A second Handbook add afterwards goes through the normal flow. *(add-calendar-typed-create 3.3)*
-- [ ] `` **Craft on a day.** With a day armed, click Add Crafting Task on an item with a recipe: the Craft row is undated and its ingredient Trackers each show the day's date. *(add-calendar-typed-create 3.3)*
-- [ ] `` **Escape, lock and Notebook.** With a day armed, press Escape and close the Calendar: the day is forgotten. With another player holding the Edit tab, arm a day and add from the Handbook: you get the "in use" message and nothing appears. A Notebook's Add to Scribe is unchanged. *(add-calendar-typed-create 3.2, 3.3)*
+- [x] `0000019b` **See the popup controls.** Click blank space in a day: the popup shows the text field, Cancel, Create and a caret. *(add-calendar-typed-create 3.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `0000019c` **Open the caret.** Click the caret: it lists Add Item Tracker, Add Link and Add Crafting Task. *(add-calendar-typed-create 3.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `0000019d` **Create typed text.** Type text and click Create: a plain Task is made on that day. *(add-calendar-typed-create 3.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `0000019e` **Arm a day.** Pick Add Link in the caret: the Handbook opens with its search focused. *(add-calendar-typed-create 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `0000019f` **Read the armed popup.** With a day armed, look at the popup: it stays open with "Pick an item in the Handbook." and only Cancel. *(add-calendar-typed-create 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001a0` **Cancel an armed day.** With a day armed, click Cancel: the popup closes. *(add-calendar-typed-create 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001a1` **Add an item to a day.** With a day armed, click Add to Scribe on an item page: the row lands on the clicked day with its date chip and the popup closes. *(add-calendar-typed-create 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001a2` **Add a link to a day.** With a day armed, click Add Link on a guide page: the link row lands on the clicked day. *(add-calendar-typed-create 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001a3` **Stay off the Edit tab.** After adding to a day, look at the Calendar: it did not switch to the Edit tab or take the lock. *(add-calendar-typed-create 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001a4` **Add a second time.** After one add to a day, click Add to Scribe again: it goes through the normal editor flow. *(add-calendar-typed-create 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001a5` **Craft on a day.** With a day armed, click Add Crafting Task on an item with a recipe: the Craft row shows the day's date and its ingredient Trackers show none. *(add-calendar-typed-create 3.3)*
+      - **Still broken 2026-12-01:** (submission 2026-12-01T18-38-09) "This is actually the opposite of where I want the date to go. The top level task should be showing the date, not the ingredients." Fixed by `add-craft-task-dates`; retest.
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "Fixed now"
+- [x] `000001a6` **Forget on Escape.** With a day armed, press Escape: the day is forgotten. *(add-calendar-typed-create 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001a7` **Forget on close.** With a day armed, close the Calendar: the day is forgotten. *(add-calendar-typed-create 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [ ] `000001a8` **Add under a lock.** While another player holds the Edit tab, arm a day and add from the Handbook: you get the "in use" message and nothing appears. *(add-calendar-typed-create 3.3)*
+      - **Backlogged 2026-12-01** (submission 2026-12-01T18-38-09): needs a second player holding the Edit tab; left for players to test.
+- [x] `000001a9` **Add from a Notebook.** Click Add to Scribe with a Notebook: it behaves as before. *(add-calendar-typed-create 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+
+## add-calendar-year-view
+
+- [x] `000001aa` **Open the year view.** Click Year in the month header: the right side shows twelve small months for the viewed year. *(add-calendar-year-view 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001ab` **Read the button.** In the year view, look at the header button: it now reads Month. *(add-calendar-year-view 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001ac` **Return to the month.** Click Month: the month you were viewing shows again. *(add-calendar-year-view 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001ad` **Reopen in month view.** Close and reopen the Calendar: it starts in the month view. *(add-calendar-year-view 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001ae` **Keep the list.** Open the year view with a day selected: the list and the selected day are unchanged. *(add-calendar-year-view 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001af` **Highlight a dated day.** Put one task on a day: its year-view cell gets the highlight fill. *(add-calendar-year-view 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001b0` **Highlight a busy day.** Put several tasks, one checked, on another day: it gets the same single fill and no task text appears. *(add-calendar-year-view 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001b1` **Skip undated rows.** Add an undated task and a note: no cell gets a highlight from them. *(add-calendar-year-view 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001b2` **Check a light backdrop.** On a light board, check the highlight fill and the today border are visible. *(add-calendar-year-view 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001b3` **Check a dark backdrop.** On a dark board, check the highlight fill and the today border are visible; if either vanishes, say so. *(add-calendar-year-view 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001b4` **See today's border.** In the year view, look at today's cell: it has the accent border in its month. *(add-calendar-year-view 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001b5` **See the selected border.** Select a day, then open the year view: the selected day has the heavier border in its month. *(add-calendar-year-view 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001b6` **Borders over a fill.** Look at a highlighted cell that is today or selected: the border shows over the fill. *(add-calendar-year-view 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001b7` **Click a year-view day.** Click a day in the year view: the month view opens on that month with the day selected and the list filtered. *(add-calendar-year-view 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001b8` **Click the selected day.** Click the already-selected day in the year view: it stays selected. *(add-calendar-year-view 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001b9` **Click a month name.** Click a month's name in the year view: that month opens with no day selected. *(add-calendar-year-view 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001ba` **Clear the popup.** Open the create popup, then click Year: the popup closes and nothing is created. *(add-calendar-year-view 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001bb` **Clear an armed day.** Arm a day from the caret, click Year, then add from the Handbook: it goes through the normal flow. *(add-calendar-year-view 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001bc` **Step the year.** Click > in the year view: the year moves forward by one. *(add-calendar-year-view 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001bd` **Stop at Year 1.** Click < in the year view until Year 1: it stops there. *(add-calendar-year-view 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001be` **Stop at Year 255.** Click > in the year view until Year 255: it stops there. *(add-calendar-year-view 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001bf` **Today in the year view.** Browse to another year, then click Today: today's year shows. *(add-calendar-year-view 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001c0` **Cap the month view.** In the month view, click > until Year 255: it stops there. *(add-calendar-year-view 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001c1` **Cap the date picker.** In the date picker, step the year up: it stops at Year 255. *(add-calendar-year-view 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001c2` **Keep the year.** In the year view, switch to Edit or Pinned and back: the same year shows. *(add-calendar-year-view 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001c3` **Pass a day here.** Leave the year view open across an in-game day change: today's border moves. *(add-calendar-year-view 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [ ] `000001c4` **Read 30-day numbers.** Open the year view on a 30-days-per-month world: the day numbers appear only when legible and the cells stay clickable. *(add-calendar-year-view 3.3)*
+      - **Backlogged 2026-12-01** (submission 2026-12-01T18-38-09): needs a 30-days-per-month world; left for players to test.
+- [x] `000001c5` **Fit the default world.** On the default world, check the year view's cell size and that the twelve months fit the pane. *(add-calendar-year-view 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+
+## add-calendar-hover-affordances
+
+- [x] `000001c6` **Read the arrows.** In the month view, look at the previous and next arrows: they show glyphs only, side by side with no gap. *(add-calendar-hover-affordances 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001c7` **Hover an arrow.** Hover one arrow: a faint circle appears behind that arrow only. *(add-calendar-hover-affordances 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001c8` **Click the arrows.** Click each arrow in the month view: the month moves. *(add-calendar-hover-affordances 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001c9` **Click year arrows.** Click each arrow in the year view: the year moves. *(add-calendar-hover-affordances 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001ca` **Hover a day number.** In the month view, hover a day number: its color changes and returns when you leave. *(add-calendar-hover-affordances 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001cb` **Hover a task line.** In the month view, hover a task line: its color changes and returns when you leave. *(add-calendar-hover-affordances 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001cc` **Hover a year number.** In the year view, hover a day cell's number: it changes color. *(add-calendar-hover-affordances 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001cd` **Hover a day box.** Hover a month-view day rectangle: the fill shifts slightly. *(add-calendar-hover-affordances 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001ce` **Hover a year cell.** Hover a year-view cell: the fill shifts, and a highlighted cell still reads as highlighted. *(add-calendar-hover-affordances 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001cf` **Check hover legibility.** On the light board, hover a day box: the text stays legible. *(add-calendar-hover-affordances 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [x] `000001d0` **Hover through a rebuild.** Rest the pointer on a day and click a filter pill with the other hand: the hover appearance holds or recovers on the next move. *(add-calendar-hover-affordances 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T18-38-09): "(no note)"
+- [ ] `000001d1` **Hover on 30 days.** On a 30-day world, hover cells in the year view: it stays responsive. *(add-calendar-hover-affordances 3.3)*
+      - **Backlogged 2026-12-01** (submission 2026-12-01T18-38-09): needs a 30-days-per-month world; left for players to test.
+
+## add-calendar-day-filter-pill
+
+- [x] `000001d2` **Create without filtering.** Click empty space in a day, type a task and click Create: it appears on that day and the list filter stays as it was. *(add-calendar-day-filter-pill 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001d3` **Keep a selected day.** With a day selected, create a task on another day: the selected day stays selected. *(add-calendar-day-filter-pill 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001d4` **Add from the Handbook.** From the popup caret pick Tracker, Link or Craft and add one from the Handbook: it lands on that day and the filter is unchanged. *(add-calendar-day-filter-pill 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001d5` **See the day pill.** Click a day's number: a pill like "1 April, Year 2" appears last, active, with the other pills inactive. *(add-calendar-day-filter-pill 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001d6` **Clear with the pill.** Click the day pill: the day clears and the pill disappears. *(add-calendar-day-filter-pill 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001d7` **See it in the year view.** Pick a day, then open the year view: the day pill is still there. *(add-calendar-day-filter-pill 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001d8` **See it on another month.** Pick a day, then browse to another month: the day pill is still there. *(add-calendar-day-filter-pill 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001d9` **Read a month-end label.** Pick a month's last day: the pill shows the right day, month name and year. *(add-calendar-day-filter-pill 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001da` **Match the Guest Book.** Compare the pill's date text with the Guest Book's: they match. *(add-calendar-day-filter-pill 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001db` **Follow Date order.** Change the Date order setting: the pill's date follows it. *(add-calendar-day-filter-pill 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001dc` **Wrap a long label.** Pick a day with a long date label: it wraps to its own line without overflow. *(add-calendar-day-filter-pill 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+
+## add-repeat-cadences
+
+- [x] `000001dd` **Choose Daily.** Right-click a dated task, open Repeat and choose Daily: it applies at once and the menus close. *(add-repeat-cadences 1.9)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001de` **Choose Monthly.** Choose Repeat, then Monthly: it applies at once and the menus close. *(add-repeat-cadences 1.9)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001df` **Choose Yearly.** Choose Repeat, then Yearly: it applies at once and the menus close. *(add-repeat-cadences 1.9)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001e0` **Choose Does not repeat.** On a repeating task choose Repeat, then Does not repeat: the repeat clears. *(add-repeat-cadences 1.9)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001e1` **See the marked entry.** Reopen the menu on a repeating task: the matching Repeat entry is marked. *(add-repeat-cadences 1.9)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001e2` **Set every 14 days.** Choose Custom, set every 14 days and apply: the task repeats every 14 days. *(add-repeat-cadences 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001e3` **End: Never.** In Custom, choose Ends Never and apply: the series has no end. *(add-repeat-cadences 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001e4` **End: On a date.** In Custom, choose Ends On a date, set it with the date stepper and apply. *(add-repeat-cadences 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001e5` **End: After N.** In Custom, choose Ends After 4 occurrences and apply. *(add-repeat-cadences 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001e6` **Clamp a high number.** In Custom, type 1000 into the number field: it clamps to 999. *(add-repeat-cadences 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001e7` **Clamp zero.** In Custom, type 0 into the number field: it clamps to 1. *(add-repeat-cadences 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001e8` **Refuse an early end.** In Custom, set an end date before the task's date: a message shows and the window stays open. *(add-repeat-cadences 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001e9` **Click the window's fields.** Click fields inside the Custom window: the menu stays open. *(add-repeat-cadences 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001ea` **Escape step by step.** With the date stepper open, press Escape repeatedly: it closes the stepper, then the window, then the submenu, then the menu. *(add-repeat-cadences 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001eb` **Open the submenu.** Hover Repeat: the submenu opens beside the menu. *(add-repeat-cadences 3.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001ec` **Close the submenu.** Move the pointer away from both panels: the submenu closes. *(add-repeat-cadences 3.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001ed` **Flip at the edge.** Open the menu near the window's right edge and hover Repeat: the submenu flips to the left. *(add-repeat-cadences 3.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001ee` **Complete under Keep.** Set the policy to Keep and check a pinned, dated Monthly task: a new unchecked task with the next date appears below it and your pin follows it. *(add-repeat-cadences 2.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001ef` **Complete under Sink.** Set the policy to Sink and check a pinned, dated Monthly task: the old task sinks and a new task with the next date appears. *(add-repeat-cadences 2.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001f0` **Complete under Unpin.** Set the policy to Unpin and check a pinned, dated Monthly task: the old task unpins and your pin moves to the new one. *(add-repeat-cadences 2.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001f1` **Complete under Unpin and sink.** Set the policy to Unpin and sink and check a pinned, dated Monthly task: the old one unpins and sinks and your pin moves to the new one. *(add-repeat-cadences 2.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001f2` **Complete under Delete.** Set the policy to Delete and check a pinned, dated Monthly task: the old task goes and your pin takes its place on the new one. *(add-repeat-cadences 2.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001f3` **Complete from the HUD.** Check a pinned, dated Monthly task on the HUD: the next task appears and your pin follows it. *(add-repeat-cadences 2.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001f4` **Complete from the Pin Tab.** Check a pinned, dated Monthly task on the Pin Tab: the next task appears and your pin follows it. *(add-repeat-cadences 2.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001f5` **Complete in the editor.** Check a dated Monthly task in the editor: the next task appears in the editor. *(add-repeat-cadences 3.4)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001f6` **Complete a parent.** Complete a repeating task that has subtasks: the next task has no subtasks and sits below the old ones. *(add-repeat-cadences 1.5)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001f7` **Complete Independent with Delete.** Under Independent with Delete, complete a repeating parent: the next task adopts no subtasks. *(add-repeat-cadences 1.5)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001f8` **End after two.** Set After 2 occurrences, complete the task, then complete the new one: the second completion makes no next task. *(add-repeat-cadences 1.4)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001f9` **End on a date.** Set an On a date end and complete the task past that date: no next task appears. *(add-repeat-cadences 1.4)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001fa` **Refuse an assigned task.** Right-click an assigned task: Repeat is not offered. *(add-repeat-cadences 1.9)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001fb` **Refuse a subtask.** Right-click a subtask: Repeat is not offered. *(add-repeat-cadences 1.9)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001fc` **Refuse a checked task.** Right-click a checked task: Repeat is not offered. *(add-repeat-cadences 1.9)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001fd` **Refuse a note.** Right-click a note: Repeat is not offered. *(add-repeat-cadences 1.9)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `000001fe` **Refuse a Pin Tab row.** Right-click a Pin Tab row: Repeat is not offered. *(add-repeat-cadences 1.9)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [ ] `000001ff` **Complete while someone edits.** While another player has the Lectern open in the editor, complete a repeating task from your HUD: the new task appears in their editor and survives their save. *(add-repeat-cadences 3.4)*
+      - **Backlogged 2026-12-01** Deferred by the user from playtest submission 2026-12-01T19-57-19 ("Backlog this"); needs a second player, an export round-trip, or a long-month world.
+- [x] `00000200` **Delete then complete.** In the editor, delete a row, then complete a repeating task elsewhere: the deleted row does not come back. *(add-repeat-cadences 3.4)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000201` **Fill a board under Keep.** Fill a Chalkboard to its block limit with a repeating task and complete it under Keep: no next task appears and you are told the document is full. *(add-repeat-cadences 2.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000202` **Fill a board under Delete.** Fill a Chalkboard to its block limit with a repeating task and complete it under Delete: the swap works. *(add-repeat-cadences 2.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [ ] `00000203` **Export JSON.** Export a document with a Custom repeat as JSON and import it back: the rule is kept. *(add-repeat-cadences 1.6)*
+      - **Backlogged 2026-12-01** Deferred by the user from playtest submission 2026-12-01T19-57-19 ("Backlog this"); needs a second player, an export round-trip, or a long-month world.
+- [ ] `00000204` **Export TSV.** Export a document with a Custom repeat as TSV and import it back: the rule is kept. *(add-repeat-cadences 1.6)*
+      - **Backlogged 2026-12-01** Deferred by the user from playtest submission 2026-12-01T19-57-19 ("Backlog this"); needs a second player, an export round-trip, or a long-month world.
+- [x] `00000205` **Open an old yearly.** Open an older notebook with a yearly repeat: it still shows Yearly. *(add-repeat-cadences 1.6)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000206` **Read the Daily pill.** Set a task to Daily: a pill with a loop arrow reading "Daily" shows beside the date in the read view and the editor. *(add-repeat-cadences 5.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000207` **Read a custom pill.** Set Custom every 14 days: the pill reads "Every 14 days". *(add-repeat-cadences 5.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000208` **Read the month pill.** Set Custom every 2 months: the pill reads "Every 2 months". *(add-repeat-cadences 5.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000209` **Read the year pill.** Set Custom every 3 years: the pill reads "Every 3 years". *(add-repeat-cadences 5.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `0000020a` **See the Pin Tab pill.** Pin a repeating task: the Pin Tab shows the same pill. *(add-repeat-cadences 5.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `0000020b` **See the HUD pill.** Pin a repeating task: the HUD shows a smaller, outline-only pill. *(add-repeat-cadences 5.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `0000020c` **Check off a repeat.** Check a repeating task off: its pill goes and the next task has one. *(add-repeat-cadences 5.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `0000020d` **Clear a repeat.** Clear a task's repeat: the pill disappears everywhere. *(add-repeat-cadences 5.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `0000020e` **Name the hide.** With Aldi's Classes, add the brush or reinforced brush crafting recipe to a notebook: the hide row names a small hide (fox or raccoon), not a black bear hide. *(bug fix: tag-filtered wildcard ingredients)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T20-03-25): "(no note)"
+- [x] `0000020f` **Count only small hides.** Carry a black bear hide, then a small hide, against that hide row: the large hide does not raise the count and the small one does. *(bug fix: tag-filtered wildcard ingredients)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T20-03-25): "(no note)"
+
+## add-link-tracker-dates
+
+- [x] `00000210` **Date a Tracker.** Open the row menu on a Tracker and add a date: the date chip shows on the row. *(add-link-tracker-dates 5.4)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000211` **Date a Link.** Open the row menu on a Link and add a date: the date chip shows on the row. *(add-link-tracker-dates 5.4)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000212` **No repeat for these.** Open the row menu on a dated Tracker and a dated Link: neither offers Repeat. *(add-link-tracker-dates 5.4)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000213` **Chip in the read view.** Look at a dated Tracker and Link in the read view: the chip sits clear of the counter and the link. *(add-link-tracker-dates 4.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000214` **Chip in the editor.** Look at a dated Tracker and Link in the editor: the chip sits clear of the counter and the link. *(add-link-tracker-dates 4.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000215` **Chip on the Pin Tab.** Pin a dated Tracker and Link: the Pin Tab shows each chip clear of the counter and the link. *(add-link-tracker-dates 4.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000216` **Chip on the HUD.** Pin a dated Tracker and Link: the HUD shows each chip. *(add-link-tracker-dates 4.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000217` **Wrap a long chip.** Pin a dated row with a long chip: it wraps at the HUD's row width without colliding. *(add-link-tracker-dates 4.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000218` **Read a reminder line.** Let a dated, pinned Tracker's reminder pass: the chat line shows its counter and item name. *(add-link-tracker-dates 5.4)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000219` **Read a Link reminder.** Let a dated, pinned Link's reminder pass: the chat line shows its label. *(add-link-tracker-dates 5.4)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `0000021a` **Match the Calendar text.** Look at a dated Tracker on the Calendar's day and in its list: both show the same text as the reminder line. *(add-link-tracker-dates 5.4)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `0000021b` **Date on the Desk.** On the Assignment Desk's Editor tab, add a date to a Tracker: the date shows. *(add-link-tracker-dates 5.4)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `0000021c` **Stage a dated Tracker.** Send a dated Tracker from a Notebook: its chip shows staged on the Desk. *(add-link-tracker-dates 5.4)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `0000021d` **Stage a dated Link.** Send a dated Link from a Notebook: its chip shows staged on the Desk. *(add-link-tracker-dates 5.4)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `0000021e` **Send from the Desk.** Send a dated Tracker from the Desk's own document: its chip shows staged. *(add-link-tracker-dates 5.4)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `0000021f` **Read the Inbox.** Open the Inbox for a sent dated Tracker: its chip shows. *(add-link-tracker-dates 5.4)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000220` **Read Sent History.** Open Sent History for a sent dated Link: its chip shows. *(add-link-tracker-dates 5.4)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000221` **Read the notice.** Open a Task Notice for a dated Tracker: its chip shows. *(add-link-tracker-dates 5.4)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000222` **Accept a dated row.** Accept a dated Tracker: the accepted row keeps its chip. *(add-link-tracker-dates 5.4)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000223` **Reconcile a Craft date.** Date a Craft's ingredient Tracker, then trigger a reconcile: its date survives. *(add-link-tracker-dates 5.4)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+
+## add-calendar-block-face
+
+- [x] `00000224` **See the header.** Fully relaunch and place a Calendar on a wall: its board shows the month name and year at the top. *(add-calendar-block-face 1.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000225` **Count the grid.** Look at the board's grid: nine empty rectangles in three rows by default. *(add-calendar-block-face 1.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000226` **Find today.** Look at the grid: today's rectangle is filled gold. *(add-calendar-block-face 1.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000227` **Check the text.** Look at the face: its text is upright and not mirrored. *(add-calendar-block-face 1.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000228` **Check the depth.** Look at the face from the side: it sits on the board without sinking in or floating off. *(add-calendar-block-face 1.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000229` **Check the fit.** Look at the face: it fills the 10 by 10 paper area. *(add-calendar-block-face 1.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `0000022a` **Face a north wall.** Place a Calendar facing north: the face is on the front of the board, upright and not mirrored. *(add-calendar-block-face 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `0000022b` **Face an east wall.** Place a Calendar facing east: the face is on the front of the board, upright and not mirrored. *(add-calendar-block-face 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `0000022c` **Face a south wall.** Place a Calendar facing south: the face is on the front of the board, upright and not mirrored. *(add-calendar-block-face 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `0000022d` **Face a west wall.** Place a Calendar facing west: the face is on the front of the board, upright and not mirrored. *(add-calendar-block-face 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `0000022e` **Walk behind it.** Walk behind a Calendar: no face shows. *(add-calendar-block-face 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `0000022f` **Dot a task.** Add a dated task: that rectangle gets one blue dot. *(add-calendar-block-face 1.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000230` **Share a day.** Add two tasks on the same day: that rectangle still has one dot. *(add-calendar-block-face 1.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000231` **Keep today's gold.** Date a task today: today's rectangle keeps both its gold and its dot. *(add-calendar-block-face 1.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000232` **Dot a Tracker.** Add a dated Tracker: its day gets a dot. *(add-calendar-block-face 1.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "We just need to make sure the spec understands that its a triangle now, not a dot."
+- [x] `00000233` **Dot a Link.** Add a dated Link: its day gets a dot. *(add-calendar-block-face 1.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000234` **Dot a done task.** Check a dated task: its day keeps its dot. *(add-calendar-block-face 1.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000235` **Skip other months.** Date a task in another month: no dot shows on this month's face. *(add-calendar-block-face 1.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000236` **Read the dot far off.** Stand at arm's length from the board: the dot is clear. *(add-calendar-block-face 1.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000237` **Read the header far off.** Stand a few steps back: the header is readable. *(add-calendar-block-face 1.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000238` **Check ink colour.** Look at the text and cell borders against the paper: the ink reads clearly and not too black. *(add-calendar-block-face 1.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000239` **Check the margins.** Look at the grid: the rectangles keep a clear margin from the left, right and bottom edges. *(add-calendar-block-face 1.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `0000023a` **Dim in a cave.** Stand the Calendar in a dark cave: the face is dark and not glowing. *(add-calendar-block-face 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `0000023b` **Brighten by a torch.** Place a torch beside the Calendar: the face brightens with the board. *(add-calendar-block-face 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `0000023c` **Light in daylight.** Look at the Calendar in daylight: the face is as bright as the board. *(add-calendar-block-face 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `0000023d` **Pass a day.** Watch a Calendar while you pass a day (sleep or /time add 1d): the gold rectangle moves to the next day within about a second, with no animation. *(add-calendar-block-face 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `0000023e` **Jump a month.** Jump the time across a month boundary: the month name changes. *(add-calendar-block-face 3.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [ ] `0000023f` **Add a task remotely.** Have a second player add a task: its dot shows without opening the dialog. *(add-calendar-block-face 3.3)*
+      - **Backlogged 2026-12-01** Deferred by the user from playtest submission 2026-12-01T19-57-19 ("Backlog this"); needs a second player, an export round-trip, or a long-month world.
+- [x] `00000240` **Place many Calendars.** Place a dozen Calendars in one base: all faces draw and the game stays smooth. *(add-calendar-block-face 4.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000241` **Read a long month name.** Switch to a language with a long month name: the header shrinks to fit. *(add-calendar-block-face 1.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [ ] `00000242` **Read a long-month world.** Open a world with many days per month: the grid fits the face. *(add-calendar-block-face 4.2)*
+      - **Backlogged 2026-12-01** Deferred by the user from playtest submission 2026-12-01T19-57-19 ("Backlog this"); needs a second player, an export round-trip, or a long-month world.
+- [x] `00000243` **Craft the Calendar.** Craft a Calendar with the recipe: feather, resin, planks, an ink bowl of 1 L black dye, 3 parchment and nails produce it. *(add-calendar-block-face 4.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+
+## refine-calendar-polish
+
+- [x] `0000024e` **Read today's chip.** In a Notebook, date a task today: its chip reads "Set for today · <date>". *(refine-calendar-polish 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `0000024f` **Read an upcoming chip.** Date a task 3 days ahead: its chip reads "In 3 days · <date>". *(refine-calendar-polish 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000250` **Read a past chip.** Leave a task unchecked 2 days past its date: its chip reads "Still open (2 days) · <date>". *(refine-calendar-polish 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000251` **Read the Pin Tab chip.** Pin a dated task: the Pin Tab chip shows both the status and the date. *(refine-calendar-polish 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000252` **Read the HUD chip.** Pin a dated task: the HUD chip reads just "Set for today", with no date. *(refine-calendar-polish 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000253` **Check on the HUD.** Check a pinned dated task on the HUD: its chip shows only the date. *(refine-calendar-polish 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000254` **Keep the task text.** Look at a dated task's text: it reads as typed, with no status words added to it. *(refine-calendar-polish 3.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000255` **Use Still open.** Click the Still open pill on the Calendar: it lists the unchecked past-dated tasks. *(refine-calendar-polish 3.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000256` **Strike a short task.** Check a one-character task on a day: the line runs through that character only, not the box. *(refine-calendar-polish 1.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000257` **Strike a long task.** Check a task whose text is wider than its day box: the line runs to the ellipsis. *(refine-calendar-polish 1.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000258` **Right-click a list task.** Right-click a task in the Calendar list that is also on a day: the menu opens at the click. *(refine-calendar-polish 1.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000259` **Right-click a grid task.** Right-click the same task's line on its day: the menu opens beside that line. *(refine-calendar-polish 1.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `0000025a` **Scroll an open menu.** Open the menu on a list task and scroll the list: the menu follows the list row. *(refine-calendar-polish 1.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `0000025b` **Delete removes from the list.** Set the Completion Policy to Delete and check a Calendar task in the list: the task is removed. *(refine-calendar-polish 2.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `0000025c` **Delete removes from the HUD.** Under Delete, check a pinned Calendar task on the HUD: the task is removed from the Calendar. *(refine-calendar-polish 2.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `0000025d` **Read the count line.** With Chat reminders on, let three pinned tasks reach their reminder time together: one chat line reads "Tasks set for today: 3". *(refine-calendar-polish 3.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+
+## add-craft-task-dates
+
+- [x] `0000025e` **Date a Craft.** In a Notebook, right-click a Crafting Task and choose Add date: the Craft row shows the date chip. *(add-craft-task-dates 1.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `0000025f` **No Repeat on a Craft.** Right-click a dated Crafting Task: the menu has Change date and Clear date but no Repeat entry. *(add-craft-task-dates 1.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000260` **Craft on the Calendar.** Date a Crafting Task for today: it appears on that day in the Calendar list and its day box. *(add-craft-task-dates 1.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000261` **Craft on the HUD.** Pin a dated Crafting Task: the HUD row shows "Set for today" or the matching status. *(add-craft-task-dates 1.1)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000262` **Ingredients stay undated.** Add a Crafting Task on a Calendar day from the Handbook: its ingredient Trackers show no date chip. *(add-craft-task-dates 1.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000263` **Date an ingredient.** Right-click one ingredient Tracker and add a date, then change the batch size: the ingredient keeps its date. *(add-craft-task-dates 1.3)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
+- [x] `00000264` **Craft in a day box.** Add a Crafting Task to a day from the Handbook: that day box in the Month view shows "Craft <item>". *(add-craft-task-dates 1.2)*
+      - **Confirmed 2026-12-01** (submission 2026-12-01T20-03-25): "(no note)"

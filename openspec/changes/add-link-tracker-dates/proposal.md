@@ -11,7 +11,7 @@ Only a plain Task can carry a date through the UI. A Tracker ("gather 20 flax") 
 - **Dated only, no repeat.** Repeat (yearly now, the cadence submenu planned) stays on plain Tasks. A dated Tracker or Link is never offered it and the server refuses it.
 - **A Tracker or Link never repeats**, even when an imported document stores a repeat flag on one: checking it does not roll its date over.
 - **Assignments carry the date too.** The Assignment Desk's Editor tab offers the date entries on a Tracker or Link as on a Task. A dated Tracker or Link staged from a Notebook or from the Desk's own document is sent with its due date, shows the staged chip, and the date appears on the Inbox and Sent History rows, the Task Notice, the accepted copy, and its pin. The recipient still cannot change it, and a repeat flag is never sent.
-- **Out of scope:** Craft rows themselves (their generated ingredient Trackers are ordinary Trackers and are datable), quest objectives and notes (never dated), repeat for Trackers and Links, and TSV export (it drops the date of any kind that uses the reference cell; JSON, Scriptorium copy and the save format already carry it).
+- **Out of scope:** dating a Craft row (`add-craft-task-dates` adds it; generated ingredient Trackers are ordinary Trackers and are datable), quest objectives and notes (never dated), repeat for Trackers and Links, and TSV export (it drops the date of any kind that uses the reference cell; JSON, Scriptorium copy and the save format already carry it).
 
 ## Capabilities
 

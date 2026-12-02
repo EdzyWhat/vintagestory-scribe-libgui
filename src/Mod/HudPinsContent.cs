@@ -548,15 +548,30 @@ internal sealed class HudPinsContent : StatelessWidget
     private Widget BuildChip(HudPinRow row, TextStyle textStyle, bool fading, bool ghost = false)
     {
         if (row.Chip is not { } chip) return new SizedBox(height: 0f);
+        return new Opacity(ScribeRowConstants.PinnedDateChipOpacity, child: BuildChipLine(chip, textStyle, fading, ghost));
+    }
 
+    private Widget BuildChipLine(ScribeRowChip chip, TextStyle textStyle, bool fading, bool ghost)
+    {
         var chipStyle = textStyle with
         {
             FontSize = rowFontSize * ChipSizeScale,
             Color = ScribeRowConstants.HudDateChipColor(chip.Kind),
         };
-        return ghost
+        Widget line = ghost
             ? new Text(chip.Text, chipStyle)
             : new ScribeFadeText(fading, FadeWindowMs, chip.Text, chipStyle);
+        if (chip.RepeatText is not { } repeat) return line;
+
+        // A repeating task's pill: an outline only (the HUD has no plate behind it) and a size smaller than the chip.
+        return new Wrap(
+            spacing: 6f,
+            runSpacing: 2f,
+            children: new Widget[]
+            {
+                line,
+                ScribeRepeatPill.Build(repeat, chipStyle.FontSize * 0.85f, ScribeRowConstants.HudDateChipUpcoming, outlined: true),
+            });
     }
 
     /// <summary>A pinned Tracker/Link row's content: item icon + name, with a have/need counter on the left for a

@@ -302,6 +302,27 @@ Rebuild paths: `ScribeDocument.CloneBlockWithNewTaskId` (Scriptorium replace and
 validator's Degrade keep the date. The Assignment Desk capture sends the date of a plain Task and
 assignment placement restores it from the store record (see the assignment store's v10 below).
 
+### Worked example: v14 → v15 (`ScribeDocumentCodec`)
+
+v15 appends a repeat record after the v14 date fields, for every block whose stream has `hasDate` (whether or not
+the date later validates, so the stream stays aligned): `hasRepeat`, then (only when true) `byte unit`
+(0 day, 1 month, 2 year), `ushort interval` (1–999), `byte end` (0 never, 1 on a date, 2 after a count),
+`bool hasEndDate` with `int year`, `byte month`, `byte day`, and `int remaining`. The v14 `repeatYearly` bool stays
+in the stream: v15 writes it `false` and ignores it on read. An unknown unit or end, an interval outside 1–999,
+a count below 1, an On a date end with no valid date, or an invalid block date loads as **no repeat** and the
+rest of the document reads normally.
+
+```text
+// v14 per-block: ...v13... | hasDate | [year | month | day | repeatYearly]
+// v15 per-block: ...v14... | [hasRepeat | [unit | interval | end | hasEndDate [year | month | day] | remaining]]
+```
+
+A v14 or older blob has no record: a stored `true` becomes Yearly (every 1 year, never ends) through the named
+method `ApplyPreV15Repeat`, beside `ApplyPreV6Defaults`. A block that is not a dated plain Task without an
+assignment drops any rule when it is built, so a `true` on a Tracker, an assigned block or an undated block
+yields none. A v15 document is unreadable by older builds. Covered by `ScribeRepeatTests` (`V14Blob_*`,
+`V15Blob_*`, `V15_GoldenBytes_ForAMonthlyRecord`, `BinaryCodec_RoundTripsTheRule`).
+
 ### Worked example: v8 → v9 (`ScribeAssignmentStore`)
 
 v9 appends eight optional numeric timestamps after the v8 redirect strings, one per existing date
@@ -335,6 +356,30 @@ because the fields are consumed either way the records after it stay aligned.
 A v9 blob loads undated. A blob newer than v10 is rejected and the store loads empty. Covered by
 `Codec_AV9BlobLoadsUndated`, `Codec_RoundTripsTheDueDate_InTheListAndTheStore`,
 `Codec_AnInvalidStoredDueDateLoadsUndated_AndFollowingRecordsStayIntact` and `Codec_GoldenBytes_OfADatedV10Record`.
+
+### Worked example: v11 → v12 (`ScribePinCodec`)
+
+v12 appends the pinned task's repeat rule after the v11 reminded date, so the Pin Tab and HUD can show the repeat
+pill without the source document. It is the same record `ScribeDocumentCodec` writes for a block (`WriteRepeat` and
+`ReadRepeat`, shared): `bool hasRepeat`, then (only when true) unit, interval, end kind, an optional end date and the
+remaining count. An invalid record loads as **no repeat** and the rest of the blob stays aligned.
+
+```text
+// v11 per-pin: ...v10... | hasRemindedDate | [year | month | day]
+// v12 per-pin: ...v11... | hasRepeat | [unit | interval | end | hasEndDate [year | month | day] | remaining]
+```
+
+```csharp
+// WritePinList, after the reminded-date block:
+ScribeDocumentCodec.WriteRepeat(w, pin.Repeat);
+
+// TryReadPinList, after the version >= 11 block:
+if (version >= 12) pin.Repeat = ScribeDocumentCodec.ReadRepeat(r);
+```
+
+A v11 blob loads with no repeat until the server's next snapshot refresh sets it; a blob newer than v12 is rejected.
+**A pin store written as v12 is unreadable by older builds.** Covered by `List_RoundTrip_PreservesRepeatRule`,
+`TryDeserialize_V11Bytes_LoadsWithNoRepeat`, `PeekStoreVersion_ReportsTheBlobVersion` and the golden-bytes tests.
 
 ### Worked example: v10 → v11 (`ScribePinCodec`)
 
@@ -833,6 +878,6 @@ Type · Done · Text · Special · Count · Depth
 | `HistoryStore` | binary (item attribute) | v4 | v1–v4 (progressive reads) | `ApplyV2ToV3Migrations` — assigns a synthetic negative-sequence `InGameTimestamp` (preserving existing order) to any v1/v2 payload; `ApplyV3ToV4Migrations` — marks v1–v3 entries `Baked` with empty fact fields; v2's `EntryId` reads behind `version >= 2`, v3's timestamp behind `version >= 3`, v4's schema/facts behind `version >= 4` |
 | `PendingHistoryStore` | binary (savegame) | v2 | v1–v2 (progressive reads) | SPHS v1 stores the SHST-v3 per-entry layout (baked sentences); v2 matches SHST v4 (schema + live facts). A v3+ pending blob is rejected (fail-safe empty load) |
 | `GuestbookStore` | binary (block entity) | v2 | v1–v2 (progressive reads) | v1 is name + identity date string + note (no timestamp); v2 appends `bool hasTimestamp` + optional `double` so a missing timestamp (`null`) is distinct from real `TotalDays == 0`. A v0 or v3+ blob is rejected (fail-safe empty load) |
-| `ScribePinCodec` | binary (save/sync) | v10 | v1–v10 (progressive reads) | `ApplyPreV2Defaults` — seeds Kind (→Task), LinkTarget (→null), TargetItemCode (→null), quantities, LinkLabel (→null), Depth (→0); v2–v10 fields then read behind `version >=` thresholds (v9's assigned/accepted timestamps default null on a pre-v9 pin; v10's date defaults to undated on a pre-v10 pin) |
+| `ScribePinCodec` | binary (save/sync) | v12 | v1–v12 (progressive reads) | `ApplyPreV2Defaults` — seeds Kind (→Task), LinkTarget (→null), TargetItemCode (→null), quantities, LinkLabel (→null), Depth (→0); v2–v10 fields then read behind `version >=` thresholds (v9's assigned/accepted timestamps default null on a pre-v9 pin; v10's date defaults to undated on a pre-v10 pin) |
 | `ScribeDocumentJsonCodec` | text (clipboard) | v3 | v1+ (`v >= MinVersion`; missing `v` → rejected) | Version window; unknown keys ignored on read. v2 `extraInfo`, v3 `date` + `repeatYearly` (malformed dates import undated). Add a field → append to DTO + bump `Version`; raise `MinVersion` only if an old payload becomes unreadable |
 | `ScribeDocumentTsvCodec` | text (clipboard) | — (no version) | any header with the known columns (by name) | Fixed 6 columns forever (`Type · Done · Text · Special · Count · Depth`); a plain task's date rides in `Special` as `date:Y-M-D[,yearly]` (other kinds' dates are omitted); new richness goes in the comma-packed `Special` cell, never a new column; unknown columns ignored, missing columns defaulted |

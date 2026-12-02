@@ -223,6 +223,9 @@ internal static class ScribeRowConstants
     public static readonly Vector4 HudDateChipUpcoming = new(0.74f, 0.80f, 0.90f, 1f);
     public static readonly Vector4 HudDateChipDone = new(0.70f, 0.70f, 0.70f, 0.60f);
 
+    /// <summary>The opacity of a pinned row's date line (text and repeat pill) in the Pin Tab and the HUD.</summary>
+    public const float PinnedDateChipOpacity = 0.7f;
+
     /// <summary>The HUD chip color for a task in <paramref name="kind"/>.</summary>
     public static Vector4 HudDateChipColor(ScribeDateStatusKind kind) => kind switch
     {

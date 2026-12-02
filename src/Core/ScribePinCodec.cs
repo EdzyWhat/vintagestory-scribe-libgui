@@ -21,7 +21,7 @@ namespace Scribe.Core;
 /// LastKnownText (v1); Kind, LinkTarget (v2); TargetItemCode, TargetQuantity, CurrentQuantity (v3);
 /// LinkLabel (v4); Depth (v5); IsAcceptedAssignment (v6); AssignerUid, AssignedDate, AcceptedDate (v7);
 /// ExtraInfo (v8); AssignedTimestamp, AcceptedTimestamp (v9); hasDate then, only when true, Date year (int),
-/// month (byte), day (byte) (v10); hasRemindedDate then, only when true, the same three fields (v11). Optional fields are a presence bool plus
+/// month (byte), day (byte) (v10); hasRemindedDate then, only when true, the same three fields (v11); the repeat record of <see cref="ScribeDocumentCodec"/> (v12). Optional fields are a presence bool plus
 /// the value; a missing timestamp is distinct from <c>Calendar.TotalDays == 0</c>. v1 pins are migrated
 /// by <see cref="ApplyPreV2Defaults"/>.
 /// </summary>
@@ -31,7 +31,7 @@ public static class ScribePinCodec
     private static readonly byte[] StoreMagic = "SPST"u8.ToArray();
 
     /// <summary>Version of the pin-list blobs (SPIN/SPST); see the type summary for the per-version fields.</summary>
-    private const byte PinVersion = 11;
+    private const byte PinVersion = 12;
 
     /// <summary>
     /// The OLDEST pin-list version still accepted; any version in <c>[MinPinVersion, PinVersion]</c> is read
@@ -130,6 +130,7 @@ public static class ScribePinCodec
                 w.Write((byte)reminded.Month);
                 w.Write((byte)reminded.Day);
             }
+            ScribeDocumentCodec.WriteRepeat(w, pin.Repeat);
         }
     }
 
@@ -249,6 +250,7 @@ public static class ScribePinCodec
                 byte day = r.ReadByte();
                 if (ScribeDate.TryCreate(year, month, day, out var reminded)) pin.RemindedDate = reminded;
             }
+            if (version >= 12) pin.Repeat = ScribeDocumentCodec.ReadRepeat(r);
 
             list.Add(pin);
         }

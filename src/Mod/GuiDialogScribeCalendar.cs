@@ -20,8 +20,9 @@ public sealed class GuiDialogScribeCalendar : ScribeDialogBase
 {
     private ScribeCalendarFilter filter = ScribeCalendarFilter.All;
 
-    /// <summary>The day the list is filtered to; while set, no filter pill is active.</summary>
-    private (int Year, int Month, int Day)? selectedDay;
+    /// <summary>Month or year view, the viewed month and year, and the day the list is filtered to (while a day
+    /// is selected, no filter pill is active). Lives for as long as the dialog is open, across tab switches.</summary>
+    private ScribeCalendarView view = ScribeCalendarView.Initial;
 
     /// <summary>The day the create popup is open for, if any.</summary>
     private (int Year, int Month, int Day)? createDay;
@@ -29,9 +30,6 @@ public sealed class GuiDialogScribeCalendar : ScribeDialogBase
     /// <summary>The day a Tracker, Link or Craft chosen in the create popup's caret will be added to from the
     /// Handbook; null when no add waits. The create popup stays open while it is set.</summary>
     private (int Year, int Month, int Day)? armedDay;
-
-    /// <summary>The month being viewed, or null to follow today's month.</summary>
-    private (int Year, int Month)? viewedMonth;
 
     /// <summary>The in-game day the view was last built for, so a day change rebuilds it.</summary>
     private ScribeDate? lastDay;
@@ -88,7 +86,8 @@ public sealed class GuiDialogScribeCalendar : ScribeDialogBase
 
         var counts = ScribeCalendarFilterRules.All.ToDictionary(
             f => f, f => ScribeCalendarFilterRules.Count(blocks, f, today, shape));
-        var (year, month) = viewedMonth ?? (today.Year, today.Month);
+        var (year, month) = view.ViewedMonth ?? (today.Year, today.Month);
+        var selectedDay = view.SelectedDay;
         IReadOnlyList<int> order;
         if (selectedDay is { } picked)
         {
@@ -99,6 +98,7 @@ public sealed class GuiDialogScribeCalendar : ScribeDialogBase
         var monthModel = ScribeCalendarMonth.Build(year, month, blocks, today, shape);
         string title = Lang.Get("scribe:calendar-month-title",
             Lang.Get("month-" + (EnumMonth)monthModel.Month), monthModel.Year);
+        Widget? yearPane = view.IsYearView ? BuildYearPane(blocks, today, shape) : null;
 
         return new ScribeCalendarContent(
             rows: rows,
@@ -126,14 +126,61 @@ public sealed class GuiDialogScribeCalendar : ScribeDialogBase
             selectedDay: selectedDay is { } sel && sel.Year == year && sel.Month == month ? sel.Day : null,
             onDayFilter: day => OnDayFilter(year, month, day),
             onDayCreate: day => OnDayCreate(year, month, day),
-            createTitle: createDay is { } c
+            createTitle: !view.IsYearView && createDay is { } c
                 ? Lang.Get("scribe:calendar-create-title",
                     ScribeWorldCalendar.Format(capi.World, ScribeDate.Create(c.Year, c.Month, c.Day), DateOrder))
                 : null,
             onCreateSubmit: OnCreateSubmit,
             onCreateCancel: OnCreateCancel,
             onCreateArm: OnCreateArm,
-            createArmed: armedDay is not null);
+            createArmed: armedDay is not null,
+            onYear: OnEnterYear,
+            yearPane: yearPane,
+            dayPillLabel: selectedDay is { } d
+                ? ScribeWorldCalendar.Format(capi.World, ScribeDate.Create(d.Year, d.Month, d.Day), DateOrder)
+                : null,
+            onClearDay: () => ChangeView(view.ClearSelectedDay()));
+    }
+
+    private Widget BuildYearPane(IReadOnlyList<ScribeBlock> blocks, ScribeDate today, IScribeCalendarShape shape)
+    {
+        int year = view.YearShown(today);
+        return new ScribeCalendarYearContent(
+            months: ScribeCalendarYear.Build(year, blocks, today, shape),
+            year: year,
+            title: Lang.Get("scribe:calendar-year-title", year),
+            selectedDay: view.SelectedDay,
+            style: RowStyle,
+            paneWidth: EstimateRightPaneWidth(),
+            paneHeight: EstimateMonthGridHeight(),
+            onToday: () => ChangeView(view.ShowToday()),
+            onMonthView: () => ChangeView(view.ReturnToMonth()),
+            onPreviousYear: () => ChangeView(view.PreviousYear(today)),
+            onNextYear: () => ChangeView(view.NextYear(today)),
+            onPickDay: (month, day) => ChangeView(view.PickDay(year, month, day)),
+            onPickMonth: month => ChangeView(view.PickMonth(year, month)));
+    }
+
+    /// <summary>The right-hand pane's share of the central region's width: the region less its padding and the gap
+    /// between the panes, split 5 to 6 with the list.</summary>
+    private float EstimateRightPaneWidth()
+    {
+        float inner = host.GetLayout(modSystem.MySettings.PixelArtSize).InnerW;
+        return MathF.Max(0f, (inner - 28f) * 6f / 11f);
+    }
+
+    private void ChangeView(ScribeCalendarView next)
+    {
+        view = next;
+        if (IsOpened()) ForceRebuild();
+    }
+
+    /// <summary>Opens the year view; a create popup or a day armed for a Handbook add is dropped with the month view.</summary>
+    private void OnEnterYear()
+    {
+        createDay = null;
+        armedDay = null;
+        ChangeView(view.EnterYear(ScribeWorldCalendar.Today(capi.World)));
     }
 
     /// <summary>The month grid's share of the central region: the region's height less the tab header, padding,
@@ -147,17 +194,15 @@ public sealed class GuiDialogScribeCalendar : ScribeDialogBase
 
     private void OnFilterChanged(ScribeCalendarFilter picked)
     {
-        if (filter == picked && selectedDay is null) return;
+        if (filter == picked && view.SelectedDay is null) return;
         filter = picked;
-        selectedDay = null;
-        if (IsOpened()) ForceRebuild();
+        ChangeView(view.ClearSelectedDay());
     }
 
     /// <summary>Filters the list to one day; tapping the selected day again clears it.</summary>
     private void OnDayFilter(int year, int month, int day)
     {
-        selectedDay = selectedDay == (year, month, day) ? null : (year, month, day);
-        if (IsOpened()) ForceRebuild();
+        ChangeView(view.SelectedDay == (year, month, day) ? view.ClearSelectedDay() : view.WithSelectedDay(year, month, day));
     }
 
     /// <summary>Opens the create popup for a day. Refused (with the usual message) while another player holds the
@@ -193,7 +238,7 @@ public sealed class GuiDialogScribeCalendar : ScribeDialogBase
     private protected override bool TryDivertHandbookAdd(Action<ScribeDocument> build)
     {
         if (armedDay is not { } day) return false;
-        if (!IsReadView)
+        if (!IsReadView || view.IsYearView)
         {
             armedDay = null;
             return false;
@@ -223,7 +268,6 @@ public sealed class GuiDialogScribeCalendar : ScribeDialogBase
                 Day = day.Day,
                 Insert = (int)insert,
             });
-            selectedDay = day;
         }
 
         if (IsOpened()) ForceRebuild();
@@ -262,23 +306,21 @@ public sealed class GuiDialogScribeCalendar : ScribeDialogBase
             Insert = (int)insert,
         });
 
-        selectedDay = day;
         createDay = null;
         if (IsOpened()) ForceRebuild();
     }
 
     private void MoveMonth(ScribeCalendarMonth shown, bool previous)
     {
-        viewedMonth = previous
+        var (year, month) = previous
             ? ScribeCalendarMonth.Previous(shown.Year, shown.Month)
             : ScribeCalendarMonth.Next(shown.Year, shown.Month);
-        if (IsOpened()) ForceRebuild();
+        ChangeView(view with { ViewedMonth = (year, month) });
     }
 
     private void OnToday()
     {
-        viewedMonth = null;
-        if (IsOpened()) ForceRebuild();
+        ChangeView(view.ShowToday());
     }
 
     /// <summary>A dialog left open across an in-game day change rebuilds the Calendar view so the today border

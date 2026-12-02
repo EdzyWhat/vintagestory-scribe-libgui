@@ -48,6 +48,9 @@ public sealed class GuiDialogScribeAssignmentDesk : ScribeDialogBase
     /// item; tells the server which removal path to use on send.</summary>
     private bool sourceIsDeskDocument;
 
+    /// <summary>The Create Assignments tab opens a row menu only for rows of the Desk's own document.</summary>
+    private protected override bool AssignmentRowMenuLive => sourceIsDeskDocument;
+
     /// <summary>Dialog-owned target selection (UI-only), lifted out of the form's State so a change can fire the
     /// Hybrid range check and reset the delivery-toggle override.</summary>
     private string? selectedTargetUid;
@@ -270,7 +273,8 @@ public sealed class GuiDialogScribeAssignmentDesk : ScribeDialogBase
             noticeSupplySlot: noticeSupplySlot,
             noticeOutputSlot: noticeOutputSlot,
             onOpenDeliveryInfo: () => ToggleHandbookPage("craftinginfo-scribe-delivery"),
-            showSubtitleRow: modSystem.VisualTuning.ShowSubtitleRow);
+            showSubtitleRow: modSystem.VisualTuning.ShowSubtitleRow,
+            rowMenu: sourceIsDeskDocument ? RowMenu : null);
     }
 
     /// <summary>The Desk's persisted document rows eligible to pull in (blank Task rows excluded). Reads the

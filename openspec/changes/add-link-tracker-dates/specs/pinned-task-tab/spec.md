@@ -8,7 +8,7 @@ and for a checked task the date alone, dimmed. The date SHALL be formatted in th
 order with years counted from 1. The chip sits beneath the row's content (a Task's text, a Tracker's counter and item name, a Link's name), wraps with it, and does not change the
 row's other controls; a row without a chip is exactly as tall as it was before dates. A pin of an accepted
 assigned task shows the chip for the due date its assigner gave it, like any dated task, beneath the text
-with the assigned-info marker keeping its leading slot. Rows of other kinds (notes, crafts, quest objectives), undated rows and orphaned pins
+with the assigned-info marker keeping its leading slot. Rows of other kinds (notes, quest objectives), undated rows and orphaned pins
 show no chip, and a Tablet shows none on any row. The chip is display-only. A deleted or unpinned row's departing animation keeps the chip so
 the row collapses at its real height. The chip is computed when the Pin Tab builds, so a Pin Tab left open
 across a day change updates on its next rebuild.
@@ -67,7 +67,7 @@ yearly** SHALL NOT be offered. The picker SHALL open at the pin's date, or today
 and Set, Clear date, Today and Cancel SHALL behave as in a Notebook. Choosing Set or Clear date SHALL send
 the date operation to the server by the pin's owner document and task, whether or not the document is
 loaded on the client. The row's chip SHALL change when the server's refreshed pin set arrives, not before.
-The date entries SHALL NOT be offered on a Pin Tab in a Tablet, on a pin of a note, craft or
+The date entries SHALL NOT be offered on a Pin Tab in a Tablet, on a pin of a note or
 quest objective, on a pin of an accepted assigned task, or on an orphaned pin. A pin of an assigned task, tracker or link that
 has since been completed no longer records that it was assigned, so what the menu offers for it is
 unspecified; whenever such a change is sent, the server SHALL refuse it, leave the pin's date as it was, and

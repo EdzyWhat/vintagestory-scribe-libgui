@@ -24,7 +24,7 @@ public class AssignedTaskDateScenarios : AtlasScenarioBase
         new(World.Api.World.GetItem(new AssetLocation("scribe", "tasknotice"))!, 1);
 
     private static ScribeBlock PlainTask(string text, ScribeDate? date, bool repeat = false) =>
-        new(ScribeBlockKind.Task, text, date: date, repeatYearly: repeat);
+        new(ScribeBlockKind.Task, text, date: date, repeat: repeat ? ScribeRepeat.Yearly : null);
 
     private static ScribeBlock AssignedTask(string text, ScribeDate? date) =>
         new(ScribeBlockKind.Task, text, date: date, assignment: new ScribeAssignment("original-assigner", "Year 1, Day 1"));
@@ -82,6 +82,7 @@ public class AssignedTaskDateScenarios : AtlasScenarioBase
             PlainTask("Dated", Due), PlainTask("Undated", null), PlainTask("Repeating", Due, repeat: true),
             AssignedTask("Re-sent", Due),
             new ScribeBlock(ScribeBlockKind.Tracker, "", targetItemCode: "game:log-oak-ud", targetQuantity: 2, date: Due),
+            new ScribeBlock(ScribeBlockKind.Link, "", linkTarget: "handbook:page", date: Due),
         }.Select(ScribeAssignmentBatchRow.FromStagedBlock).ToList();
         rows.Add(new ScribeAssignmentBatchRow
         {
@@ -103,7 +104,7 @@ public class AssignedTaskDateScenarios : AtlasScenarioBase
         });
 
         var store = Mod.AssignmentStore!;
-        var expected = new ScribeDate?[] { Due, null, Due, null, Due, null, ScribeDate.Create(3, 5, 40) };
+        var expected = new ScribeDate?[] { Due, null, Due, null, Due, Due, null, ScribeDate.Create(3, 5, 40) };
         for (int i = 0; i < rows.Count; i++)
         {
             var record = store.TryGet(IdOf(rows[i]));
@@ -147,6 +148,17 @@ public class AssignedTaskDateScenarios : AtlasScenarioBase
         Assert.False(after.FindByTaskId(datedId)!.RepeatYearly);
         Assert.Null(after.FindByTaskId(undatedId)!.Date);
 
+        // The accepted copy of a dated Tracker and Link is assigned, so the assignee cannot date or clear it.
+        foreach (var row in new[] { rows[4], rows[5] })
+        {
+            var id = IdOf(row);
+            Assert.False(ScribeDateRules.IsDatable(placed.FindByTaskId(id)!));
+            Mod.SetTaskDateForPlayer(assignee.Player, docId, id, ScribeDateOperation.ClearDate);
+        }
+        Assert.True(ScribeDocumentAttributes.TryReadFrom(hotbar[0]!.Itemstack!, out var stillDated));
+        Assert.Equal(Due, stillDated!.FindByTaskId(IdOf(rows[4]))!.Date);
+        Assert.Equal(Due, stillDated.FindByTaskId(IdOf(rows[5]))!.Date);
+
         // Checking the task off leaves its due date on the record and the block.
         Mod.CompleteTaskForPlayer(assignee.Player, docId, datedId, ScribeCompletionPolicy.Keep);
         Assert.Equal(Due, store.TryGet(datedId)!.Date);
@@ -169,8 +181,12 @@ public class AssignedTaskDateScenarios : AtlasScenarioBase
         desk!.Inventory[BlockEntityAssignmentDesk.NoticeSupplySlotIndex].Itemstack = BlankNotice();
         desk.Inventory[BlockEntityAssignmentDesk.NoticeSupplySlotIndex].MarkDirty();
 
-        var rows = new[] { PlainTask("Dated", Due), PlainTask("Undated", null) }
-            .Select(ScribeAssignmentBatchRow.FromStagedBlock).ToList();
+        var rows = new[]
+        {
+            PlainTask("Dated", Due), PlainTask("Undated", null),
+            new ScribeBlock(ScribeBlockKind.Tracker, "", targetItemCode: "game:log-oak-ud", targetQuantity: 2, date: Due),
+            new ScribeBlock(ScribeBlockKind.Link, "", linkTarget: "handbook:page", date: Due),
+        }.Select(ScribeAssignmentBatchRow.FromStagedBlock).ToList();
         rows.Add(new ScribeAssignmentBatchRow
         {
             AssignmentId = Guid.NewGuid().ToByteArray(), Kind = (byte)ScribeBlockKind.Task, Text = "Bad month",
@@ -186,10 +202,10 @@ public class AssignedTaskDateScenarios : AtlasScenarioBase
 
         var outputSlot = desk.Inventory[BlockEntityAssignmentDesk.NoticeOutputSlotIndex];
         Assert.True(ScribeDocumentAttributes.TryReadFrom(outputSlot.Itemstack!, out var sealedDoc));
-        Assert.Equal(new ScribeDate?[] { Due, null, null }, rows.Select(r => sealedDoc!.FindByTaskId(IdOf(r))!.Date));
+        Assert.Equal(new ScribeDate?[] { Due, null, Due, Due, null }, rows.Select(r => sealedDoc!.FindByTaskId(IdOf(r))!.Date));
 
         var store = Mod.AssignmentStore!;
-        Assert.Equal(new ScribeDate?[] { Due, null, null }, rows.Select(r => store.TryGet(IdOf(r))!.Date));
+        Assert.Equal(new ScribeDate?[] { Due, null, Due, Due, null }, rows.Select(r => store.TryGet(IdOf(r))!.Date));
 
         // Receipt keeps the due date on the record.
         var sealedNotice = outputSlot.Itemstack;

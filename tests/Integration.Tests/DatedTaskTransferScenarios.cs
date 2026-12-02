@@ -23,7 +23,7 @@ public class DatedTaskTransferScenarios : AtlasScenarioBase
         doc.AddTask("Pay the toll");
         var id = doc.Blocks[0].TaskId;
         doc.TrySetTaskDate(id, ScribeDate.Create(3, 5, 25));
-        doc.TrySetTaskRepeat(id, true);
+        doc.TrySetTaskRepeat(id, ScribeRepeat.Yearly);
         return doc;
     }
 

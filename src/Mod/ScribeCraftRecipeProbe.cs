@@ -3,6 +3,7 @@ using Scribe.Core;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
+using Vintagestory.API.Util;             // WildcardUtil
 using Vintagestory.API.Datastructures;   // JsonObject (recipe liquidContainerProps access)
 using Vintagestory.GameContent;   // GuiHandbookItemStackPage.PageCodeForStack (variant-identity primitive)
 
@@ -200,7 +201,7 @@ internal static class ScribeCraftRecipeProbe
                     continue;
                 }
 
-                string? code = IngredientCode(cell);
+                string? code = IngredientCode(capi, cell);
                 if (code is null) continue;
 
                 int per = cell.Quantity < 1 ? 1 : cell.Quantity;
@@ -318,7 +319,7 @@ internal static class ScribeCraftRecipeProbe
     /// exact ingredient, else the WILDCARD code. A wildcard with an <c>allowedVariants</c>/<c>skipVariants</c>
     /// restriction is encoded via <see cref="ScribeItemRef.EncodeWildcard"/> so the Tracker keeps the variant
     /// filter (a bare <c>game:*</c> would count every carried item). Null when neither is available.</summary>
-    private static string? IngredientCode(CraftingRecipeIngredient ingredient)
+    private static string? IngredientCode(ICoreClientAPI capi, CraftingRecipeIngredient ingredient)
     {
         if (ingredient.MatchingType == EnumRecipeMatchType.Exact && ingredient.ResolvedItemStack?.Collectible?.Code is { } concrete)
             return concrete.ToString();
@@ -326,7 +327,39 @@ internal static class ScribeCraftRecipeProbe
         if (ingredient.Code is not { } wild) return null;
         // Code defaults to *:*; never encode that as a family Tracker (it would count every carried item).
         if (wild.Domain == "*" && wild.Path == "*") return null;
-        return ScribeItemRef.EncodeWildcard(wild, ingredient.AllowedVariants, ingredient.SkipVariants);
+        var allowed = ingredient.AllowedVariants;
+        if (!ingredient.Tags.IsEmpty && TagMatchingVariants(capi, ingredient, wild) is { } tagged)
+            allowed = tagged;
+        return ScribeItemRef.EncodeWildcard(wild, allowed, ingredient.SkipVariants);
+    }
+
+    /// <summary>Most variants a tag-filtered wildcard may enumerate into its code; a larger family keeps the plain
+    /// wildcard rather than storing an oversized code.</summary>
+    private const int MaxTagVariants = 64;
+
+    /// <summary>The variants of a single-<c>*</c> wildcard whose collectibles satisfy the ingredient's tag condition
+    /// (and its allowed/skip lists), so the tracker counts only what the recipe accepts. Null when the wildcard has
+    /// no single <c>*</c>, nothing matches, or too many match; the caller then keeps the unfiltered wildcard.</summary>
+    private static string[]? TagMatchingVariants(ICoreClientAPI capi, CraftingRecipeIngredient ingredient, AssetLocation wild)
+    {
+        int star = wild.Path.IndexOf('*');
+        if (star < 0 || star != wild.Path.LastIndexOf('*')) return null;
+        CollectibleObject[] members = ingredient.Type == EnumItemClass.Block
+            ? capi.World.SearchBlocks(wild)
+            : capi.World.SearchItems(wild);
+
+        var variants = new List<string>();
+        foreach (var member in members)
+        {
+            if (member?.Code is not { } code || code.Domain != wild.Domain) continue;
+            if (!WildcardUtil.Match(wild, code, ingredient.AllowedVariants)) continue;
+            if (ingredient.SkipVariants != null && WildcardUtil.Match(wild, code, ingredient.SkipVariants)) continue;
+            if (!ingredient.CheckTags(new ItemStack(member), member)) continue;
+            if (WildcardUtil.GetWildcardValue(wild, code) is not { Length: > 0 } variant) continue;
+            variants.Add(variant);
+            if (variants.Count > MaxTagVariants) return null;
+        }
+        return variants.Count == 0 ? null : variants.ToArray();
     }
 
     /// <summary>Sentinel page code for a recipe/stack with no page code. Two <c>"?"</c>s never match because

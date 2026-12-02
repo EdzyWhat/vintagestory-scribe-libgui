@@ -235,6 +235,7 @@ public abstract partial class ScribeDialogBase
 
         rowMenuHost?.Dispose();
         pendingEditFocusTaskId = null;
+        _pendingTitleEditOnEntry = false;
         pendingEditScrollTaskId = null;
         CommitTitleIfEditing();
         if (isEditorMode)

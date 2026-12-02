@@ -122,7 +122,42 @@ public class ScribeReminderTests
         Assert.True(ScribeReminderInput.For(new ScribePinnedRef { Kind = ScribeBlockKind.Link }).Completable);
         Assert.True(ScribeReminderInput.For(new ScribePinnedRef { Kind = ScribeBlockKind.Tracker }).Completable);
         Assert.False(ScribeReminderInput.For(new ScribePinnedRef { Kind = ScribeBlockKind.Text }).Completable);
-        Assert.False(ScribeReminderInput.For(new ScribePinnedRef { Kind = ScribeBlockKind.Craft }).Completable);
+        Assert.True(ScribeReminderInput.For(new ScribePinnedRef { Kind = ScribeBlockKind.Craft }).Completable);
+    }
+
+    // ---- Trackers and Links ----
+
+    [Theory]
+    [InlineData(ScribeBlockKind.Tracker)]
+    [InlineData(ScribeBlockKind.Link)]
+    public void IsReminding_ADatedTrackerOrLink_FollowsTheTaskRules(ScribeBlockKind kind)
+    {
+        var date = D(1, 1, 5);
+        ScribeReminderInput Input(ScribeDate? d, bool done = false) =>
+            ScribeReminderInput.For(new ScribePinnedRef { Kind = kind, Date = d, LastKnownDone = done });
+
+        Assert.True(ScribeDateRules.IsReminding(Input(date), date, 6, 24, S(), Shape));
+        Assert.False(ScribeDateRules.IsReminding(Input(date, done: true), date, 6, 24, S(), Shape));
+        Assert.False(ScribeDateRules.IsReminding(Input(null), date, 6, 24, S(), Shape));
+        Assert.False(ScribeDateRules.IsReminding(Input(D(1, 1, 9)), date, 6, 24, S(), Shape));
+    }
+
+    [Fact]
+    public void IsReminding_ADatedNote_NeverReminds_ButADatedCraftDoes()
+    {
+        var date = D(1, 1, 5);
+        var note = ScribeReminderInput.For(new ScribePinnedRef { Kind = ScribeBlockKind.Text, Date = date });
+        Assert.False(ScribeDateRules.IsReminding(note, date, 6, 24, S(), Shape));
+        var craft = ScribeReminderInput.For(new ScribePinnedRef { Kind = ScribeBlockKind.Craft, Date = date });
+        Assert.True(ScribeDateRules.IsReminding(craft, date, 6, 24, S(), Shape));
+    }
+
+    [Fact]
+    public void IsReminding_ATrackerWhoseCountIsMetButNotChecked_StillReminds()
+    {
+        var date = D(1, 1, 5);
+        var pin = new ScribePinnedRef { Kind = ScribeBlockKind.Tracker, Date = date, CurrentQuantity = 99, LastKnownDone = false };
+        Assert.True(ScribeDateRules.IsReminding(ScribeReminderInput.For(pin), date, 6, 24, S(), Shape));
     }
 
     // ---- ShouldFireReminder ----

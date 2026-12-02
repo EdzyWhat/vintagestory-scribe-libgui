@@ -10,7 +10,7 @@ public class ScribeDatingTests
     private static ScribeDate D(int year, int month, int day) => ScribeDate.Create(year, month, day);
 
     private static ScribeBlock Task(string text, int depth = 0, ScribeDate? date = null, bool repeat = false, bool done = false) =>
-        new(ScribeBlockKind.Task, text, done: done, depth: depth, date: date, repeatYearly: repeat);
+        new(ScribeBlockKind.Task, text, done: done, depth: depth, date: date, repeat: repeat ? ScribeRepeat.Yearly : null);
 
     private static ScribeDocument DocOf(params ScribeBlock[] blocks)
     {
@@ -24,13 +24,13 @@ public class ScribeDatingTests
     // ---- Datable ----
 
     [Fact]
-    public void IsDatable_ATaskTrackerOrLinkWithoutAnAssignment()
+    public void IsDatable_ATaskTrackerLinkOrCraftWithoutAnAssignment()
     {
         Assert.True(ScribeDateRules.IsDatable(Task("t")));
         Assert.True(ScribeDateRules.IsDatable(new ScribeBlock(ScribeBlockKind.Tracker, "", targetItemCode: "game:log")));
         Assert.True(ScribeDateRules.IsDatable(new ScribeBlock(ScribeBlockKind.Link, "", linkTarget: "game:log")));
         Assert.False(ScribeDateRules.IsDatable(new ScribeBlock(ScribeBlockKind.Text, "n")));
-        Assert.False(ScribeDateRules.IsDatable(new ScribeBlock(ScribeBlockKind.Craft, "", targetItemCode: "game:log")));
+        Assert.True(ScribeDateRules.IsDatable(new ScribeBlock(ScribeBlockKind.Craft, "", targetItemCode: "game:log")));
         Assert.False(ScribeDateRules.IsDatable(new ScribeBlock(ScribeBlockKind.QuestObjective, "q")));
         var assigned = Task("t");
         assigned.Assignment = new ScribeAssignment("uid", "Name");
@@ -48,6 +48,7 @@ public class ScribeDatingTests
         Assert.True(ScribeDateRules.CanRepeat(Task("t")));
         Assert.False(ScribeDateRules.CanRepeat(new ScribeBlock(ScribeBlockKind.Tracker, "", targetItemCode: "game:log")));
         Assert.False(ScribeDateRules.CanRepeat(new ScribeBlock(ScribeBlockKind.Link, "", linkTarget: "game:log")));
+        Assert.False(ScribeDateRules.CanRepeat(new ScribeBlock(ScribeBlockKind.Craft, "", targetItemCode: "game:log")));
         var assigned = Task("t");
         assigned.Assignment = new ScribeAssignment("uid", "Name");
         Assert.False(ScribeDateRules.CanRepeat(assigned));
@@ -66,7 +67,7 @@ public class ScribeDatingTests
         {
             Assert.True(doc.TrySetTaskDate(block.TaskId, date));
             Assert.Equal(date, block.Date);
-            Assert.False(doc.TrySetTaskRepeat(block.TaskId, true));
+            Assert.False(doc.TrySetTaskRepeat(block.TaskId, ScribeRepeat.Yearly));
             Assert.False(block.RepeatYearly);
             Assert.True(doc.TryClearTaskDate(block.TaskId));
             Assert.Null(block.Date);
@@ -74,10 +75,35 @@ public class ScribeDatingTests
     }
 
     [Fact]
+    public void ADocumentLoadedWithADatedTrackerAndLink_ClassifiesPinsAndDoesNotRollOver()
+    {
+        string json = """
+        { "v": 3, "blocks": [
+          { "kind": "tracker", "targetItemCode": "game:log", "targetQuantity": 8, "date": "2-3-4", "done": true },
+          { "kind": "link", "linkTarget": "page:craftinginfo-knapping", "linkLabel": "Knapping", "date": "2-3-4" } ] }
+        """;
+        Assert.True(ScribeDocumentJsonCodec.TryDeserialize(json, out var doc));
+        var shape = new UniformCalendarShape(30);
+        var today = D(5, 1, 1);
+
+        foreach (var block in doc!.Blocks)
+        {
+            Assert.Equal(D(2, 3, 4), block.Date);
+            Assert.True(ScribeDateRules.ShowsDate(block));
+            Assert.Null(ScribeDateRules.NextOccurrence(block, today, shape));
+            var pin = new ScribePinnedRef { Kind = block.Kind, Date = block.Date };
+            Assert.True(ScribeDateRules.PinShowsDate(pin));
+        }
+
+        Assert.Equal(ScribeDateStatusKind.Done, ScribeDateRules.Classify(doc.Blocks[0], today, shape)!.Value.Kind);
+        Assert.Equal(ScribeDateStatusKind.Overdue, ScribeDateRules.Classify(doc.Blocks[1], today, shape)!.Value.Kind);
+    }
+
+    [Fact]
     public void NextOccurrence_ADatedTrackerWithAStoredRepeatFlagNeverRollsOver()
     {
         var tracker = new ScribeBlock(ScribeBlockKind.Tracker, "", targetItemCode: "game:log",
-            date: ScribeDate.Create(1, 1, 1), repeatYearly: true) { Done = true };
+            date: ScribeDate.Create(1, 1, 1), repeat: ScribeRepeat.Yearly) { Done = true };
         Assert.Null(ScribeDateRules.NextOccurrence(tracker, ScribeDate.Create(3, 1, 1), new UniformCalendarShape(30)));
     }
 
@@ -90,13 +116,37 @@ public class ScribeDatingTests
         Assert.False(ScribeDateRules.ShouldReportDateRefusal(Task("t"), false, repeatChange: true));
     }
 
+    [Fact]
+    public void RowMenu_ADatedTrackerOrLinkGetsTheDateEntriesButNoRepeat_ADatedTaskGetsRepeat()
+    {
+        var date = D(1, 2, 3);
+        var blocks = new[]
+        {
+            new ScribeBlock(ScribeBlockKind.Tracker, "", targetItemCode: "game:log", date: date),
+            new ScribeBlock(ScribeBlockKind.Link, "", linkTarget: "game:log", date: date),
+        };
+        foreach (var block in blocks)
+        {
+            var entries = ScribeRowMenuEntries.For(ScribeRowMenuView.Read, readOnly: false, pinLive: true, isPinned: false,
+                canDate: ScribeDateRules.IsDatable(block), hasDate: true, allowRepeat: ScribeDateRules.CanRepeat(block));
+            Assert.Contains(ChangeDate, entries);
+            Assert.Contains(ClearDate, entries);
+            Assert.DoesNotContain(Repeat, entries);
+        }
+
+        var task = Task("t", date: date);
+        var taskEntries = ScribeRowMenuEntries.For(ScribeRowMenuView.Read, readOnly: false, pinLive: true, isPinned: false,
+            canDate: ScribeDateRules.IsDatable(task), hasDate: true, allowRepeat: ScribeDateRules.CanRepeat(task));
+        Assert.Contains(Repeat, taskEntries);
+    }
+
     // ---- Menu entries ----
 
     [Theory]
     [InlineData(ScribeRowMenuView.Read, false, false, new[] { Edit, Pin, AddDate, Delete })]
-    [InlineData(ScribeRowMenuView.Read, false, true, new[] { Edit, Pin, ChangeDate, ClearDate, RepeatYearly, Delete })]
+    [InlineData(ScribeRowMenuView.Read, false, true, new[] { Edit, Pin, ChangeDate, ClearDate, Repeat, Delete })]
     [InlineData(ScribeRowMenuView.Editor, false, false, new[] { Pin, AddDate, Delete })]
-    [InlineData(ScribeRowMenuView.Editor, false, true, new[] { Pin, ChangeDate, ClearDate, RepeatYearly, Delete })]
+    [InlineData(ScribeRowMenuView.Editor, false, true, new[] { Pin, ChangeDate, ClearDate, Repeat, Delete })]
     public void CanDate_OffersTheDateGroupBetweenPinAndDelete(
         ScribeRowMenuView view, bool readOnly, bool hasDate, ScribeRowMenuAction[] expected)
     {
@@ -136,7 +186,7 @@ public class ScribeDatingTests
     }
 
     [Fact]
-    public void AllowRepeatFalse_OmitsRepeatYearlyEverywhere()
+    public void AllowRepeatFalse_OmitsRepeatEverywhere()
     {
         Assert.Equal(new[] { Edit, Pin, ChangeDate, ClearDate, Delete },
             ScribeRowMenuEntries.For(ScribeRowMenuView.Read, readOnly: false, pinLive: true, isPinned: false,
@@ -185,12 +235,12 @@ public class ScribeDatingTests
     {
         var doc = DocOf(Task("Plain"), Task("Dated", date: D(1, 1, 1)));
 
-        Assert.False(doc.TrySetTaskRepeat(doc.Blocks[0].TaskId, true));
+        Assert.False(doc.TrySetTaskRepeat(doc.Blocks[0].TaskId, ScribeRepeat.Yearly));
         Assert.False(doc.Blocks[0].RepeatYearly);
-        Assert.True(doc.TrySetTaskRepeat(doc.Blocks[1].TaskId, true));
+        Assert.True(doc.TrySetTaskRepeat(doc.Blocks[1].TaskId, ScribeRepeat.Yearly));
         Assert.True(doc.Blocks[1].RepeatYearly);
-        Assert.False(doc.TrySetTaskRepeat(doc.Blocks[1].TaskId, true));
-        Assert.True(doc.TrySetTaskRepeat(doc.Blocks[1].TaskId, false));
+        Assert.False(doc.TrySetTaskRepeat(doc.Blocks[1].TaskId, ScribeRepeat.Yearly));
+        Assert.True(doc.TrySetTaskRepeat(doc.Blocks[1].TaskId, null));
     }
 
     [Fact]
@@ -205,7 +255,7 @@ public class ScribeDatingTests
         Assert.False(doc.TrySetTaskDate(assigned.TaskId, D(1, 1, 1)));
         Assert.False(doc.TrySetTaskDate(Guid.NewGuid(), D(1, 1, 1)));
         Assert.False(doc.TryClearTaskDate(Guid.NewGuid()));
-        Assert.False(doc.TrySetTaskRepeat(Guid.NewGuid(), true));
+        Assert.False(doc.TrySetTaskRepeat(Guid.NewGuid(), ScribeRepeat.Yearly));
         Assert.Null(note.Date);
         Assert.Null(assigned.Date);
     }
@@ -322,6 +372,19 @@ public class ScribeDatingTests
         Assert.Equal(kind is ScribeDateStatusKind.Upcoming or ScribeDateStatusKind.Overdue ? days : 0, text.Count);
     }
 
+    [Theory]
+    [InlineData(ScribeDateStatusKind.DueToday, 0, "scribe-datestatus-today", "scribe-datechip-short")]
+    [InlineData(ScribeDateStatusKind.Upcoming, 3, "scribe-datestatus-upcoming-other", "scribe-datechip-short")]
+    [InlineData(ScribeDateStatusKind.Overdue, 1, "scribe-datestatus-overdue-one", "scribe-datechip-short")]
+    [InlineData(ScribeDateStatusKind.Done, 0, null, "scribe-datechip-done")]
+    public void ChipText_StatusOnly_DropsTheDateExceptForADoneTask(ScribeDateStatusKind kind, int days, string? statusKey, string template)
+    {
+        var text = ScribeDateChipText.For(new ScribeDateStatus(kind, days), statusOnly: true);
+
+        Assert.Equal(statusKey, text.StatusLangKey);
+        Assert.Equal(template, text.TemplateLangKey);
+    }
+
     [Fact]
     public void ChipText_ClampedStoredDayIsDueToday()
     {
@@ -365,7 +428,7 @@ public class ScribeDatingTests
         doc.AddTask("Pay the toll");
         var id = doc.Blocks[0].TaskId;
         doc.TrySetTaskDate(id, ScribeDate.Create(3, 5, 25));
-        doc.TrySetTaskRepeat(id, true);
+        doc.TrySetTaskRepeat(id, ScribeRepeat.Yearly);
 
         Assert.True(ScribeDocumentJsonCodec.TryDeserialize(ScribeDocumentJsonCodec.Serialize(doc), out var back));
 

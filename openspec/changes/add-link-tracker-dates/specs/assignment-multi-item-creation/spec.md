@@ -3,8 +3,8 @@
 ### Requirement: A sent Task row carries its due date
 
 Sending a batch SHALL carry the due date of each selected datable row in the staged document (a Task, a
-Tracker or a Link that is not itself an assigned task, a *plain row*), so the created assignment has that
-due date. A row that is not a plain row (a note, a craft, a quest objective or an assigned row), has no date,
+Tracker, a Link or a Craft that is not itself an assigned task, a *plain row*), so the created assignment has that
+due date. A row that is not a plain row (a note, a quest objective or an assigned row), has no date,
 or whose date the server cannot read as a valid date (one that
 `ScribeDate.TryCreate` rejects: a month outside 1 to 12, a day outside 1 to 255, or a year outside 1 to
 9999) SHALL be sent undated, without affecting
@@ -70,11 +70,11 @@ a Desk left open across an in-game day change updates on its next rebuild.
 
 #### Scenario: A dated staged row shows its chip
 - **WHEN** a player stages a Notebook whose task is dated for three days from today
-- **THEN** the staged row shows "in 3 days" and the date
+- **THEN** the staged row shows "In 3 days" and the date
 
 #### Scenario: A dated staged tracker or link shows its chip
 - **WHEN** a player stages a Notebook whose tracker is dated for three days from today and whose link is dated today
-- **THEN** the tracker's row shows "in 3 days" and the date and the link's row shows "Due today", each under its content
+- **THEN** the tracker's row shows "In 3 days" and the date and the link's row shows "Due today", each under its content
 
 #### Scenario: A checked source task still previews unchecked
 - **WHEN** the staged task is dated and checked in its source

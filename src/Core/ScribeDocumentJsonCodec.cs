@@ -78,7 +78,7 @@ public static class ScribeDocumentJsonCodec
                 RecipeSignature = string.IsNullOrEmpty(block.RecipeSignature) ? null : block.RecipeSignature,
                 ExtraInfo = block.ExtraInfo,
                 Date = block.Date is { } date ? JsonSerializer.SerializeToElement(date.ToString()) : null,
-                RepeatYearly = block.RepeatYearly ? JsonSerializer.SerializeToElement(true) : null,
+                Repeat = block.Repeat is { } rule ? SerializeRepeat(rule) : null,
             });
         }
         return JsonSerializer.Serialize(dto, WriteOptions);
@@ -138,7 +138,7 @@ public static class ScribeDocumentJsonCodec
                     linkDescription: b.LinkDescription,
                     extraInfo: b.ExtraInfo,
                     date: date,
-                    repeatYearly: date is not null && b.RepeatYearly is { ValueKind: JsonValueKind.True }));
+                    repeat: date is null ? null : ReadRepeat(b)));
             }
         }
 
@@ -157,6 +157,50 @@ public static class ScribeDocumentJsonCodec
         value is { ValueKind: JsonValueKind.String } element && ScribeDate.TryParse(element.GetString(), out var date)
             ? date
             : null;
+
+    /// <summary>The <c>repeat</c> object: <c>every</c>, <c>unit</c> (day, month or year) and, for an end rule,
+    /// <c>until</c> (<c>Y-M-D</c>) or <c>count</c>.</summary>
+    private static JsonElement SerializeRepeat(ScribeRepeat rule)
+    {
+        var fields = new Dictionary<string, object>
+        {
+            ["every"] = rule.Interval,
+            ["unit"] = rule.Unit.ToString().ToLowerInvariant(),
+        };
+        if (rule.End == ScribeRepeatEnd.OnDate) fields["until"] = rule.EndDate!.Value.ToString();
+        if (rule.End == ScribeRepeatEnd.AfterCount) fields["count"] = rule.Remaining;
+        return JsonSerializer.SerializeToElement(fields);
+    }
+
+    /// <summary>The block's rule from its <c>repeat</c> object, or from the older <c>repeatYearly: true</c>;
+    /// null when absent or invalid. Read as raw elements so a wrong-typed value never fails the import.</summary>
+    private static ScribeRepeat? ReadRepeat(BlockDto b)
+    {
+        if (b.Repeat is { ValueKind: JsonValueKind.Object } obj)
+        {
+            if (!obj.TryGetProperty("every", out var every) || every.ValueKind != JsonValueKind.Number
+                || !every.TryGetInt32(out int interval)) return null;
+            if (!obj.TryGetProperty("unit", out var unitText) || unitText.ValueKind != JsonValueKind.String) return null;
+            if (!Enum.TryParse<ScribeRepeatUnit>(unitText.GetString(), ignoreCase: true, out var unit)
+                || !Enum.IsDefined(unit)) return null;
+
+            var end = ScribeRepeatEnd.Never;
+            ScribeDate? endDate = null;
+            int count = 0;
+            if (obj.TryGetProperty("until", out var until))
+            {
+                end = ScribeRepeatEnd.OnDate;
+                endDate = ReadDate(until);
+            }
+            else if (obj.TryGetProperty("count", out var countValue))
+            {
+                end = ScribeRepeatEnd.AfterCount;
+                if (countValue.ValueKind != JsonValueKind.Number || !countValue.TryGetInt32(out count)) return null;
+            }
+            return ScribeRepeat.TryCreate(unit, interval, end, endDate, count, out var rule) ? rule : null;
+        }
+        return b.RepeatYearly is { ValueKind: JsonValueKind.True } ? ScribeRepeat.Yearly : null;
+    }
 
     /// <summary>Clips over-long text to the same per-kind caps the binary codec enforces.</summary>
     private static string ClipText(string text, ScribeBlockKind kind)
@@ -189,5 +233,6 @@ public static class ScribeDocumentJsonCodec
         public string? ExtraInfo { get; set; }
         public JsonElement? Date { get; set; }
         public JsonElement? RepeatYearly { get; set; }
+        public JsonElement? Repeat { get; set; }
     }
 }

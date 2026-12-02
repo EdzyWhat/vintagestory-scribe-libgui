@@ -3,7 +3,7 @@
 		ingredientPattern: "FRN,BL_",
 		ingredients: {
 			"F": { type: "item", code: "game:feather" },
-			"R": { type: "item", code: "game:paper-parchment" },
+			"R": { type: "item", code: "game:paper-parchment", quantity: 3 },
 			"N": { type: "item", code: "game:metalnailsandstrips-*" },
 			"B": { type: "block", code: "game:bowl-*-fired" },
 			"L": { type: "item", code: "game:leather-normal-plain" }

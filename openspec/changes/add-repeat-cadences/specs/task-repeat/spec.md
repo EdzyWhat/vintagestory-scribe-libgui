@@ -242,7 +242,7 @@ The next instance SHALL be inserted before the Completion Policy and Subtask Beh
 task, and those SHALL NOT move, check, unpin or delete it. Under Delete the completed task is deleted and
 the next instance stays. Under Keep it stays checked in place. Under Sink it moves to the bottom with its
 subtasks as for any task. Under Unpin and UnpinSink the completing player's pin on the completed task is
-removed. On a calendar document Delete behaves like Sink, so the completed task stays. The completed task's subtasks follow the Subtask Behavior (Bound, Independent or Discard) for the
+removed. The completed task's subtasks follow the Subtask Behavior (Bound, Independent or Discard) for the
 completed task as they do today, and the next instance SHALL NOT adopt any of them, including when the
 completed task is deleted and its subtasks stay in place. A completion with no resolvable source SHALL
 remove the pin only and create no instance.
@@ -352,3 +352,24 @@ or a rule on an undated, assigned or non-Task block is dropped.
 #### Scenario: Import validation
 - **WHEN** a JSON import carries a rule with interval 5000 on a tracker
 - **THEN** the imported tracker has its date and no repeat rule
+
+### Requirement: Repeat pill
+A repeating, unchecked task SHALL show a small pill beside its date chip in the read and editor views, the Pin
+Tab and the HUD. The pill has a loop arrow and the cadence: "Daily", "Monthly" or "Yearly" for an interval of 1, else
+"Every N days", "Every N months" or "Every N years". The end rule is not shown, and there is no week unit. A pin
+SHALL carry its task's rule so the Pin Tab and HUD show the pill without the source document, and it SHALL follow
+the task when the rule changes. The HUD pill is an outline with no fill, one size smaller than the date chip. A
+checked task and a task that does not repeat show no pill.
+
+#### Scenario: Preset and custom wording
+- **WHEN** a task repeats every 1 month, and another every 14 days
+- **THEN** their pills read "Monthly" and "Every 14 days"
+
+#### Scenario: Pinned task
+- **WHEN** a repeating task is pinned and its rule is later cleared
+- **THEN** the Pin Tab and HUD show the pill, then stop showing it
+
+#### Scenario: Checked task
+- **WHEN** a repeating task is checked off
+- **THEN** it shows no pill, and the next instance shows one
+

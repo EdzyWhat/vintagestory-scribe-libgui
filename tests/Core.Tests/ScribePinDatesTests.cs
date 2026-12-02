@@ -47,7 +47,7 @@ public class ScribePinDatesTests
         Assert.False(ScribeDateRules.PinShowsDate(Pin(date: d, orphaned: true)));
         Assert.True(ScribeDateRules.PinShowsDate(Pin(ScribeBlockKind.Tracker, d)));
         Assert.True(ScribeDateRules.PinShowsDate(Pin(ScribeBlockKind.Link, d)));
-        Assert.False(ScribeDateRules.PinShowsDate(Pin(ScribeBlockKind.Craft, d)));
+        Assert.True(ScribeDateRules.PinShowsDate(Pin(ScribeBlockKind.Craft, d)));
         Assert.False(ScribeDateRules.PinShowsDate(Pin(ScribeBlockKind.Text, d)));
     }
 
@@ -61,7 +61,7 @@ public class ScribePinDatesTests
         Assert.False(ScribeDateRules.PinCanDate(Pin(ScribeBlockKind.Text)));
         Assert.True(ScribeDateRules.PinCanDate(Pin(ScribeBlockKind.Tracker, d)));
         Assert.True(ScribeDateRules.PinCanDate(Pin(ScribeBlockKind.Link)));
-        Assert.False(ScribeDateRules.PinCanDate(Pin(ScribeBlockKind.Craft, d)));
+        Assert.True(ScribeDateRules.PinCanDate(Pin(ScribeBlockKind.Craft, d)));
     }
 
     [Fact]

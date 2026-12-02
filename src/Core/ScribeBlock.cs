@@ -141,31 +141,35 @@ public sealed class ScribeBlock
 
     /// <summary>The block's optional calendar date; null for an undated block. Any kind may carry one, and
     /// changing it never changes the block's identity. Setting it to null also clears
-    /// <see cref="RepeatYearly"/>, so the repeat flag never exists without a date.</summary>
+    /// <see cref="Repeat"/>, so a repeat rule never exists without a date.</summary>
     public ScribeDate? Date
     {
         get => _date;
         set
         {
             _date = value;
-            if (value is null) _repeatYearly = false;
+            if (value is null) _repeat = null;
         }
     }
     private ScribeDate? _date;
 
-    /// <summary>Whether the dated block repeats every year (see <see cref="ScribeDateRules.NextOccurrence"/>).
-    /// Always false while <see cref="Date"/> is null: setting it on an undated block is ignored.</summary>
-    public bool RepeatYearly
+    /// <summary>The block's repeat rule (see <see cref="ScribeDateRules.NextOccurrence"/>). Always null while
+    /// <see cref="Date"/> is null: setting it on an undated block is ignored. Which blocks may carry one is
+    /// decided by <see cref="ScribeDocument.TrySetTaskRepeat"/> and by the readers, not here.</summary>
+    public ScribeRepeat? Repeat
     {
-        get => _repeatYearly;
-        set => _repeatYearly = value && _date is not null;
+        get => _repeat;
+        set => _repeat = _date is null ? null : value;
     }
-    private bool _repeatYearly;
+    private ScribeRepeat? _repeat;
+
+    /// <summary>Whether the rule is exactly <see cref="ScribeRepeat.Yearly"/>.</summary>
+    public bool RepeatYearly => _repeat == ScribeRepeat.Yearly;
 
     public ScribeBlock(ScribeBlockKind kind, string text, bool done = false, int depth = 0, string? assignedToUid = null, Guid? taskId = null,
         string? targetItemCode = null, int targetQuantity = 1, int currentQuantity = 0, string? linkTarget = null, string? linkLabel = null,
         string? recipeSignature = null, ScribeAssignment? assignment = null, string? linkDescription = null, string? extraInfo = null,
-        ScribeDate? date = null, bool repeatYearly = false)
+        ScribeDate? date = null, ScribeRepeat? repeat = null)
     {
         Kind = kind;
         Text = text;
@@ -182,7 +186,7 @@ public sealed class ScribeBlock
         LinkDescription = linkDescription;
         ExtraInfo = extraInfo;
         Date = date;
-        RepeatYearly = repeatYearly;
+        Repeat = ScribeDateRules.CanRepeat(this) ? repeat : null; // only a plain, unassigned Task carries a rule
     }
 
     public bool IsTask => Kind == ScribeBlockKind.Task;

@@ -87,7 +87,8 @@ public sealed class ScribeNumericField : StatefulWidget
         Action? onStepped = null,
         Func<float, float>? clamp = null,
         TextStyle? textStyle = null,
-        Vector4? focusBorderColor = null)
+        Vector4? focusBorderColor = null,
+        ColorScheme? colorScheme = null)
     {
         Value = initialValue;
         Step = step;
@@ -99,6 +100,7 @@ public sealed class ScribeNumericField : StatefulWidget
         Clamp = clamp;
         TextStyle = textStyle;
         FocusBorderColor = focusBorderColor;
+        ColorScheme = colorScheme;
     }
 
     public float Value { get; }
@@ -127,6 +129,10 @@ public sealed class ScribeNumericField : StatefulWidget
     /// <summary>Focused-border color for the typing box (<see cref="ScribeRowStyle.InputFocusBorderColor"/>).
     /// Null → theme Primary.</summary>
     public Vector4? FocusBorderColor { get; }
+
+    /// <summary>Optional colors for the box, border and step buttons, for a field shown outside the Scribe theme
+    /// scope. Null → the ambient theme's scheme.</summary>
+    public ColorScheme? ColorScheme { get; }
 
     public override State CreateState() => new ScribeNumericFieldState();
 }
@@ -267,7 +273,7 @@ internal sealed class ScribeNumericFieldState : State<ScribeNumericField>
     public override Widget Build(BuildContext context)
     {
         var theme = Theme.Of(context);
-        var colors = theme.ColorScheme;
+        var colors = Widget.ColorScheme ?? theme.ColorScheme;
 
         float fieldHeight = Widget.Style.Height ?? 40;
         float buttonSize = fieldHeight / 2;

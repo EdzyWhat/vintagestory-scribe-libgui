@@ -227,7 +227,7 @@ public class ScribeDocumentCodecTests
         var original = new ScribeDocument();
         original.AddTask("anything");
         byte[] bytes = ScribeDocumentCodec.Serialize(original);
-        bytes[4] = 15;
+        bytes[4] = 16;
 
         Assert.False(ScribeDocumentCodec.TryDeserialize(bytes, out var restored));
         Assert.Null(restored);
@@ -664,7 +664,7 @@ public class ScribeDocumentCodecTests
         original.AddTask("Undated");
         original.AddTextSection("A dated note");
         original.Blocks[0].Date = ScribeDate.Create(3, 5, 25);
-        original.Blocks[0].RepeatYearly = true;
+        original.Blocks[0].Repeat = ScribeRepeat.Yearly;
         original.Blocks[2].Date = ScribeDate.Create(1, 12, 1);
 
         byte[] bytes = ScribeDocumentCodec.Serialize(original);
@@ -733,6 +733,7 @@ public class ScribeDocumentCodecTests
     [InlineData(3, 0, 1)]   // month 0
     [InlineData(3, 5, 0)]   // day 0
     [InlineData(0, 5, 1)]   // year 0
+    [InlineData(ScribeDate.MaxYear + 1, 5, 1)] // year past the cap
     [InlineData(int.MaxValue, 5, 1)]
     public void TryDeserialize_InvalidStoredDate_LoadsUndated_AndKeepsTheRestOfTheDocument(int year, int month, int day)
     {

@@ -29,6 +29,9 @@ public abstract class BlockEntityScribeWritingStation : BlockEntity, IRotatable,
     /// <summary>The dialog page's art aspect ratio (height / width), used to size the layout.</summary>
     protected abstract float PageAspect { get; }
 
+    /// <summary>The dialog's width as a multiple of the pixel-art size setting; its height is that width times <see cref="PageAspect"/>.</summary>
+    protected virtual float PageWidthScale => 1f;
+
     /// <summary>Optional per-block override of the layout proportions; null uses
     /// <see cref="ScribeLayoutProportions.Default"/>.</summary>
     protected virtual ScribeLayoutProportions? LayoutProportions => null;
@@ -145,7 +148,7 @@ public abstract class BlockEntityScribeWritingStation : BlockEntity, IRotatable,
     void IScribeDocumentHost.ApplyLocalOptimisticEdit(ScribeDocument doc) => ApplyLocalOptimisticEdit(doc);
     ScribeBackdropSpec IScribeDocumentHost.BackdropSpec => PageBackdrop;
     ScribeDocumentPolicy IScribeDocumentHost.Policy => HostPolicy;
-    ScribeLayout IScribeDocumentHost.GetLayout(float w) => new ScribeLayout(w, PageAspect, LayoutProportions);
+    ScribeLayout IScribeDocumentHost.GetLayout(float w) => new ScribeLayout(w * PageWidthScale, PageAspect, LayoutProportions);
     string IScribeDocumentHost.DefaultDocumentTitle => Lang.Get(DefaultDocumentTitleKey);
     GuestbookStore IScribeDocumentHost.Guestbook => _guestbook;
     void IScribeDocumentHost.SetTaskDoneFromReader(Guid taskId, bool done) => SetTaskDoneFromReader(taskId, done);

@@ -142,6 +142,9 @@ public sealed partial class ScribeModSystem : ModSystem
     /// <summary>Shared particle emitter built from <see cref="visualTuning"/>; used by Inbox-capable block entities and the Task Notice proximity ping. Null on a pure server.</summary>
     private ScribeAssignmentParticleEmitter? particleEmitter;
 
+    /// <summary>Client-side shared services for the Calendar blocks' drawn faces; null on a pure server.</summary>
+    internal ScribeCalendarFaces? CalendarFaces { get; private set; }
+
     /// <summary>DEV gearworks-tuning window (<c>.geartune</c>), built lazily and reused.</summary>
     private ScribeGearTuningDialog? gearTuningDialog;
 
@@ -319,6 +322,8 @@ public sealed partial class ScribeModSystem : ModSystem
         RegisterScribeProbeCommand(api);
         RegisterScribeGuardCommand(api);
 
+        CalendarFaces = new ScribeCalendarFaces(api);
+
         RegisterCustomIcons(api);
         RegisterCustomFonts(api);
 
@@ -367,6 +372,8 @@ public sealed partial class ScribeModSystem : ModSystem
     public override void Dispose()
     {
         DisposeHandbookPatch();
+        CalendarFaces?.Dispose();
+        CalendarFaces = null;
         pinHud?.Dispose();
         pinHud = null;
         questPromptModal?.Dispose();

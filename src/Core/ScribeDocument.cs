@@ -102,6 +102,11 @@ public sealed class ScribeDocument
     /// capacity check.</summary>
     public void AppendAssignedBlock(ScribeBlock block) => _blocks.Add(block);
 
+    /// <summary>Inserts a fully-formed block verbatim at <paramref name="index"/> (clamped into
+    /// <c>[0, Blocks.Count]</c>). The caller owns any capacity check.</summary>
+    public void InsertBlock(int index, ScribeBlock block) =>
+        _blocks.Insert(Math.Clamp(index, 0, _blocks.Count), block);
+
     /// <summary>Same contract as <see cref="AppendAssignedBlock"/> but at an explicit position (the
     /// accepting player's New Task Insert preference). <paramref name="index"/> is clamped into
     /// <c>[0, Blocks.Count]</c> so a stale index degrades rather than throws.</summary>
@@ -131,7 +136,7 @@ public sealed class ScribeDocument
         assignment: block.Assignment?.Clone(),
         linkDescription: block.LinkDescription,
         date: block.Date,
-        repeatYearly: block.RepeatYearly);
+        repeat: block.Repeat);
 
     /// <summary>The index a document-level create uses for <paramref name="pos"/>: 0 for Top,
     /// <see cref="Blocks"/>.Count for Bottom. Unknown values follow
@@ -199,8 +204,8 @@ public sealed class ScribeDocument
     /// Inserts a Tracker, a Link or a Craft (a Craft parent followed by its depth-1 ingredient Trackers and
     /// notes) dated <paramref name="date"/> at <paramref name="insertIndex"/>, for a view that adds Handbook items
     /// without the editor. Each supplied block is copied under a fresh <see cref="ScribeBlock.TaskId"/>; the date is
-    /// set only on blocks that <see cref="ScribeDateRules.CanCarryDate"/> (so a Craft parent stays undated and its
-    /// ingredient Trackers are dated). The copies are unpinned, not done, not assigned and do not repeat. Returns
+    /// set only on the batch's depth-0 block (the Tracker, the Link or the Craft parent), so a Craft's ingredient
+    /// rows stay undated. The copies are unpinned, not done, not assigned and do not repeat. Returns
     /// false, leaving the document unchanged, for an empty or oversized list, a quest Link, a kind or nesting this
     /// does not accept (a depth-1 row must follow a Craft; only a Tracker or a note is accepted there) or an
     /// out-of-range index.
@@ -229,7 +234,7 @@ public sealed class ScribeDocument
             copies.Add(new ScribeBlock(b.Kind, text, depth: b.Depth,
                 targetItemCode: b.TargetItemCode, targetQuantity: b.TargetQuantity,
                 linkTarget: b.LinkTarget, linkLabel: b.LinkLabel, recipeSignature: b.RecipeSignature,
-                date: ScribeDateRules.CanCarryDate(b.Kind) ? date : null));
+                date: b.Depth == 0 ? date : null));
         }
 
         _blocks.InsertRange(insertIndex, copies);
@@ -705,14 +710,15 @@ public sealed class ScribeDocument
         return true;
     }
 
-    /// <summary>Sets Repeat yearly on the datable task with <paramref name="taskId"/>. Returns false (unchanged)
-    /// for an unknown id, a block that is not datable, an undated block (the flag needs a date), or a flag that
-    /// already has that value.</summary>
-    public bool TrySetTaskRepeat(Guid taskId, bool repeat)
+    /// <summary>Sets or clears (null) the repeat rule of the task with <paramref name="taskId"/>. Returns false
+    /// (unchanged) for an unknown id, a block that is not a dated, unchecked plain Task without an assignment,
+    /// a subtask, or a rule equal to the one already set. A task with subtasks is accepted. Depth and checked
+    /// state are judged here and at completion only, never on read, import or clone.</summary>
+    public bool TrySetTaskRepeat(Guid taskId, ScribeRepeat? repeat)
     {
         if (FindByTaskId(taskId) is not { } block || !ScribeDateRules.CanRepeat(block)
-            || block.Date is null || block.RepeatYearly == repeat) return false;
-        block.RepeatYearly = repeat;
+            || block.Date is null || block.Done || block.Depth != 0 || block.Repeat == repeat) return false;
+        block.Repeat = repeat;
         return true;
     }
 

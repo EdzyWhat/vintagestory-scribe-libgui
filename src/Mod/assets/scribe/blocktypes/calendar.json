@@ -13,22 +13,45 @@
 		{ code: "side", loadFromProperties: "abstract/horizontalorientation" }
 	],
 
-	// The chalkboard's shape, reused until the calendar has its own model. The placed block renders through
-	// the block entity's rotated-mesh path; this rotation only orients the inventory/held/dropped item.
+	// The placed block renders through the block entity's rotated-mesh path; this rotation only orients the
+	// inventory/held/dropped item.
 	shapebytype: {
 		"*": {
-			base: "scribe:block/chalkboard/chalkboard",
+			base: "scribe:block/calendar/calendar",
 			rotateYByType: { "*-north": 0, "*-east": 270, "*-south": 180, "*-west": 90 }
 		}
 	},
 
-	// Every texture key the shape's faces reference must be declared here. Placeholder recolours of the
-	// chalkboard textures.
+	// Every texture key the shape's faces reference must be declared here.
 	textures: {
 		"chalk": { base: "scribe:block/calendar/chalk" },
 		"slate": { base: "scribe:block/calendar/slate" },
 		"wood-h": { base: "scribe:block/calendar/wood-h" },
-		"wood-v": { base: "scribe:block/calendar/wood-v" }
+		"wood-v": { base: "scribe:block/calendar/wood-v" },
+		"bituminous": { base: "scribe:block/calendar/bituminous" },
+		"quartz": { base: "scribe:block/calendar/quartz" },
+		"brass": { base: "scribe:block/calendar/brass" },
+		"feather": { base: "scribe:block/calendar/feather" },
+		"paper": { base: "scribe:block/calendar/paper" }
+	},
+
+	// Where the drawn face (month, day rectangles, today highlight, task dots) sits, in model voxels at the
+	// authored orientation: x from the left edge and y from the bottom as seen from the front, depth the face
+	// plane's distance from the block's back. A new model only changes these numbers.
+	attributes: {
+		faceArea: { x: 3, y: 3.25, width: 10, height: 10, depth: 1.55 },
+		handbook: {
+			extraSections: [
+				{
+					title: "scribe:handbook-calendar-about-title",
+					text: "scribe:handbook-calendar-about-text"
+				},
+				{
+					title: "scribe:handbook-calendar-views-title",
+					text: "scribe:handbook-calendar-views-text"
+				}
+			]
+		}
 	},
 
 	creativeinventory: { "general": ["calendar-north"], "decorative": ["calendar-north"] },

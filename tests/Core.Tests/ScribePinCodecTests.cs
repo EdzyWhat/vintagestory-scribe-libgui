@@ -60,6 +60,7 @@ public class ScribePinCodecTests
         Assert.Equal(expected.AssignedTimestamp, actual.AssignedTimestamp);
         Assert.Equal(expected.AcceptedTimestamp, actual.AcceptedTimestamp);
         Assert.Equal(expected.Date, actual.Date);
+        Assert.Equal(expected.Repeat, actual.Repeat);
         Assert.Equal(expected.RemindedDate, actual.RemindedDate);
     }
 
@@ -666,7 +667,7 @@ public class ScribePinCodecTests
         var pins = new List<ScribePinnedRef>
         {
             Pin("Dated", date: ScribeDate.Create(3, 5, 25)),
-            Pin("Dated once", date: ScribeDate.Create(9999, 12, 255)),
+            Pin("Dated once", date: ScribeDate.Create(ScribeDate.MaxYear, 12, 255)),
             Pin("Undated"),
         };
 
@@ -710,7 +711,7 @@ public class ScribePinCodecTests
     {
         var pins = new List<ScribePinnedRef> { Pin("A") };
         byte[] bytes = ScribePinCodec.SerializeList(pins);
-        bytes[4] = 12;
+        bytes[4] = 13;
 
         Assert.False(ScribePinCodec.TryDeserializeList(bytes, out var restored));
         Assert.Null(restored);
@@ -749,7 +750,7 @@ public class ScribePinCodecTests
         var store = new Dictionary<string, List<ScribePinnedRef>> { ["p"] = new() { Pin("A") } };
         byte[] bytes = ScribePinCodec.SerializeStore(store);
         Assert.Equal(ScribePinCodec.CurrentVersion, ScribePinCodec.PeekStoreVersion(bytes));
-        Assert.Equal((byte)11, ScribePinCodec.CurrentVersion);
+        Assert.Equal((byte)12, ScribePinCodec.CurrentVersion);
 
         bytes[4] = 10;
         Assert.Equal((byte)10, ScribePinCodec.PeekStoreVersion(bytes));
@@ -978,5 +979,39 @@ public class ScribePinCodecTests
 
         Assert.False(ScribePinCodec.TryDeserializeList(bytes, out var restored));
         Assert.Null(restored);
+    }
+
+    // ---- v12: repeat rule ----
+
+    [Fact]
+    public void List_RoundTrip_PreservesRepeatRule()
+    {
+        var pins = new List<ScribePinnedRef>
+        {
+            Pin("Daily", date: ScribeDate.Create(3, 5, 25)),
+            Pin("Custom", date: ScribeDate.Create(3, 5, 26)),
+            Pin("No rule", date: ScribeDate.Create(3, 5, 27)),
+        };
+        pins[0].Repeat = ScribeRepeat.Daily;
+        Assert.True(ScribeRepeat.TryCreate(ScribeRepeatUnit.Month, 3, ScribeRepeatEnd.AfterCount, null, 4, out var custom));
+        pins[1].Repeat = custom;
+
+        Assert.True(ScribePinCodec.TryDeserializeList(ScribePinCodec.SerializeList(pins), out var restored));
+
+        for (int i = 0; i < pins.Count; i++) AssertPinEqual(pins[i], restored![i]);
+    }
+
+    [Fact]
+    public void TryDeserialize_V11Bytes_LoadsWithNoRepeat()
+    {
+        using var ms = BlobThroughV9(11);
+        using (var w = new BinaryWriter(ms, System.Text.Encoding.UTF8, leaveOpen: true))
+        {
+            w.Write(false);        // hasDate
+            w.Write(false);        // hasRemindedDate
+        }
+
+        Assert.True(ScribePinCodec.TryDeserializeList(ms.ToArray(), out var restored));
+        Assert.Null(Assert.Single(restored!).Repeat);
     }
 }

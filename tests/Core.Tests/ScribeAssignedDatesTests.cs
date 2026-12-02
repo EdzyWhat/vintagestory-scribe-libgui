@@ -27,7 +27,7 @@ public class ScribeAssignedDatesTests
         Assert.False(ScribeDateRules.ShowsDate(Task()));
         Assert.True(ScribeDateRules.ShowsDate(new ScribeBlock(ScribeBlockKind.Tracker, "", targetItemCode: "game:log", date: Due)));
         Assert.True(ScribeDateRules.ShowsDate(new ScribeBlock(ScribeBlockKind.Link, "", linkTarget: "game:log", date: Due)));
-        Assert.False(ScribeDateRules.ShowsDate(new ScribeBlock(ScribeBlockKind.Craft, "", targetItemCode: "game:log", date: Due)));
+        Assert.True(ScribeDateRules.ShowsDate(new ScribeBlock(ScribeBlockKind.Craft, "", targetItemCode: "game:log", date: Due)));
         Assert.False(ScribeDateRules.ShowsDate(new ScribeBlock(ScribeBlockKind.Text, "n", date: Due)));
     }
 
@@ -77,7 +77,7 @@ public class ScribeAssignedDatesTests
     [Fact]
     public void DueDateToSend_ARepeatingTaskSendsItsDateOnly()
     {
-        var block = new ScribeBlock(ScribeBlockKind.Task, "t", date: Due, repeatYearly: true);
+        var block = new ScribeBlock(ScribeBlockKind.Task, "t", date: Due, repeat: ScribeRepeat.Yearly);
         Assert.Equal(Due, ScribeDateRules.DueDateToSend(block));
     }
 

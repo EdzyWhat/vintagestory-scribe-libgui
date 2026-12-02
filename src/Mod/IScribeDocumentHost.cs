@@ -12,9 +12,16 @@ public readonly record struct ScribeLayoutProportions
 {
     public float TitleBarFrac { get; init; }
     public float InnerHFrac   { get; init; }
+    /// <summary>The left gutter's width, and the right nav column's too unless <see cref="RightColFrac"/> is set.</summary>
     public float SideColFrac  { get; init; }
+    /// <summary>The right nav column's width; null means the same as <see cref="SideColFrac"/>.</summary>
+    public float? RightColFrac { get; init; }
     public float TitleBtnsWFrac { get; init; }
     public float TitleBtnsHFrac { get; init; }
+    /// <summary>The title row's left inset inside the title box, as a fraction of the outer width.</summary>
+    public float TitlePadLeftFrac { get; init; }
+    /// <summary>The title row's right inset inside the title box, as a fraction of the outer width.</summary>
+    public float TitlePadRightFrac { get; init; }
 
     public ScribeLayoutProportions()
     {
@@ -24,6 +31,8 @@ public readonly record struct ScribeLayoutProportions
         SideColFrac    = 0.10f;
         TitleBtnsWFrac = 0.80f;
         TitleBtnsHFrac = 0.065f;
+        TitlePadLeftFrac  = 0.02f;
+        TitlePadRightFrac = 0.04f;
     }
 
     public static readonly ScribeLayoutProportions Default = new();
@@ -45,14 +54,22 @@ public readonly record struct ScribeLayout(float W, float AspectH, ScribeLayoutP
 
     public float InnerH => P.InnerHFrac * H;
 
+    /// <summary>The left gutter's width.</summary>
     public float SideColW => P.SideColFrac * W;
 
+    /// <summary>The right nav column's width.</summary>
+    public float RightColW => (P.RightColFrac ?? P.SideColFrac) * W;
+
     /// <summary>The centre tasks column: InnerW minus both side columns.</summary>
-    public float TasksColW => (1f - 2f * P.SideColFrac) * W;
+    public float TasksColW => W - SideColW - RightColW;
 
     public float TitleBtnsW => P.TitleBtnsWFrac * W;
 
     public float TitleBtnsH => P.TitleBtnsHFrac * H;
+
+    public float TitlePadLeft => P.TitlePadLeftFrac * W;
+
+    public float TitlePadRight => P.TitlePadRightFrac * W;
 }
 
 /// <summary>

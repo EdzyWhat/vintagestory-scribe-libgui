@@ -36,7 +36,9 @@ indent/depth), but with a Selected checkbox in place of the Read view's completi
 Selected checkbox SHALL be independent of that row's own Done/completion state — selecting a row
 for the batch SHALL NOT mark it complete, and a row's completion state SHALL NOT affect whether it
 can be selected. Staged rows SHALL NOT offer the Read view's pin affordance or its "switch to
-editor" control; this is a selection surface only, not an editable or completable one.
+editor" control; this is a selection surface only, not a completable one. Rows of an item in the
+staging slot are not editable here. Rows of the Desk's own document are editable only through the
+row menu defined by the task-row-context-menu capability.
 
 #### Scenario: Selecting a row does not complete it
 - **WHEN** the player checks a staged Task row's Selected checkbox
@@ -48,6 +50,10 @@ editor" control; this is a selection surface only, not an editable or completabl
   section, and a parent row with subtasks
 - **THEN** every one of those rows renders with its own Selected checkbox, and each can be
   independently selected
+
+#### Scenario: Rows still show no hover pin or editor control
+- **WHEN** the player hovers a Desk-sourced row
+- **THEN** no pin affordance or "switch to editor" control appears; only the right-click menu edits it
 
 ### Requirement: Selecting a parent row cascades to its subtasks once, then every row is independent
 Checking a parent row's Selected checkbox SHALL also set every one of its immediate subtasks'

@@ -17,8 +17,7 @@ Calendar Handbook (TheJimmyBlaze) and Wall Calendar (nikok).
 - **Displayed years count from 1** everywhere in Scribe, derived from `Calendar.TotalDays`, never the
   game's `Calendar.Year`, which counts from 0. The date text the server stores as an identity (Guest Book dedup,
   History, assignments) keeps its existing form and is never shown when a timestamp exists. Dates stored as
-  text before timestamps existed keep their stored text. The year view runs from Year 1 to 10 years ahead
-  of today.
+  text before timestamps existed keep their stored text. The month and year views run from Year 1 to Year 255.
 - **Calendar shape comes from one place.** Vanilla Vintage Story always has 12 months, each with the
   world's days per month. The month length is asked for, never assumed, so a mod with uneven months
   (Solar Years) can be supported later.
@@ -26,13 +25,18 @@ Calendar Handbook (TheJimmyBlaze) and Wall Calendar (nikok).
   assigned task keeps the due date its assigner gave it (see "Dates on assigned tasks" under Later); a dated
   assigned pin is treated like any dated pin by reminders in 4b.
 
+- **A Craft can be dated; its ingredients are not.** The Craft row carries the date, the Calendar day add dates the Craft and not
+  its ingredient Trackers, and a Craft never repeats. An ingredient Tracker can still be dated by hand.
+
 ### Shared block, personal pins
 - **A calendar block is shared** and shows only its own document's tasks, like the Chalkboard.
   Anyone can edit, using the existing editor lock. It is wall-mounted.
 - **The personal view is your pins.** Pinned dated tasks show on the HUD and the Pinned tab, and only
   the pinning player is reminded.
-- **Calendar documents never delete a task through the Completion Policy.** On a calendar block,
-  "Delete" behaves like Sink, and a task is only removed when a player deletes it by hand.
+- **The Calendar follows the Completion Policy.** It is not a special case: under Delete a completed
+  task is removed, as on every other block.
+- **Dates read as plans.** Chips say "Set for today", "In N days" and "Still open (N days)"; the HUD shows the
+  status alone and Scribe windows add the date. Reminder lines keep their wording except the count line.
 - **Clicking a calendar day creates a task dated for that day.** Creating an undated task first is
   still possible, and undated tasks appear in an "Undated" section of the list.
 - **HUD order stays manual.** Date badges carry the urgency.
@@ -62,10 +66,11 @@ Calendar Handbook (TheJimmyBlaze) and Wall Calendar (nikok).
 - **Reminders are computed on the client** from the pin snapshot, which gains the task's date.
 
 ### Repeats
-- **"Repeat yearly" is a checkbox in the row menu, shown only on a row that has a date** (and can be
-  completed: never on notes or quest objectives). An undated row's menu offers Add date instead.
-  Clearing the date removes the entry and the flag. Change 5b replaces it with a Repeat submenu (Does not
-  repeat, Daily, Monthly, Yearly, Custom) with cadences and end rules.
+- **Repeat is a submenu in the row menu, shown only on a dated, unchecked plain Task that is not a subtask**
+  (never on notes, quest objectives, assigned tasks or the Pin Tab). It lists Does not repeat, Daily,
+  Monthly, Yearly and Custom; Custom opens a window for "every N days, months or years" (1 to 999) with an
+  end rule of Never, On a date or After N occurrences. A preset replaces any end rule with Never. Clearing
+  the date clears the rule.
 - **A repeat is a new task at a new time, not the same task coming back.** Checking off a repeating task
   completes it like any task, under the player's Completion Policy, and also creates the next instance:
   a new, unchecked task dated the first occurrence after the old date and on or after today, with the same
@@ -87,7 +92,7 @@ Calendar Handbook (TheJimmyBlaze) and Wall Calendar (nikok).
 | 4b | `add-date-reminders`: reminding chip colour, opt-in chat alerts, login summary, reminder Settings | 4a |
 | 5 | `add-calendar-block`: wall block, split view (filterable list plus month view), Today button. Month view: clicking a day to create a task is `add-calendar-day-click`, and adding a Tracker, Link or Craft to that day from the Handbook is `add-calendar-typed-create`; the editor's look around a calendar is a follow-up | 2, 3 |
 | 5b | `add-repeat-cadences`: Repeat submenu (Does not repeat, Daily, Monthly, Yearly, Custom), Custom window with end rules, completing a repeating task creates the next instance | 3, 5 |
-| 6 | Year view: 12-month grid, year navigation (world start to 10 years ahead), Today button | 5 |
+| 6 | `add-calendar-year-view`: Year button in the month header, 12-month grid with one highlight for days with tasks, a day click opens its month with the day selected, year navigation (Year 1 to 255), Today and Month buttons | 5 |
 | 7 | Calendar block face: month name, day grid, today marker, marks on days with tasks | 5 |
 | 8 | Drag to reschedule in the month view | 5 |
 
@@ -97,11 +102,13 @@ Calendar Handbook (TheJimmyBlaze) and Wall Calendar (nikok).
 - **Right side:** the month view or the year view.
 - **Month view:** day rectangles with the day number top-left, wrapped to fit the world's days per
   month (there are no weekdays). Today has an accent border. Click a day's number or a task to filter the
-  list to that day, click empty space in a day to create a plain task dated for it (a small popup),
-  right-click for the row menu, previous and next month, a way into the year view, and
-  a Today button, always shown, on one row with previous, next and the left-aligned title.
-- **Year view:** 12 small months with day numbers. Days with tasks are shaded, stronger with more
-  tasks. Clicking a month opens it. Previous and next year, and a Today button.
+  list to that day (an extra pill at the end of the filter pills then names the date, and clicking it clears the day), click empty space in a day to create a plain task dated for it (a small popup; creating does not filter),
+  right-click for the row menu, previous and next month, a Year button, and
+  a Today button, always shown, on one row with Year, previous, next and the left-aligned title.
+- **Year view:** 12 small months with day numbers only. Days with tasks share one highlight, however many
+  tasks they hold. Clicking a day opens its month with that day selected; clicking a month's name opens it
+  with no day selected. The Year button in the month header swaps to Month here. Previous and next year
+  (Year 1 to 255), and a Today button. There is no create popup.
 - **Block face:** drawn in the world following the vanilla Sign's text renderer. This is new
   rendering work for Scribe.
 

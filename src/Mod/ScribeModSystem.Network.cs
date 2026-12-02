@@ -95,8 +95,9 @@ public sealed partial class ScribeModSystem
     {
         if (!TryReadDocTask("set-task-date", fromPlayer, message.DocId, message.TaskId, out var docId, out var taskId)) return;
         Trace("set-task-date received from {0}: doc={1} task={2} op={3}", fromPlayer.PlayerName, docId, taskId, message.Operation);
+        var rule = message.ReadRule(out bool ruleValid);
         SetTaskDateForPlayer(fromPlayer, docId, taskId, (ScribeDateOperation)message.Operation,
-            message.Year, message.Month, message.Day, message.Repeat);
+            message.Year, message.Month, message.Day, message.Repeat, rule, useRule: true, ruleValid);
     }
 
     internal void OnServerReceivedAddDatedTask(IServerPlayer fromPlayer, ScribeAddDatedTaskMessage message)

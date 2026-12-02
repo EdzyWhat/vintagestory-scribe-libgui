@@ -20,7 +20,9 @@ namespace Scribe.Core;
 ///    bool hasLinkDescription, string linkDescription (only if hasLinkDescription; v11+),
 ///    bool hasExtraInfo, string extraInfo (only if hasExtraInfo; v12+),
 ///    bool hasAssignedTimestamp, double assignedTimestamp (only if hasAssignedTimestamp; v13+),
-///    bool hasDate, int year, byte month, byte day, bool repeatYearly (all four only if hasDate; v14+)]
+///    bool hasDate, int year, byte month, byte day, bool v14Repeat (all four only if hasDate; v14+; written false from v15),
+///    v15 repeat record (only if hasDate): bool hasRepeat, [byte unit, ushort interval, byte end, bool hasEndDate
+///    [int year, byte month, byte day], int remaining]]
 ///   [string title]
 ///
 /// Accepted-version window: progressive append-only reads of any version in
@@ -41,12 +43,14 @@ namespace Scribe.Core;
 ///   inside the v9 assignment sub-blob because v11/v12 already follow it; a missing timestamp is distinct
 ///   from Calendar.TotalDays == 0); v14 optional block date and repeat-yearly flag (read through
 ///   <see cref="ScribeDate.TryCreate"/>; an out-of-range stored date loads as undated, and the fixed-size
-///   field keeps the stream aligned).
+///   field keeps the stream aligned); v15 repeat rule (cadence and end rule) after the date fields, for
+///   every block with a date; an invalid record loads as no repeat and the stream stays aligned, and a v14
+///   or older repeat flag loads as yearly (see <see cref="ApplyPreV15Repeat"/>).
 /// </summary>
 public static class ScribeDocumentCodec
 {
     private static readonly byte[] Magic = "SCRB"u8.ToArray();
-    private const byte Version = 14;
+    private const byte Version = 15;
 
     /// <summary>Oldest accepted format version: the last SHIPPED layout still live in player saves.</summary>
     private const byte MinVersion = 5;
@@ -120,14 +124,16 @@ public static class ScribeDocumentCodec
                 bool hasAssignedTimestamp = block.Assignment?.AssignedTimestamp is not null;
                 w.Write(hasAssignedTimestamp);
                 if (hasAssignedTimestamp) w.Write(block.Assignment!.AssignedTimestamp!.Value);
-                // v14: optional date and repeat flag.
+                // v14: optional date. The v14 repeat bool stays in the stream, written false and ignored on read.
                 w.Write(block.Date is not null);
                 if (block.Date is { } date)
                 {
                     w.Write(date.Year);
                     w.Write((byte)date.Month);
                     w.Write((byte)date.Day);
-                    w.Write(block.RepeatYearly);
+                    w.Write(false);
+                    // v15: repeat record, for every block that has a date.
+                    WriteRepeat(w, block.Repeat);
                 }
             }
             w.Write(doc.Title); // v5+
@@ -245,24 +251,25 @@ public static class ScribeDocumentCodec
                 }
 
                 ScribeDate? date = null;
-                bool repeatYearly = false;
+                ScribeRepeat? repeat = null;
                 if (version >= 14 && r.ReadBoolean())
                 {
                     int year = r.ReadInt32();
                     byte month = r.ReadByte();
                     byte day = r.ReadByte();
-                    bool storedRepeat = r.ReadBoolean();
+                    bool legacyRepeat = r.ReadBoolean();
+                    ScribeRepeat? record = version >= 15 ? ReadRepeat(r) : null;
                     if (ScribeDate.TryCreate(year, month, day, out var stored))
                     {
                         date = stored;
-                        repeatYearly = storedRepeat;
+                        repeat = version >= 15 ? record : ApplyPreV15Repeat(legacyRepeat);
                     }
                 }
 
                 // The block's setters clamp TargetQuantity (≥ 1), CurrentQuantity (≥ 0), and Depth ([0, 1]).
                 blocks.Add(new ScribeBlock(kind, text, done, depth, assignedToUid, taskId,
                     targetItemCode, targetQuantity, currentQuantity, linkTarget, linkLabel, recipeSignature,
-                    assignment, linkDescription, extraInfo, date, repeatYearly));
+                    assignment, linkDescription, extraInfo, date, repeat));
             }
 
             // Every accepted version appends the title after the block list.
@@ -285,6 +292,56 @@ public static class ScribeDocumentCodec
             return false;
         }
     }
+
+    /// <summary>Writes a v15 repeat record: <c>hasRepeat</c>, then unit, interval, end kind, an optional end
+    /// date and the remaining count.</summary>
+    internal static void WriteRepeat(BinaryWriter w, ScribeRepeat? repeat)
+    {
+        w.Write(repeat is not null);
+        if (repeat is not { } rule) return;
+        w.Write((byte)rule.Unit);
+        w.Write((ushort)rule.Interval);
+        w.Write((byte)rule.End);
+        w.Write(rule.EndDate is not null);
+        if (rule.EndDate is { } end)
+        {
+            w.Write(end.Year);
+            w.Write((byte)end.Month);
+            w.Write((byte)end.Day);
+        }
+        w.Write(rule.Remaining);
+    }
+
+    /// <summary>Reads a v15 repeat record in full, so the stream stays aligned, and returns the rule, or null
+    /// when there is none or the record is invalid.</summary>
+    internal static ScribeRepeat? ReadRepeat(BinaryReader r)
+    {
+        if (!r.ReadBoolean()) return null;
+        byte unit = r.ReadByte();
+        ushort interval = r.ReadUInt16();
+        byte end = r.ReadByte();
+        ScribeDate? endDate = null;
+        bool endDateValid = true;
+        if (r.ReadBoolean())
+        {
+            int year = r.ReadInt32();
+            byte month = r.ReadByte();
+            byte day = r.ReadByte();
+            endDateValid = ScribeDate.TryCreate(year, month, day, out var parsed);
+            if (endDateValid) endDate = parsed;
+        }
+        int remaining = r.ReadInt32();
+        if (!endDateValid) return null;
+        return ScribeRepeat.TryCreate((ScribeRepeatUnit)unit, interval, (ScribeRepeatEnd)end, endDate, remaining, out var rule)
+            ? rule
+            : null;
+    }
+
+    /// <summary>The repeat of a block read from a v14 or older blob: the stored yearly flag becomes
+    /// <see cref="ScribeRepeat.Yearly"/>. The block's own eligibility (a dated plain Task) is applied when it
+    /// is built.</summary>
+    private static ScribeRepeat? ApplyPreV15Repeat(bool storedRepeatYearly) =>
+        storedRepeatYearly ? ScribeRepeat.Yearly : null;
 
     /// <summary>
     /// True when <paramref name="bytes"/> are a readable document in an OLDER but still-accepted version

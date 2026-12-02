@@ -206,7 +206,7 @@ public class ScribeDocumentJsonCodecTests
     {
         var original = SampleDocument();
         original.Blocks[0].Date = ScribeDate.Create(3, 5, 25); // task
-        original.Blocks[0].RepeatYearly = true;
+        original.Blocks[0].Repeat = ScribeRepeat.Yearly;
         original.Blocks[1].Date = ScribeDate.Create(1, 1, 1);  // note
         original.Blocks[2].Date = ScribeDate.Create(12, 12, 9); // tracker
 
@@ -247,6 +247,7 @@ public class ScribeDocumentJsonCodecTests
     [InlineData("\"date\": \"not a date\", \"repeatYearly\": true")]
     [InlineData("\"date\": \"3-13-1\", \"repeatYearly\": true")]
     [InlineData("\"date\": \"0-5-1\"")]
+    [InlineData("\"date\": \"256-5-1\"")]
     [InlineData("\"date\": 12345")]
     [InlineData("\"repeatYearly\": true")]
     [InlineData("\"date\": \"3-5-1\", \"repeatYearly\": \"yes\"")]

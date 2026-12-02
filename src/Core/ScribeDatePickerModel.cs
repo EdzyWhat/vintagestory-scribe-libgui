@@ -7,7 +7,7 @@ namespace Scribe.Core;
 /// <list type="bullet">
 /// <item>The day stepper stops at 1 and at the month's length; it never carries into the month.</item>
 /// <item>The month stepper carries into the year (stepping back from month 1 gives month 12 of the previous
-/// year) and is blocked at Year 1 month 1 and Year 9999 month 12.</item>
+/// year) and is blocked at Year 1 month 1 and the maximum year's month 12.</item>
 /// <item>The year runs 1 to <see cref="ScribeDate.MaxYear"/> and does not wrap.</item>
 /// <item>When the month or year changes, a day above the new month's length is clamped down; it does not
 /// return to the larger value when stepping back.</item>

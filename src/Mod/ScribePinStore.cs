@@ -46,7 +46,7 @@ public sealed class ScribePinStore
         int depth = 0, ScribeDocument? source = null, ScribePinInsert insertEdge = ScribePinInsert.Bottom,
         bool isAcceptedAssignment = false, string assignerUid = "", string assignedDate = "",
         string? acceptedDate = null, double? assignedTimestamp = null, double? acceptedTimestamp = null,
-        ScribeDate? date = null)
+        ScribeDate? date = null, ScribeRepeat? repeat = null)
     {
         var list = _pins.TryGetValue(playerUid, out var existing) ? existing : _pins[playerUid] = new List<ScribePinnedRef>();
         if (list.Any(p => p.OwnerDocId == docId && p.TaskId == taskId)) return false; // idempotent
@@ -74,6 +74,7 @@ public sealed class ScribePinStore
             AssignedTimestamp = assignedTimestamp,
             AcceptedTimestamp = acceptedTimestamp,
             Date = date,
+            Repeat = date is null ? null : repeat,
         };
         ScribePinOrdering.PlaceNewPin(list, pin, source, insertEdge);
         return true;
@@ -188,7 +189,7 @@ public sealed class ScribePinStore
                 || pin.Depth != block.Depth || pin.IsAcceptedAssignment != blockIsAcceptedAssignment
                 || pin.AssignerUid != blockAssignerUid || pin.AssignedDate != blockAssignedDate
                 || pin.AcceptedDate != blockAcceptedDate
-                || pin.Date != DatedSnapshot(block);
+                || pin.Date != DatedSnapshot(block) || pin.Repeat != RepeatSnapshot(block);
             // The dirty-check uses identity strings so a viewing-locale date cannot desync pins. Timestamps are
             // copied when they differ; AcceptedTimestamp is not persisted on the document, so the pin's value is kept.
             bool timestampsDirty = pin.AssignedTimestamp != (blockAssignedTimestamp ?? pin.AssignedTimestamp)
@@ -209,6 +210,7 @@ public sealed class ScribePinStore
                 pin.AssignedDate = blockAssignedDate;
                 pin.AcceptedDate = blockAcceptedDate;
                 pin.Date = DatedSnapshot(block);
+                pin.Repeat = RepeatSnapshot(block);
                 pin.AssignedTimestamp = blockIsAcceptedAssignment
                     ? (blockAssignedTimestamp ?? pin.AssignedTimestamp)
                     : null;
@@ -229,6 +231,11 @@ public sealed class ScribePinStore
     internal static ScribeDate? DatedSnapshot(ScribeBlock block) =>
         ScribeDateRules.CanCarryDate(block.Kind) ? block.Date : null;
 
+    /// <summary>The repeat rule a pin snapshots from <paramref name="block"/>: the block's own rule while the
+    /// pin snapshots its date (a rule only exists on a dated Task), else none.</summary>
+    internal static ScribeRepeat? RepeatSnapshot(ScribeBlock block) =>
+        DatedSnapshot(block) is null ? null : block.Repeat;
+
     /// <summary>
     /// Copies the date of each task in <paramref name="document"/> onto every
     /// player's pin of it. Only the date changes: text and done state keep the owner-only rule of
@@ -244,8 +251,9 @@ public sealed class ScribePinStore
             foreach (var pin in list)
             {
                 if (pin.OwnerDocId != docId || document.FindByTaskId(pin.TaskId) is not { } block) continue;
-                if (pin.Date == DatedSnapshot(block)) continue;
+                if (pin.Date == DatedSnapshot(block) && pin.Repeat == RepeatSnapshot(block)) continue;
                 pin.Date = DatedSnapshot(block);
+                pin.Repeat = RepeatSnapshot(block);
                 changed = true;
             }
             if (changed) (changedUids ??= new List<string>()).Add(uid);

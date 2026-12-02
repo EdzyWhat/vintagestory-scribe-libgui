@@ -68,6 +68,6 @@ internal static class ScribeImportValidator
             ? block.Text
             : (block.Kind == ScribeBlockKind.Tracker ? block.TargetItemCode : block.LinkTarget) ?? "";
         return new ScribeBlock(ScribeBlockKind.Task, text, done: block.Done, depth: block.Depth,
-            date: block.Date, repeatYearly: block.RepeatYearly);
+            date: block.Date, repeat: block.Repeat);
     }
 }

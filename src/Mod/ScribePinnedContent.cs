@@ -618,7 +618,7 @@ internal sealed class ScribePinRowState : State<ScribePinRow>
             children.Add(new Expanded(child: new Opacity(contentOpacity, child: new Column(
                 crossAxisAlignment: CrossAxisAlignment.Stretch,
                 mainAxisSize: MainAxisSize.Min,
-                children: new Widget[] { BuildItemContent(context, colors, style), ScribeDateChipView.Build(data.Chip, style) }))));
+                children: new Widget[] { BuildItemContent(context, colors, style), new Opacity(ScribeRowConstants.PinnedDateChipOpacity, child: ScribeDateChipView.Build(data.Chip, style)) }))));
         }
         else
         {
@@ -646,7 +646,7 @@ internal sealed class ScribePinRowState : State<ScribePinRow>
                 onInsertTaskBelow: () => Widget.OnCommitText(data.TaskId),
                 onBlur: () => Widget.OnCommitText(data.TaskId),
                 onSecondaryPress: e => menu.Secondary(e, context)),
-                    ScribeDateChipView.Build(data.Chip, style),
+                    new Opacity(ScribeRowConstants.PinnedDateChipOpacity, child: ScribeDateChipView.Build(data.Chip, style)),
                 }))));
         }
 

@@ -64,10 +64,12 @@ public static class ScribeCompletion
     /// action for the caller to apply to every id in <see cref="AffectedTaskIds"/> (the rows mutated: parent
     /// plus completable children under Bound, parent only under Independent or Discard).
     /// <see cref="DeletedTaskIds"/> lists rows removed, including children discarded under Discard, so the
-    /// caller can drop their pins.</summary>
+    /// caller can drop their pins. <see cref="Inserted"/> is the next instance a repeating task made, or null;
+    /// <see cref="InsertSkippedFull"/> is true when one was due but the document could not take it.</summary>
     public readonly record struct LocalOutcome(
         bool Toggled, bool NowDone, bool DocChanged, bool ShouldRemovePin,
-        IReadOnlyList<Guid> AffectedTaskIds, IReadOnlyList<Guid> DeletedTaskIds)
+        IReadOnlyList<Guid> AffectedTaskIds, IReadOnlyList<Guid> DeletedTaskIds,
+        ScribeBlock? Inserted = null, bool InsertSkippedFull = false)
     {
         public LocalOutcome(bool Toggled, bool NowDone, bool DocChanged, bool ShouldRemovePin)
             : this(Toggled, NowDone, DocChanged, ShouldRemovePin,
@@ -80,7 +82,7 @@ public static class ScribeCompletion
     /// depth-1 row is always a leaf. Unknown or Text ids leave the document unchanged
     /// (<see cref="LocalOutcome.Toggled"/> false). Unknown behavior values fall back to Bound.</summary>
     public static LocalOutcome ApplyLocal(ScribeDocument doc, Guid taskId, ScribeCompletionPolicy policy,
-        ScribeSubtaskBehavior behavior = ScribeSubtaskBehavior.Bound)
+        ScribeSubtaskBehavior behavior = ScribeSubtaskBehavior.Bound, ScribeRepeatContext? repeat = null)
     {
         if (doc is null) throw new ArgumentNullException(nameof(doc));
 
@@ -91,14 +93,18 @@ public static class ScribeCompletion
             return new LocalOutcome(Toggled: false, NowDone: false, DocChanged: false, ShouldRemovePin: false);
 
         bool nowDone = !block.Done;
-        return ApplyGivenDone(doc, taskId, nowDone, policy, behavior);
+        return ApplyGivenDone(doc, taskId, nowDone, policy, behavior, repeat);
     }
 
     /// <summary>Sets the acting row to <paramref name="nowDone"/> and applies the document action. Unlike
     /// <see cref="ApplyLocal"/> it does not toggle; the server uses it when the pin store decides the next
-    /// done-state. Same parent-range rules.</summary>
+    /// done-state. Same parent-range rules. When <paramref name="repeat"/> is given and the block's own
+    /// <see cref="ScribeBlock.Done"/> goes from false to true on a repeating task whose series has not ended,
+    /// the next instance is inserted first (see <see cref="ScribeRepeatContext"/>); with it null nothing is
+    /// inserted.</summary>
     public static LocalOutcome ApplyGivenDone(ScribeDocument doc, Guid taskId, bool nowDone,
-        ScribeCompletionPolicy policy, ScribeSubtaskBehavior behavior = ScribeSubtaskBehavior.Bound)
+        ScribeCompletionPolicy policy, ScribeSubtaskBehavior behavior = ScribeSubtaskBehavior.Bound,
+        ScribeRepeatContext? repeat = null)
     {
         if (doc is null) throw new ArgumentNullException(nameof(doc));
 
@@ -112,13 +118,54 @@ public static class ScribeCompletion
         var (runStart, runEnd) = doc.OwnedRun(idx);
         bool isParent = block.Depth == 0 && runStart < runEnd;
 
+        ScribeBlock? inserted = null;
+        bool skippedFull = false;
+        if (repeat is not null && !block.Done && nowDone)
+        {
+            int removed = RemovedByCompletion(Decide(nowDone, policy).DocAction, behavior, isParent, runStart, runEnd, idx);
+            (inserted, skippedFull) = TryInsertNextInstance(doc, block, runEnd, removed, repeat);
+        }
+
+        LocalOutcome outcome;
         if (!isParent || behavior == ScribeSubtaskBehavior.Independent)
-            return ApplyLeaf(doc, idx, taskId, nowDone, policy);
+            outcome = ApplyLeaf(doc, idx, taskId, nowDone, policy);
+        else if (behavior == ScribeSubtaskBehavior.DiscardChildren)
+            outcome = ApplyDiscardParent(doc, idx, taskId, nowDone, policy, runStart, runEnd);
+        else
+            outcome = ApplyBoundParent(doc, idx, nowDone, policy, runEnd);
 
-        if (behavior == ScribeSubtaskBehavior.DiscardChildren)
-            return ApplyDiscardParent(doc, idx, taskId, nowDone, policy, runStart, runEnd);
+        return outcome with { Inserted = inserted, InsertSkippedFull = skippedFull };
+    }
 
-        return ApplyBoundParent(doc, idx, nowDone, policy, runEnd);
+    /// <summary>How many blocks the completion removes: none unless the policy deletes; a parent under Bound
+    /// or Discard takes its subtasks with it (Discard removes them whatever the policy).</summary>
+    private static int RemovedByCompletion(ScribeCompletionDocAction action, ScribeSubtaskBehavior behavior,
+        bool isParent, int runStart, int runEnd, int idx)
+    {
+        bool deletes = action == ScribeCompletionDocAction.Delete;
+        if (!isParent || behavior == ScribeSubtaskBehavior.Independent) return deletes ? 1 : 0;
+        if (behavior == ScribeSubtaskBehavior.DiscardChildren) return (runEnd - runStart) + (deletes ? 1 : 0);
+        return deletes ? runEnd - idx : 0;
+    }
+
+    /// <summary>Inserts the next instance of a repeating task as a depth-0 block at <paramref name="runEnd"/>,
+    /// below the task's subtasks, and clears the completed task's rule. Returns (null, false) when the task is
+    /// not a top-level dated plain Task with a rule or its series has ended, and (null, true) when the document
+    /// could not take one more block after the completion's removals.</summary>
+    private static (ScribeBlock? Inserted, bool SkippedFull) TryInsertNextInstance(
+        ScribeDocument doc, ScribeBlock completed, int runEnd, int removed, ScribeRepeatContext repeat)
+    {
+        if (completed.Depth != 0 || completed.Repeat is not { } rule) return (null, false);
+        if (ScribeDateRules.NextOccurrence(completed, repeat.Today, repeat.Shape) is not { } next) return (null, false);
+
+        int afterPolicy = doc.Blocks.Count - removed;
+        if (!repeat.Capacity.CanAdd(afterPolicy) || afterPolicy >= ScribeDocumentCodec.MaxBlocks) return (null, true);
+
+        var instance = new ScribeBlock(ScribeBlockKind.Task, completed.Text, taskId: repeat.NewId(),
+            date: next.Date, repeat: rule.WithRemaining(next.Remaining));
+        doc.InsertBlock(runEnd, instance);
+        completed.Repeat = null;
+        return (instance, false);
     }
 
     /// <summary>Standalone trash of <paramref name="taskId"/>. A depth-1 row, a depth-0 row with an empty
@@ -236,3 +283,8 @@ public static class ScribeCompletion
         return false;
     }
 }
+
+/// <summary>What a completion needs to make the next instance of a repeating task: today's date, the
+/// calendar's shape, a source of new ids and the host's capacity. Passing none means no instance is made.</summary>
+public sealed record ScribeRepeatContext(
+    ScribeDate Today, IScribeCalendarShape Shape, Func<Guid> NewId, ScribeDocumentPolicy Capacity);

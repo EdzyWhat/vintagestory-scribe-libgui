@@ -163,7 +163,7 @@ public abstract partial class ScribeDialogBase
             EdgeInsets.Only(left: titleBtnSpacing * 0.75f),
             child: _isTitleEditing
                 ? BuildTitleField(titleStyle)
-                : BuildTitleDisplay(displayTitle, titleStyle)));
+                : WithTitleMenu(BuildTitleDisplay(displayTitle, titleStyle))));
 
         // Pencil: shown only on the Edit tab. `scratch` is non-null exactly while viewMode == Editor (other tabs null it), so the null check is the gate; the always-edit Tablet keeps it throughout.
         float pencilSize = ScribeRowConstants.RowCheckboxSize * 1.1f * 0.75f;
@@ -172,14 +172,7 @@ public abstract partial class ScribeDialogBase
                 EdgeInsets.Only(left: titleBtnSpacing * 1.5f),
                 WithTooltip("scribe:scribe-gui-title-edit-tooltip",
                     new GestureDetector(
-                        onTap: _ =>
-                        {
-                            _titleController!.Value = new TextEditingValue(displayTitle, TextSelection.Collapsed(displayTitle.Length));
-                            _isTitleEditing = true;
-                            // Defer the rebuild and focus to OnRenderGUI: ForceRebuild()/RequestFocus() inside pointer dispatch unmounts the tree mid-walk, orphaning a sibling button and crashing PlaySound. See _pendingTitleEditRebuild / _pendingTitleFocus.
-                            _pendingTitleEditRebuild = true;
-                            _pendingTitleFocus = true;
-                        },
+                        onTap: _ => BeginTitleEdit(),
                         child: new ScribeVsIconGlyph("scribeedit", pencilSize, chromeColor))))
             : null;
 
@@ -222,7 +215,7 @@ public abstract partial class ScribeDialogBase
         if (pencilSlot is not null) trailingWidth += titleBtnSpacing * 1.5f + pencilSize;
         if (expandCollapseAllSlot is not null) trailingWidth += ScribeRowConstants.RowCheckboxSize * 1.1f;
         trailingWidth += ScribeRowConstants.RowCheckboxSize * 1.4f; // close button, always present
-        float titleAvailableW = layout.TitleBtnsW - 0.02f * layout.W - 0.04f * layout.W
+        float titleAvailableW = layout.TitleBtnsW - layout.TitlePadLeft - layout.TitlePadRight
             - gripWidth - titleBtnSpacing * 0.75f - trailingWidth;
         // The title TextField can't wrap, so it is always 1 line while editing.
         string titleForWrap = _isTitleEditing ? "" : displayTitle;
@@ -267,10 +260,10 @@ public abstract partial class ScribeDialogBase
                 child: new SizedBox(
                     width: layout.TitleBtnsW,
                     height: contentBoxH,
-                    // Opaque panel behind the title row when Pixel-Art is OFF. The left inset is 0.02·W because the leading grip occupies that space.
+                    // Opaque panel behind the title row when Pixel-Art is OFF. The left inset is TitlePadLeft because the leading grip occupies that space.
                     child: Transform.Translate(
                         FlatPanel(new Padding(
-                            EdgeInsets.Only(left: 0.02f * layout.W, right: 0.04f * layout.W),
+                            EdgeInsets.Only(left: layout.TitlePadLeft, right: layout.TitlePadRight),
                             child: titleRow)),
                         new Vector2(0f, titleSectionDownNudge)))));
     }
@@ -299,6 +292,38 @@ public abstract partial class ScribeDialogBase
             }
         }
         return lines;
+    }
+
+    /// <summary>Whether a right-click on the title offers "Change Title". It does wherever the dialog has an Edit view to rename in;
+    /// a dialog without one overrides this to false.</summary>
+    private protected virtual bool CanChangeTitleFromMenu => true;
+
+    private Widget WithTitleMenu(Widget title) =>
+        CanChangeTitleFromMenu ? new ScribeTitleMenuTarget(RowMenu, title) : title;
+
+    /// <summary>Swaps the title to its input, seeded with the current title. Needs the editor's <see cref="scratch"/>.</summary>
+    private void BeginTitleEdit()
+    {
+        if (scratch is null) return;
+        var raw = scratch.Title;
+        var title = (raw == ScribeDocument.DefaultTitle ? null : raw) ?? host.DefaultDocumentTitle;
+        _titleController!.Value = new TextEditingValue(title, TextSelection.Collapsed(title.Length));
+        _isTitleEditing = true;
+        // Defer the rebuild and focus to OnRenderGUI: ForceRebuild()/RequestFocus() inside pointer dispatch unmounts the tree mid-walk, orphaning a sibling button and crashing PlaySound. See _pendingTitleEditRebuild / _pendingTitleFocus.
+        _pendingTitleEditRebuild = true;
+        _pendingTitleFocus = true;
+    }
+
+    /// <summary>The title menu's "Change Title": edits the title at once in the editor, or enters the editor first and starts the edit when access is granted.</summary>
+    private void ChangeTitleFromMenu()
+    {
+        if (isEditorMode && scratch is not null)
+        {
+            BeginTitleEdit();
+            return;
+        }
+        _pendingTitleEditOnEntry = true;
+        TryEnterEditor();
     }
 
     /// <summary>The resting (non-editing) title widget: a RichText wrapping to <see cref="TitleMaxLines"/> with ellipsis overflow. The tablet overrides it to render display-only cuneiform (its cuneiform-OFF path returns here).
@@ -392,7 +417,7 @@ public abstract partial class ScribeDialogBase
                     new SizedBox(width: layout.SideColW),                             // SectionLeftCol (spacer)
                     // Flat panel only behind the tasks column (and title row) when Pixel-Art is OFF.
                     new SizedBox(width: layout.TasksColW, child: FlatPanel(BuildCentralRegion())), // LecternTasksBox
-                    new SizedBox(width: layout.SideColW, child: BuildRightColNav()),   // SectionRightCol
+                    new SizedBox(width: layout.RightColW, child: BuildRightColNav()),   // SectionRightCol
                 }));
 
     /// <summary>The icon of the nav button that returns to the Read view. A subclass whose Read view is something else (the Calendar's calendar) overrides it.</summary>
@@ -445,7 +470,7 @@ public abstract partial class ScribeDialogBase
             .ToArray();
 
         // Placement is resolved through the NavButtonAlignment seam from the column width and the drawn nav-button box width (size minus ScribeRowButton.BoxShrink).
-        float sideColW = host.GetLayout(modSystem.MySettings.PixelArtSize).SideColW;
+        float sideColW = host.GetLayout(modSystem.MySettings.PixelArtSize).RightColW;
         float navBoxW = size - ScribeRowButton.BoxShrink;
         CrossAxisAlignment navAlign = NavButtonAlignment(sideColW, navBoxW);
 
@@ -504,7 +529,7 @@ public abstract partial class ScribeDialogBase
     private ScribeRowChip? BuildRowChip(ScribeBlock b)
     {
         if (!SupportsRowDates || !ScribeDateRules.ShowsDate(b)) return null;
-        return ScribeRowChips.For(capi.World, b.Date, b.Done, b.IsCompletable, DateOrder);
+        return ScribeRowChips.For(capi.World, b.Date, b.Done, b.IsCompletable, DateOrder, repeat: b.Repeat);
     }
 
     /// <summary>The viewer's Date order, read fresh each build so a settings change shows on the next rebuild.</summary>
@@ -767,7 +792,7 @@ public abstract partial class ScribeDialogBase
     /// <summary>Read-view checkbox click: completes the task by TaskId via the lock-free <see cref="ScribeCompleteTaskMessage"/> (no editor lock held). A pinned task completes server-side store-first under the player's policy; otherwise it toggles the shared done flag, like the HUD.</summary>
     private protected void OnReadViewCompleteTask(Guid taskId)
     {
-        var policy = host.Policy.EffectiveCompletionPolicy(modSystem.MySettings.CompletionPolicy);
+        var policy = modSystem.MySettings.CompletionPolicy;
 
         // Optimistic-then-confirm: apply the completion to a local copy and refresh immediately, since an unpinned completion has no pin push to ride; the authoritative resync supersedes it.
         // Skipped on a permanently read-only source (hard/fired tablet): the server collapses mutating policies to Unpin there, so predicting a delete/sink would flash a removal the server refuses.

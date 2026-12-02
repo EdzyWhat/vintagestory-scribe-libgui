@@ -229,11 +229,19 @@ public abstract partial class ScribeDialogBase
 
         Guid taskId = block.TaskId;
         var behavior = modSystem.MySettings.SubtaskBehavior;
-        var policy = host.Policy.EffectiveCompletionPolicy(modSystem.MySettings.CompletionPolicy);
-        var outcome = ScribeCompletion.ApplyLocal(scratch, taskId, policy, behavior);
+        var policy = modSystem.MySettings.CompletionPolicy;
+        // The editor makes the next instance of a repeating task in its own copy; it is saved with the document.
+        var repeat = host.Policy.ReadOnly
+            ? null
+            : new ScribeRepeatContext(ScribeWorldCalendar.Today(capi.World), ScribeWorldCalendar.Shape(capi.World),
+                Guid.NewGuid, host.Policy);
+        var outcome = ScribeCompletion.ApplyLocal(scratch, taskId, policy, behavior, repeat);
         if (!outcome.Toggled) return;
         bool nowDone = outcome.NowDone;
         isDirty = true;
+        if (outcome.InsertSkippedFull) capi.ShowChatMessage(Lang.Get("scribe:scribe-repeat-full"));
+        foreach (var id in outcome.DeletedTaskIds) editorDeletedTaskIds.Add(id);
+        if (outcome.Inserted is { } instance) NoteEditorBlockInserted(scratch.IndexOf(instance.TaskId));
         TraceScroll($"complete {index} done={nowDone} policy={policy}");
         if (outcome.ShouldRemovePin)
         {
@@ -244,6 +252,7 @@ public abstract partial class ScribeDialogBase
             if (IsPinnedForMe(id)) SendSetPin(id, false);
 
         bool rangeOrMove = outcome.AffectedTaskIds.Count > 1
+            || outcome.Inserted is not null
             || outcome.DeletedTaskIds.Count > 0
             || (nowDone && policy is ScribeCompletionPolicy.Delete
                 or ScribeCompletionPolicy.Sink or ScribeCompletionPolicy.UnpinSink);
@@ -271,6 +280,7 @@ public abstract partial class ScribeDialogBase
         Guid taskId = scratch.Blocks[index].TaskId;
         var deleted = ScribeCompletion.ApplyDelete(scratch, taskId, modSystem.MySettings.SubtaskBehavior);
         if (deleted.Count == 0) return; // deletion refused: nothing removed, no departure
+        foreach (var id in deleted) editorDeletedTaskIds.Add(id);
         int removedCount = deleted.Count;
 
         isDirty = true;
@@ -340,6 +350,7 @@ public abstract partial class ScribeDialogBase
             LinkLabel = block?.LinkLabel,
             Depth = block?.Depth ?? 0,
             Date = snapshotDate,
+            Repeat = block is null ? null : ScribePinStore.RepeatSnapshot(block),
         };
         modSystem.SetOptimisticPin(host.Document.DocId, taskId, snapshot, host.Document, insertEdge);
 
@@ -605,8 +616,10 @@ public abstract partial class ScribeDialogBase
         if (scratch is null) return;
         for (int i = scratch.Blocks.Count - 1; i >= 0; i--)
         {
+            var abandoned = scratch.Blocks[i].TaskId;
             if (IsAbandonableEmptyBlock(scratch.Blocks[i]) && scratch.DeleteBlock(i))
             {
+                editorDeletedTaskIds.Add(abandoned);
                 isDirty = true;
             }
         }
@@ -710,6 +723,16 @@ public abstract partial class ScribeDialogBase
             DocIdBytes = host.Document.DocId.ToByteArray(),
             DocumentBytes = documentBytes,
         });
+    }
+
+    /// <summary>Keeps the editor's row bookkeeping right after a block was inserted at <paramref name="index"/> that the
+    /// player did not type: focus nodes follow the block count and the focused row shifts down when the new block
+    /// sits above it.</summary>
+    private void NoteEditorBlockInserted(int index)
+    {
+        if (index < 0) return;
+        if (focusedEditIndex is { } focused && index <= focused) focusedEditIndex = focused + 1;
+        SyncFocusNodesToScratch();
     }
 
     // ---------------- Focus-node lifecycle ----------------

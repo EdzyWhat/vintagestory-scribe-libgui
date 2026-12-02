@@ -1,0 +1,28 @@
+[
+	{
+		// A plank frame around parchment, a feather pen and a resin-sealed bowl of black ink.
+		//   FZP   feather    resin       plank
+		//   BRP   ink bowl   parchment   plank
+		//   _NP   (empty)    nails       plank
+		ingredientPattern: "FZP,BRP,_NP",
+		ingredients: {
+			"F": { type: "item", code: "game:feather" },
+			"Z": { type: "item", code: "game:resin" },
+			"P": { type: "item", code: "game:plank-*" },
+			"B": { type: "block", code: "game:bowl-*-fired" },
+			"R": { type: "item", code: "game:paper-parchment", quantity: 3 },
+			"N": { type: "item", code: "game:metalnailsandstrips-*" }
+		},
+		width: 3,
+		height: 3,
+		attributes: {
+			liquidContainerProps: {
+				requiresContent: { type: "item", code: "game:dye-black" },
+				requiresLitres: 1,
+				consumeContainer: true
+			}
+		},
+		name: "scribe:calendar",
+		output: { type: "block", code: "scribe:calendar-north", quantity: 1 }
+	}
+]

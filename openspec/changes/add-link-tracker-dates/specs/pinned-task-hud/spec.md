@@ -13,7 +13,7 @@ row-count limit, anchoring and sizing apply unchanged. While a completion is pen
 dated row that was just checked shows the checked form (the date alone, dimmed) and returns to its status
 form if the completion is undone. The chip fades with the row's text while a removal is pending, and the
 row's collapsing snapshot keeps the chip so the collapse starts at the row's real height. A pinned accepted assigned task shows the
-chip for the due date its assigner gave it. Rows of other kinds (notes, crafts, quest objectives), undated rows and orphaned pins show no chip. The temporal-instability corruption
+chip for the due date its assigner gave it. Rows of other kinds (notes, quest objectives), undated rows and orphaned pins show no chip. The temporal-instability corruption
 applies to the task text only, not to the chip.
 
 #### Scenario: A pinned dated task shows its date on the HUD

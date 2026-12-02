@@ -31,11 +31,11 @@ public enum ScribeRowMenuAction
     /// <summary>Change a dated task's date.</summary>
     ChangeDate,
 
-    /// <summary>Remove a task's date (and its Repeat yearly flag).</summary>
+    /// <summary>Remove a task's date (and its repeat rule).</summary>
     ClearDate,
 
-    /// <summary>Toggle whether a dated task repeats every year. A toggle entry: the menu stays open.</summary>
-    RepeatYearly,
+    /// <summary>Open the Repeat submenu of a dated task. A submenu entry: the menu stays open.</summary>
+    Repeat,
 
     /// <summary>Delete the row.</summary>
     Delete,
@@ -61,12 +61,14 @@ public static class ScribeRowMenuEntries
     /// datable and (in the read view) the document is editable. On the Pin Tab: the dialog supports dates and the
     /// pin can be dated.</param>
     /// <param name="hasDate">Whether the row already has a date: offers Change date, Clear date and Repeat
-    /// yearly instead of Add date.</param>
-    /// <param name="allowRepeat">Whether Repeat yearly is offered on a dated row. False on the Pin Tab, whose
-    /// pins carry no repeat flag.</param>
+    /// instead of Add date.</param>
+    /// <param name="allowRepeat">Whether Repeat is offered on a dated row: the row is an unchecked plain Task
+    /// that can repeat. Never offered on the Pin Tab, whose pins carry no repeat rule.</param>
+    /// <param name="isSubtask">Whether the row is a subtask (depth 1), which is never offered Repeat. A task
+    /// that has subtasks is offered it.</param>
     public static IReadOnlyList<ScribeRowMenuAction> For(
         ScribeRowMenuView view, bool readOnly, bool pinLive, bool isPinned,
-        bool canDate = false, bool hasDate = false, bool allowRepeat = true)
+        bool canDate = false, bool hasDate = false, bool allowRepeat = true, bool isSubtask = false)
     {
         var entries = new List<ScribeRowMenuAction>(7);
         switch (view)
@@ -74,17 +76,17 @@ public static class ScribeRowMenuEntries
             case ScribeRowMenuView.Read:
                 if (!readOnly) entries.Add(ScribeRowMenuAction.Edit);
                 if (pinLive) entries.Add(PinOrUnpin(isPinned));
-                if (!readOnly && canDate) AddDateGroup(entries, hasDate, allowRepeat);
+                if (!readOnly && canDate) AddDateGroup(entries, hasDate, allowRepeat && !isSubtask);
                 if (!readOnly) entries.Add(ScribeRowMenuAction.Delete);
                 break;
             case ScribeRowMenuView.Editor:
                 if (pinLive) entries.Add(PinOrUnpin(isPinned));
-                if (canDate) AddDateGroup(entries, hasDate, allowRepeat);
+                if (canDate) AddDateGroup(entries, hasDate, allowRepeat && !isSubtask);
                 entries.Add(ScribeRowMenuAction.Delete);
                 break;
             case ScribeRowMenuView.PinTab:
                 entries.Add(ScribeRowMenuAction.Unpin);
-                if (canDate) AddDateGroup(entries, hasDate, allowRepeat);
+                if (canDate) AddDateGroup(entries, hasDate, allowRepeat: false);
                 entries.Add(ScribeRowMenuAction.Delete);
                 break;
         }
@@ -100,7 +102,7 @@ public static class ScribeRowMenuEntries
         }
         entries.Add(ScribeRowMenuAction.ChangeDate);
         entries.Add(ScribeRowMenuAction.ClearDate);
-        if (allowRepeat) entries.Add(ScribeRowMenuAction.RepeatYearly);
+        if (allowRepeat) entries.Add(ScribeRowMenuAction.Repeat);
     }
 
     private static ScribeRowMenuAction PinOrUnpin(bool isPinned) =>

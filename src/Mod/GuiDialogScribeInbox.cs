@@ -53,6 +53,9 @@ public sealed class GuiDialogScribeInbox : ScribeDialogBase
         if (IsOpened()) ForceRebuild();
     }
 
+    /// <summary>The Inbox has no Edit view to rename in.</summary>
+    private protected override bool CanChangeTitleFromMenu => false;
+
     /// <summary>Inbox / Inbox Inventory / Settings.</summary>
     protected override Widget BuildRightColNav()
     {

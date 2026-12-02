@@ -51,6 +51,7 @@ public sealed partial class ScribeModSystem
             double? acceptedTimestamp = null;
             // The client's date is a fallback for an unresolvable document: a Task, Tracker or Link keeps
             // it, and an invalid or partial triple is undated.
+            ScribeRepeat? repeat = null;
             ScribeDate? date = ScribeDateRules.CanCarryDate(kind)
                 && ScribeDate.TryCreate(fallbackDateYear, fallbackDateMonth, fallbackDateDay, out var fallbackDate)
                     ? fallbackDate
@@ -73,6 +74,7 @@ public sealed partial class ScribeModSystem
                     linkLabel = block.LinkLabel;
                     depth = block.Depth;
                     date = ScribePinStore.DatedSnapshot(block);
+                    repeat = ScribePinStore.RepeatSnapshot(block);
                     // No client fallback: this field is always resolvable from the document.
                     isAcceptedAssignment = block.Assignment?.State == ScribeAssignmentState.Accepted;
                     if (isAcceptedAssignment)
@@ -87,7 +89,7 @@ public sealed partial class ScribeModSystem
             }
             changed = pinStore.SetPin(player.PlayerUID, docId, taskId, sapi.World.Calendar.TotalHours, text, done, kind, linkTarget,
                 targetItemCode, targetQuantity, currentQuantity, linkLabel, depth, source, insertEdge, isAcceptedAssignment,
-                assignerUid, assignedDate, acceptedDate, assignedTimestamp, acceptedTimestamp, date);
+                assignerUid, assignedDate, acceptedDate, assignedTimestamp, acceptedTimestamp, date, repeat);
         }
         else
         {
@@ -142,9 +144,13 @@ public sealed partial class ScribeModSystem
         {
             // Captured BEFORE the mutation: Delete can remove the block, but the Assignment survives independently.
             var assignmentOnBlock = docHost!.Document.FindByTaskId(taskId)?.Assignment;
-            var outcome = ScribeCompletion.ApplyGivenDone(docHost.Document, taskId, nowDone, policy, behavior);
+            var pinsBefore = pinStore.Get(player.PlayerUID);
+            int completedPinIndex = pinsBefore.ToList().FindIndex(p => p.OwnerDocId == docId && p.TaskId == taskId);
+            var outcome = ScribeCompletion.ApplyGivenDone(docHost.Document, taskId, nowDone, policy, behavior,
+                RepeatContextFor(docHost));
             if (outcome.DocChanged) docHost.PersistFromReader();
             NotifyAssignmentDoneChanged(taskId, nowDone, assignmentOnBlock);
+            ReportInstanceSkipped(player, outcome);
 
             foreach (var id in outcome.DeletedTaskIds)
                 changed |= pinStore.RemovePin(player.PlayerUID, docId, id);
@@ -160,6 +166,9 @@ public sealed partial class ScribeModSystem
                 foreach (var id in outcome.AffectedTaskIds)
                     changed |= pinStore.SetPinDone(player.PlayerUID, docId, id, nowDone);
             }
+
+            if (outcome.Inserted is { } instance)
+                changed |= PinNextInstance(player, docId, docHost.Document, instance, taskId, completedPinIndex);
         }
         else
         {
@@ -244,12 +253,15 @@ public sealed partial class ScribeModSystem
     /// Applies one date operation to a task from a read view, by identity. Resolves the document and refuses (the
     /// document unchanged) when another player holds the editor lock (the player is told), the document is
     /// read-only, the task is unknown or not datable, or the date is invalid; a repeat change on an undated task
-    /// is ignored. A task that exists but is not datable, or a read-only document, also tells the player. An accepted change persists through the host. Every refusal re-sends the authoritative document
+    /// is ignored. A repeat change is made from <paramref name="rule"/> when <paramref name="useRule"/> is set (an
+    /// invalid rule, <paramref name="ruleValid"/> false, is refused), else from the older <paramref name="repeat"/>
+    /// flag (true is Yearly). A task that exists but is not datable, or a read-only document, also tells the player. An accepted change persists through the host. Every refusal re-sends the authoritative document
     /// (<see cref="IScribeDocumentHost.PersistFromReader"/>) so the sender's optimistic copy reverts. Public for the
     /// integration suite.
     /// </summary>
     public void SetTaskDateForPlayer(IServerPlayer player, Guid docId, Guid taskId, ScribeDateOperation operation,
-        int year = 0, int month = 0, int day = 0, bool repeat = false)
+        int year = 0, int month = 0, int day = 0, bool repeat = false,
+        ScribeRepeat? rule = null, bool useRule = false, bool ruleValid = true)
     {
         if (sapi is null) return;
         if (!TryResolveDocHost(docId, out var docHost, player))
@@ -278,7 +290,8 @@ public sealed partial class ScribeModSystem
             ScribeDateOperation.SetDate => ScribeDate.TryCreate(year, month, day, out var date)
                 && docHost.Document.TrySetTaskDate(taskId, date),
             ScribeDateOperation.ClearDate => docHost.Document.TryClearTaskDate(taskId),
-            ScribeDateOperation.SetRepeat => docHost.Document.TrySetTaskRepeat(taskId, repeat),
+            ScribeDateOperation.SetRepeat => ruleValid
+                && TrySetRepeat(docHost.Document, taskId, useRule ? rule : repeat ? ScribeRepeat.Yearly : null),
             _ => false,
         };
 
@@ -286,6 +299,15 @@ public sealed partial class ScribeModSystem
         docHost.PersistFromReader();
         if (changed) RefreshPinDates(docId, docHost.Document, Array.Empty<string>());
         Trace("  set-date: {0} on task {1} -> {2}", operation, taskId, changed ? "applied" : "refused");
+    }
+
+    /// <summary>Applies a repeat rule (or none) to a task, refusing an On a date end before the task's own date.</summary>
+    private bool TrySetRepeat(ScribeDocument document, Guid taskId, ScribeRepeat? rule)
+    {
+        if (rule is { } r && document.FindByTaskId(taskId)?.Date is { } taskDate
+            && ScribeRepeatPresets.EndsBeforeTask(r, taskDate, ScribeWorldCalendar.Shape(sapi!.World)))
+            return false;
+        return document.TrySetTaskRepeat(taskId, rule);
     }
 
     /// <summary>
@@ -409,14 +431,14 @@ public sealed partial class ScribeModSystem
 
     /// <summary>The completion policy to apply to a task of <paramref name="host"/>'s document. A read-only
     /// (hard/fired) tablet collapses every policy but <c>Keep</c> to <see cref="ScribeCompletionPolicy.Unpin"/>: it can
-    /// neither be reordered nor lose tasks and must not strand a pin on the HUD. Otherwise the host's policy maps
-    /// the player's choice (the calendar turns Delete into Sink). An unresolvable (null) source keeps the policy.</summary>
+    /// neither be reordered nor lose tasks and must not strand a pin on the HUD. Otherwise the player's choice
+    /// applies. An unresolvable (null) source keeps the policy.</summary>
     private static ScribeCompletionPolicy PolicyForSource(
         ScribeCompletionPolicy policy, IScribeDocumentHost? host)
     {
         if (host is null) return policy;
         if (host.Policy.ReadOnly) return policy == ScribeCompletionPolicy.Keep ? policy : ScribeCompletionPolicy.Unpin;
-        return host.Policy.EffectiveCompletionPolicy(policy);
+        return policy;
     }
 
     /// <summary>Resolves a docId to a host: registry first (Lecterns), else a transient host from a matching
@@ -452,6 +474,44 @@ public sealed partial class ScribeModSystem
         return false;
     }
 
+    /// <summary>What a completion on <paramref name="host"/> needs to make the next instance of a repeating task:
+    /// today's date and calendar from the world, a fresh id source and the host's capacity. Null for a read-only
+    /// host, which never repeats.</summary>
+    private ScribeRepeatContext? RepeatContextFor(IScribeDocumentHost host) =>
+        sapi is null || host.Policy.ReadOnly
+            ? null
+            : new ScribeRepeatContext(ScribeWorldCalendar.Today(sapi.World), ScribeWorldCalendar.Shape(sapi.World),
+                Guid.NewGuid, host.Policy);
+
+    /// <summary>Tells the completing player when a repeating task's next instance could not be made because the
+    /// document is full. The completion itself went ahead.</summary>
+    private static void ReportInstanceSkipped(IServerPlayer player, ScribeCompletion.LocalOutcome outcome)
+    {
+        if (!outcome.InsertSkippedFull) return;
+        player.SendMessage(GlobalConstants.GeneralChatGroup, Lang.Get("scribe:scribe-repeat-full"), EnumChatType.Notification);
+    }
+
+    /// <summary>Pins the next instance of a repeating task for the player who completed it, when they had the
+    /// task pinned and are below the pin limit. The new pin sits directly after the completed task's pin when
+    /// that pin remains (Keep, Sink) and in its place when the policy removed it. Other players' pins are not
+    /// touched. Returns true when the player's pins changed.</summary>
+    private bool PinNextInstance(IServerPlayer player, Guid docId, ScribeDocument source, ScribeBlock instance,
+        Guid completedTaskId, int completedPinIndex)
+    {
+        if (sapi is null || pinStore is null || completedPinIndex < 0) return false;
+        string uid = player.PlayerUID;
+        if (!pinStore.SetPin(uid, docId, instance.TaskId, sapi.World.Calendar.TotalHours, instance.Text, lastKnownDone: false,
+                depth: 0, source: source, date: ScribePinStore.DatedSnapshot(instance), repeat: ScribePinStore.RepeatSnapshot(instance)))
+            return false;
+
+        var order = pinStore.Get(uid).Select(p => (p.OwnerDocId, p.TaskId)).ToList();
+        order.Remove((docId, instance.TaskId));
+        int completedAt = order.IndexOf((docId, completedTaskId));
+        order.Insert(completedAt >= 0 ? completedAt + 1 : Math.Min(completedPinIndex, order.Count), (docId, instance.TaskId));
+        pinStore.ReorderPins(uid, order);
+        return true;
+    }
+
     /// <summary>Toggles an UNPINNED document task directly on the shared source. No store involvement, but the
     /// policy still applies on a transition INTO done: <c>Sink</c> moves it to the bottom, <c>Delete</c> removes it,
     /// <c>Keep</c>/<c>Unpin</c> just toggle. No-op when unresolvable.</summary>
@@ -474,9 +534,11 @@ public sealed partial class ScribeModSystem
         // A read-only tablet collapses every mutating policy to Unpin, leaving a plain toggle.
         policy = PolicyForSource(policy, docHost);
 
-        var outcome = ScribeCompletion.ApplyGivenDone(docHost.Document, taskId, nowDone, policy, behavior);
+        var outcome = ScribeCompletion.ApplyGivenDone(docHost.Document, taskId, nowDone, policy, behavior,
+            RepeatContextFor(docHost));
         if (outcome.DocChanged) docHost.PersistFromReader();
         NotifyAssignmentDoneChanged(taskId, nowDone, block.Assignment);
+        ReportInstanceSkipped(player, outcome);
         Trace("  complete(unpinned): task {0} toggled to done={1} (affected {2})", taskId, nowDone, outcome.AffectedTaskIds.Count);
     }
 

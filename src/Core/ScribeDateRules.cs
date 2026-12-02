@@ -22,29 +22,29 @@ public enum ScribeDateStatusKind : byte
 public readonly record struct ScribeDateStatus(ScribeDateStatusKind Kind, int Days);
 
 /// <summary>
-/// The pure rules for dated blocks: status relative to today and the yearly repeat rollover. Only
-/// completable blocks (<see cref="ScribeBlock.IsCompletable"/>) have a status or roll over; a dated note or
-/// quest objective has neither. Every comparison uses the clamped day
+/// The pure rules for dated blocks: status relative to today and the next occurrence of a repeat. Only
+/// completable blocks (<see cref="ScribeBlock.IsCompletable"/>) have a status; a dated note or quest
+/// objective has none. Every comparison uses the clamped day
 /// (<see cref="IScribeCalendarShape.Clamp"/>); stored days are never rewritten here.
 /// </summary>
 public static class ScribeDateRules
 {
-    /// <summary>Whether a block of <paramref name="kind"/> can carry a date through the UI: a Task, Tracker or
-    /// Link. Notes, crafts and quest objectives never do.</summary>
+    /// <summary>Whether a block of <paramref name="kind"/> can carry a date through the UI: a Task, Tracker, Link or
+    /// Craft. Notes and quest objectives never do.</summary>
     public static bool CanCarryDate(ScribeBlockKind kind) =>
-        kind is ScribeBlockKind.Task or ScribeBlockKind.Tracker or ScribeBlockKind.Link;
+        kind is ScribeBlockKind.Task or ScribeBlockKind.Tracker or ScribeBlockKind.Link or ScribeBlockKind.Craft;
 
-    /// <summary>Whether the UI offers dates on <paramref name="block"/>: a Task, Tracker or Link that did not
+    /// <summary>Whether the UI offers dates on <paramref name="block"/>: a Task, Tracker, Link or Craft that did not
     /// come from an assignment. Other kinds keep a date they carry but are never dated through the menu.</summary>
     public static bool IsDatable(ScribeBlock block) =>
         CanCarryDate(block.Kind) && block.Assignment is null;
 
-    /// <summary>Whether <paramref name="block"/> repeats: a Task that did not come from an assignment. A Tracker
-    /// or Link never repeats, whatever flag it stores.</summary>
+    /// <summary>Whether <paramref name="block"/> repeats: a Task that did not come from an assignment. A Tracker,
+    /// Link or Craft never repeats, whatever flag it stores.</summary>
     public static bool CanRepeat(ScribeBlock block) =>
         block.Kind == ScribeBlockKind.Task && block.Assignment is null;
 
-    /// <summary>Whether <paramref name="block"/> shows a date chip: a Task, Tracker or Link with a date,
+    /// <summary>Whether <paramref name="block"/> shows a date chip: a Task, Tracker, Link or Craft with a date,
     /// assigned or not. An assigned row shows the due date its assigner sent but is never datable
     /// (<see cref="IsDatable"/>).</summary>
     public static bool ShowsDate(ScribeBlock block) =>
@@ -57,18 +57,18 @@ public static class ScribeDateRules
     public static bool ShouldReportDateRefusal(ScribeBlock? task, bool documentReadOnly, bool repeatChange = false) =>
         task is not null && ((repeatChange ? !CanRepeat(task) : !IsDatable(task)) || documentReadOnly);
 
-    /// <summary>The due date to send with a staged block: its date when it is a Task, Tracker or Link with no
+    /// <summary>The due date to send with a staged block: its date when it is a Task, Tracker, Link or Craft with no
     /// assignment, else null. An accepted assigned row sends none, so the original assigner's due date never
     /// reaches a new recipient.</summary>
     public static ScribeDate? DueDateToSend(ScribeBlock block) =>
         IsDatable(block) ? block.Date : null;
 
-    /// <summary>Whether a pin shows a date chip: a live (not orphaned) Task, Tracker or Link pin with a date,
+    /// <summary>Whether a pin shows a date chip: a live (not orphaned) Task, Tracker, Link or Craft pin with a date,
     /// assigned or not.</summary>
     public static bool PinShowsDate(ScribePinnedRef pin) =>
         CanCarryDate(pin.Kind) && pin.Date is not null && !pin.Orphaned;
 
-    /// <summary>Whether the Pin Tab offers date entries on a pin: a live (not orphaned) Task, Tracker or Link
+    /// <summary>Whether the Pin Tab offers date entries on a pin: a live (not orphaned) Task, Tracker, Link or Craft
     /// pin that is not an accepted assignment, dated or not. The server re-checks the block, so a stale snapshot
     /// changes nothing.</summary>
     public static bool PinCanDate(ScribePinnedRef pin) =>
@@ -104,27 +104,69 @@ public static class ScribeDateRules
     }
 
     /// <summary>
-    /// The date a repeating block rolls over to, or null when it does not roll over now. A block rolls over
-    /// when it is completable, checked, repeats yearly, and its clamped date is before today. The new date
-    /// keeps the stored month and day, in the earliest year whose clamped date is on or after today, so a
-    /// rollover first evaluated on an anniversary lands on today. The caller sets the new date and unchecks
-    /// the block. An unchecked past date never rolls over (it stays overdue), and a checked date that is
-    /// today or later waits until it has passed.
+    /// The next occurrence of a repeating block, or null when the block has no rule, is not a plain Task, or its
+    /// series has ended. It is the first occurrence strictly after the stored date and on or after
+    /// <paramref name="today"/>, where an occurrence is the stored date stepped forward by the rule's interval:
+    /// day steps count from the stored date's clamped day; month and year steps keep the stored day, so a day
+    /// clamped in a short month returns to the original day in a longer one. It always steps at least once. An
+    /// After N end reduces the remaining count by the steps taken and ends the series below 1; an On a date end
+    /// ends it when the candidate is later than the end date (clamped, inclusive); a candidate past
+    /// <see cref="ScribeDate.MaxYear"/> ends it. The block's checked state is not consulted.
     /// </summary>
-    public static ScribeDate? NextOccurrence(ScribeBlock block, ScribeDate today, IScribeCalendarShape shape)
+    public static ScribeNextOccurrence? NextOccurrence(ScribeBlock block, ScribeDate today, IScribeCalendarShape shape)
     {
-        if (block.Date is not { } date || !CanRepeat(block) || !block.RepeatYearly || !block.Done) return null;
+        if (block.Date is not { } date || block.Repeat is not { } rule || !CanRepeat(block)) return null;
 
-        int todayOrdinal = shape.ToOrdinal(today);
-        if (shape.ToOrdinal(date) >= todayOrdinal) return null;
+        long todayOrdinal = shape.ToOrdinal(today);
+        long storedOrdinal = shape.ToOrdinal(date);
+        long lastOrdinal = shape.ToOrdinal(ScribeDate.Create(ScribeDate.MaxYear, ScribeDate.MonthsPerYear,
+            shape.DaysInMonth(ScribeDate.MaxYear, ScribeDate.MonthsPerYear)));
 
-        for (int year = Math.Max(date.Year + 1, today.Year); year <= ScribeDate.MaxYear; year++)
+        ScribeDate candidate;
+        long steps;
+        if (rule.Unit == ScribeRepeatUnit.Day)
         {
-            var candidate = ScribeDate.Create(year, date.Month, date.Day);
-            if (shape.ToOrdinal(candidate) >= todayOrdinal) return candidate;
+            steps = Math.Max(1, CeilDiv(todayOrdinal - storedOrdinal, rule.Interval));
+            long candidateOrdinal = storedOrdinal + steps * rule.Interval;
+            if (candidateOrdinal > lastOrdinal) return null;
+            candidate = shape.FromOrdinal(candidateOrdinal);
         }
-        return null;
+        else
+        {
+            long monthsPerStep = rule.Unit == ScribeRepeatUnit.Year
+                ? (long)rule.Interval * ScribeDate.MonthsPerYear
+                : rule.Interval;
+            long storedMonth = (long)(date.Year - 1) * ScribeDate.MonthsPerYear + (date.Month - 1);
+            long todayMonth = (long)(today.Year - 1) * ScribeDate.MonthsPerYear + (today.Month - 1);
+            steps = Math.Max(1, CeilDiv(todayMonth - storedMonth, monthsPerStep));
+            while (true)
+            {
+                long monthIndex = storedMonth + steps * monthsPerStep;
+                long year = monthIndex / ScribeDate.MonthsPerYear + 1;
+                if (year > ScribeDate.MaxYear) return null;
+                candidate = ScribeDate.Create((int)year, (int)(monthIndex % ScribeDate.MonthsPerYear) + 1, date.Day);
+                if (shape.ToOrdinal(candidate) >= todayOrdinal) break;
+                steps++;
+            }
+        }
+
+        int remaining = 0;
+        switch (rule.End)
+        {
+            case ScribeRepeatEnd.AfterCount:
+                if (rule.Remaining - steps < 1) return null;
+                remaining = (int)(rule.Remaining - steps);
+                break;
+            case ScribeRepeatEnd.OnDate:
+                if (shape.ToOrdinal(candidate) > shape.ToOrdinal(rule.EndDate!.Value)) return null;
+                break;
+        }
+        return new ScribeNextOccurrence(candidate, remaining);
     }
+
+    /// <summary>Division rounding toward positive infinity, for a positive <paramref name="divisor"/>.</summary>
+    private static long CeilDiv(long value, long divisor) =>
+        value >= 0 ? (value + divisor - 1) / divisor : -(-value / divisor);
 
     /// <summary>The hour of the world's day a reminder starts at: midnight 0, dawn a quarter, noon a half and
     /// dusk three quarters of <paramref name="hoursPerDay"/>. Fixed fractions, not real daylight.</summary>
@@ -138,7 +180,7 @@ public static class ScribeDateRules
     };
 
     /// <summary>
-    /// Whether a pin is reminding: it has a date, is an unchecked live Task, Tracker or Link, and the current time is at or
+    /// Whether a pin is reminding: it has a date, is an unchecked live Task, Tracker, Link or Craft, and the current time is at or
     /// after its reminder moment (the clamped date minus Remind days ahead, at the Reminder time of that day).
     /// Day numbers are compared directly, so a moment before the world's first day is simply already past.
     /// Ignores <see cref="ScribePinnedRef.RemindedDate"/>.
@@ -168,3 +210,7 @@ public readonly record struct ScribeReminderInput(ScribeDate? Date, bool Done, b
     public static ScribeReminderInput For(ScribePinnedRef pin) =>
         new(pin.Date, pin.LastKnownDone, ScribeDateRules.CanCarryDate(pin.Kind), pin.Orphaned);
 }
+
+/// <summary>The next occurrence of a repeating task: its date and the occurrences left for an After N end
+/// (0 for other ends).</summary>
+public readonly record struct ScribeNextOccurrence(ScribeDate Date, int Remaining);
