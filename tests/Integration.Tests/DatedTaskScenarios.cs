@@ -267,4 +267,60 @@ public class DatedTaskScenarios : AtlasScenarioBase
         Assert.Equal(4, colors.Distinct().Count());
         Assert.Equal(ScribeRowConstants.DateChipOverdue, ScribeRowConstants.DateChipColor(ScribeDateStatusKind.Overdue));
     }
+
+    // ── Dating a Tracker and a Link through the server path ────────────────────────────────────────
+
+    [AtlasScenario(RollbackWorld = true)]
+    public async Task TrackerAndLink_CanBeDatedChangedAndCleared_ButNeverRepeat_AndNoteAndAssignedStayUndatable()
+    {
+        var player = await World.JoinPlayer("DateKinds");
+        var mod = World.Api.ModLoader.GetModSystem<ScribeModSystem>();
+        var pos = World.Spawn.Offset(5, 0, 0);
+        World.SetBlock("scribe:scribelectern", pos);
+        await World.Ticks(2);
+        var lectern = World.BlockEntityAt<BlockEntityScribeLectern>(pos);
+        Assert.NotNull(lectern);
+        lectern!.OnRightClick(player.Player, wantEditor: true, quickAdd: false);
+
+        var seed = new ScribeDocument();
+        seed.ReplaceBlocks(new List<ScribeBlock>
+        {
+            new(ScribeBlockKind.Tracker, "", targetItemCode: "game:ingot-copper", targetQuantity: 2),
+            new(ScribeBlockKind.Link, "", linkTarget: "game:ingot-copper"),
+            new(ScribeBlockKind.Text, "A note"),
+            new(ScribeBlockKind.Tracker, "", targetItemCode: "game:ingot-tin", targetQuantity: 1,
+                assignment: new ScribeAssignment("assigner", "Year 1, Day 1")),
+        });
+        Assert.True(lectern.ApplyEdit(player.Player, ScribeDocumentCodec.Serialize(seed)));
+        var docId = lectern.Document.DocId;
+        var ids = lectern.Document.Blocks.Select(b => b.TaskId).ToArray();
+        ScribeBlock Block(int i) => lectern.Document.FindByTaskId(ids[i])!;
+
+        foreach (int i in new[] { 0, 1 })
+        {
+            mod.SetTaskDateForPlayer(player.Player, docId, ids[i], ScribeDateOperation.SetDate, 3, 5, 9);
+            Assert.Equal(ScribeDate.Create(3, 5, 9), Block(i).Date);
+
+            mod.SetTaskDateForPlayer(player.Player, docId, ids[i], ScribeDateOperation.SetDate, 4, 1, 2);
+            Assert.Equal(ScribeDate.Create(4, 1, 2), Block(i).Date);
+
+            // A repeat set and a repeat clear are both refused; the block is unchanged.
+            mod.SetTaskDateForPlayer(player.Player, docId, ids[i], ScribeDateOperation.SetRepeat, rule: ScribeRepeat.Daily, useRule: true);
+            Assert.Null(Block(i).Repeat);
+            mod.SetTaskDateForPlayer(player.Player, docId, ids[i], ScribeDateOperation.SetRepeat, repeat: false);
+            Assert.Null(Block(i).Repeat);
+            Assert.Equal(ScribeDate.Create(4, 1, 2), Block(i).Date);
+
+            mod.SetTaskDateForPlayer(player.Player, docId, ids[i], ScribeDateOperation.ClearDate);
+            Assert.Null(Block(i).Date);
+        }
+
+        // A note and an assigned Tracker refuse a date.
+        Assert.NotNull(Block(3).Assignment);
+        foreach (int i in new[] { 2, 3 })
+        {
+            mod.SetTaskDateForPlayer(player.Player, docId, ids[i], ScribeDateOperation.SetDate, 3, 5, 9);
+            Assert.Null(Block(i).Date);
+        }
+    }
 }

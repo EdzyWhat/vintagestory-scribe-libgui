@@ -206,4 +206,19 @@ public class RepeatCadenceScenarios : AtlasScenarioBase
         Mod.SetTaskDateForPlayer(player.Player, docId, taskId, ScribeDateOperation.SetRepeat, rule: ScribeRepeat.Daily, useRule: true);
         Assert.Null(lectern.Document.FindByTaskId(taskId)!.Repeat);
     }
+
+    [AtlasScenario(RollbackWorld = true)]
+    public async Task SetRepeat_ChangesOnlyTheRule_AndNeverInsertsAnInstance_EvenWhenSentTwice()
+    {
+        var player = await World.JoinPlayer("Repeat8");
+        var (lectern, docId, taskId, _) = await Seed(player, World.Spawn.Offset(5, 0, 0));
+        int count = lectern.Document.Blocks.Count;
+
+        for (int i = 0; i < 2; i++)
+            Mod.SetTaskDateForPlayer(player.Player, docId, taskId, ScribeDateOperation.SetRepeat, rule: ScribeRepeat.Daily, useRule: true);
+
+        Assert.Equal(ScribeRepeat.Daily, lectern.Document.FindByTaskId(taskId)!.Repeat);
+        Assert.Equal(count, lectern.Document.Blocks.Count);
+        Assert.False(lectern.Document.FindByTaskId(taskId)!.Done);
+    }
 }
