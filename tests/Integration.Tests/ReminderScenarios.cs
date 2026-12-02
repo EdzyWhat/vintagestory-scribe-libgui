@@ -115,7 +115,7 @@ public class ReminderScenarios : AtlasScenarioBase
         Assert.False(Mod.PinStore.NeedsReminderUpgrade);
     }
 
-    /// <summary>A store blob in the v10 layout: each pin without its trailing hasRemindedDate byte.</summary>
+    /// <summary>A store blob in the v10 layout: each pin without its trailing hasRemindedDate and hasRepeat bytes (both false for these pins).</summary>
     private static byte[] BuildV10Blob(string uid, IReadOnlyList<ScribePinnedRef> pins)
     {
         using var ms = new MemoryStream();
@@ -125,8 +125,7 @@ public class ReminderScenarios : AtlasScenarioBase
             w.Write((byte)10);
             w.Write(1);
             w.Write(uid);
-            // A v11 list blob is magic(4) + version(1) + the pin list; drop the header and each pin's last byte
-            // by re-serializing one pin at a time with a count of one.
+            // A current list blob is magic(4) + version(1) + the pin list; drop the header and each pin's last two bytes.
             var list = ScribePinCodec.SerializeList(pins.Select(p => new ScribePinnedRef
             {
                 OwnerDocId = p.OwnerDocId, TaskId = p.TaskId, LastKnownText = p.LastKnownText, Date = p.Date,
@@ -138,7 +137,7 @@ public class ReminderScenarios : AtlasScenarioBase
             w.Write(count);
             int perPin = (body.Length - 4) / count;
             for (int i = 0; i < count; i++)
-                w.Write(r.ReadBytes(perPin)[..^1]);
+                w.Write(r.ReadBytes(perPin)[..^2]);
         }
         return ms.ToArray();
     }

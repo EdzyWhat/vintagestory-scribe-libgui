@@ -14,7 +14,7 @@
 
 ## 3. Mod rendering
 
-- [ ] 3.1 Add the face-area attributes to `calendar.json` per design D3 and a reader that returns no face for a missing attribute or a width or height of zero or less. Verify with a test or a placed block that a missing attribute draws nothing without an error.
+- [x] 3.1 Add the face-area attributes to `calendar.json` per design D3 and a reader that returns no face for a missing attribute or a width or height of zero or less. Verify with a test or a placed block that a missing attribute draws nothing without an error.
 - [x] 3.2 Add the face renderer: header and shapes drawn per the 1.3 decision, a single-sided quad over the placement, the block's light per draw, the frustum and range check, creation under the per-frame budget with nothing drawn while waiting, and errors logged once per kind and never thrown from the render callback. Verify the face shows on a placed Calendar on all four facings, is dark in a dark place, and shows nothing from behind.
   - Confirmed 2026-12-01: TESTING.md `0000022a` "(no note)" (submission 2026-12-01T19-57-19)
 - [x] 3.3 Hook `BlockEntityScribeCalendar` (client side only) to build the renderer in `Initialize`, mark the face stale in `FromTreeAttributes` and recompute the key lazily in the render callback, release and unregister in `OnBlockRemoved` and `OnBlockUnloaded` (calling the base), and add the mod-level once-a-second date check with its generation counter and the cache disposal on leaving the world. Verify a day change, a multi-day time jump and a remote document change redraw within about a second without opening the dialog, that an unchanged key does not redraw, and that the Atlas suite still builds the entity server-side.
