@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-03
+
 ### Added
 - **Toggle indent in the right-click menu.** Right-click any row in the Read view, the Task Editor or the Pinned tab and choose Toggle indent to turn a top-level row into a subtask of the row above, or a subtask back into a top-level row. It works on every row kind, including a task that has subtasks, which keep their indent beneath it. The drag-grip tap in the editor still does the same.
 
