@@ -81,9 +81,18 @@ in game), and chrome has to earn its place. Options:
 
 - **A compact month grid under the list.** Day numbers and a mark on days with tasks, no task text in the
   boxes; clicking a day filters the list below. The Calendar's Year view already draws small days, so the
-  cell drawing exists. Lean: try this first and judge legibility at the default size.
+  cell drawing exists. Lean: try this first and judge legibility at the default size; the accordion below is the next step if it is too tight.
 - **Widen the dialog only while the Calendar tab is open.** Keeps the month view as it is, but the window
   changes size on a tab switch, which may feel jumpy and needs checking against the player's size setting.
+- **A side-by-side accordion.** The Notebook shows the task list and the Calendar as two panes, and a
+  toggle slides the width between mostly tasks and mostly calendar. It keeps the narrow default, gives the
+  month grid real width when wanted, and fits the existing slide animations. Things to settle: whether the
+  window itself grows (the pixel-art backdrop is sized by the Pixel Art Size setting, so growing it means
+  re-scaling art mid-animation) or the window stays wide and the panes slide inside a clip. The second is
+  likely simpler. Animation has a known constraint here: the stock animated widgets snap under
+  `ForceRebuild`, so the slide needs a host-owned animation controller like the collapse and row-insert
+  ones (see `docs/animation-lessons-learned.md`). Also decide the default state, remembering the player's
+  last choice, and what the narrow pane shows (probably the list, with a day filter).
 - **A fixed wider Notebook.** Costs real estate everywhere; unlikely.
 - **Open the Calendar as a second window beside the Notebook.** Uses the existing dialog; the cost is two
   windows and a way to open it.
