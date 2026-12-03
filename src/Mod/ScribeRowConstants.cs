@@ -312,6 +312,9 @@ internal static class ScribeTaskFont
         return LayoutSize(taskFontFamily, nominalSize) * m.OpticalScale;
     }
 
+    /// <summary>The paint-only size multiplier <see cref="OffsetWrap"/> applies to this family (1 = none).</summary>
+    public static float OpticalScale(string? taskFontFamily) => Lookup(Resolve(taskFontFamily)).OpticalScale;
+
     /// <summary>Vertical glyph nudge in pixels (positive is down); does not change the reserved line-box.</summary>
     public static float OffsetY(string? taskFontFamily, float nominalSize) =>
         Lookup(Resolve(taskFontFamily)).OffsetEm * nominalSize;

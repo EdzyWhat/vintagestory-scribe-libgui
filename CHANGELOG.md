@@ -12,6 +12,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 - **A pin's indent is now its own.** A pin copies its row's indent when you pin it, and from then on only changes when you use Toggle indent on the Pinned tab. Indenting or unindenting a row in its document no longer moves the pin, and changing a pin's indent never touches the document. Existing pins keep the indent they have now.
 
+### Fixed
+- **La Belle Aurore no longer hides the quantity on Craft and Tracker rows.** The font draws larger than the space the counter reserved, so the item icon sat on top of the "need" number ("0 / 1" read as "0 /"). The counter now reserves the width it draws.
+
 ## [1.5.0] - 2026-12-01
 
 ### Added

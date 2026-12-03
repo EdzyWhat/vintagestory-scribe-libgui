@@ -502,6 +502,40 @@ internal sealed class ScribeCenterIfShortRender : RenderProxyBox
     }
 }
 
+/// <summary>Reports its child's width times <paramref name="WidthFactor"/>, for a child whose paint is scaled
+/// from its left edge by a transform that leaves layout unchanged.</summary>
+internal sealed class ScribeScaledWidthWidget : SingleChildWidget
+{
+    public ScribeScaledWidthWidget(float widthFactor, Widget? child = null, Gui.Widgets.Framework.Key? key = null)
+        : base(child, key) => WidthFactor = widthFactor;
+
+    public float WidthFactor { get; }
+
+    public override RenderObject CreateRenderObject() => new ScribeScaledWidthRender { WidthFactor = WidthFactor };
+
+    public override void UpdateRenderObject(RenderObject renderObject) =>
+        ((ScribeScaledWidthRender)renderObject).WidthFactor = WidthFactor;
+}
+
+internal sealed class ScribeScaledWidthRender : RenderProxyBox
+{
+    public float WidthFactor { get => field; set => SetProperty(ref field, value, relayout: true); } = 1f;
+
+    protected override void PerformLayout()
+    {
+        if (Children.Count == 0)
+        {
+            Size = Constraints.Constrain(Vector2.Zero);
+            return;
+        }
+        var child = Children[0];
+        child.Layout(Constraints);
+        child.X = 0f;
+        child.Y = 0f;
+        Size = Constraints.Constrain(new Vector2(child.Size.X * WidthFactor, child.Size.Y));
+    }
+}
+
 /// <summary>An item NAME label for Tracker/Link/Craft rows, shared by read and editor views. On the
 /// tablet cuneiform path (<see cref="ScribeRowStyle.UseCuneiform"/> + a loaded
 /// <see cref="ScribeRowStyle.CuneiformBundle"/>) it draws cuneiform strokes that WRAP to width via
@@ -592,6 +626,10 @@ internal static class ScribeTrackerCounterText
             if (cuneiform is { } row)
             {
                 text = ScribeTaskFont.OffsetWrap(row.TaskFontFamily, row.FontSize, text);
+                // The optical scale is paint-only, so the counter's layout box is narrower than what is drawn;
+                // reserve the drawn width so the icon that follows does not sit on the last digits.
+                float opticalScale = ScribeTaskFont.OpticalScale(row.TaskFontFamily);
+                if (opticalScale > 1.001f) text = new ScribeScaledWidthWidget(opticalScale, text);
             }
         }
         if (!satisfied) return text; // in-progress: strong, no strike.
