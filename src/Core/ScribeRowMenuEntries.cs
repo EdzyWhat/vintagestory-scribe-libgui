@@ -25,6 +25,9 @@ public enum ScribeRowMenuAction
     /// <summary>Remove the row's pin.</summary>
     Unpin,
 
+    /// <summary>Flip the row between top level (depth 0) and subtask (depth 1).</summary>
+    ToggleIndent,
+
     /// <summary>Give an undated task a date.</summary>
     AddDate,
 
@@ -44,7 +47,7 @@ public enum ScribeRowMenuAction
 /// <summary>
 /// Which actions a document row's context menu offers. The answer depends on the view, whether the surface is
 /// permanently read-only, whether the surface's pin control is live, whether the row is pinned, and whether
-/// the row can be dated and already has a date. The order is Edit, Pin or Unpin, the date group, then Delete.
+/// the row can be dated and already has a date. The order is Edit, Pin or Unpin, Toggle indent, the date group, then Delete.
 /// </summary>
 public static class ScribeRowMenuEntries
 {
@@ -70,22 +73,25 @@ public static class ScribeRowMenuEntries
         ScribeRowMenuView view, bool readOnly, bool pinLive, bool isPinned,
         bool canDate = false, bool hasDate = false, bool allowRepeat = true, bool isSubtask = false)
     {
-        var entries = new List<ScribeRowMenuAction>(7);
+        var entries = new List<ScribeRowMenuAction>(8);
         switch (view)
         {
             case ScribeRowMenuView.Read:
                 if (!readOnly) entries.Add(ScribeRowMenuAction.Edit);
                 if (pinLive) entries.Add(PinOrUnpin(isPinned));
+                if (!readOnly) entries.Add(ScribeRowMenuAction.ToggleIndent);
                 if (!readOnly && canDate) AddDateGroup(entries, hasDate, allowRepeat && !isSubtask);
                 if (!readOnly) entries.Add(ScribeRowMenuAction.Delete);
                 break;
             case ScribeRowMenuView.Editor:
                 if (pinLive) entries.Add(PinOrUnpin(isPinned));
+                entries.Add(ScribeRowMenuAction.ToggleIndent);
                 if (canDate) AddDateGroup(entries, hasDate, allowRepeat && !isSubtask);
                 entries.Add(ScribeRowMenuAction.Delete);
                 break;
             case ScribeRowMenuView.PinTab:
                 entries.Add(ScribeRowMenuAction.Unpin);
+                entries.Add(ScribeRowMenuAction.ToggleIndent);
                 if (canDate) AddDateGroup(entries, hasDate, allowRepeat: false);
                 entries.Add(ScribeRowMenuAction.Delete);
                 break;

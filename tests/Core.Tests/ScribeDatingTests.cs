@@ -143,10 +143,10 @@ public class ScribeDatingTests
     // ---- Menu entries ----
 
     [Theory]
-    [InlineData(ScribeRowMenuView.Read, false, false, new[] { Edit, Pin, AddDate, Delete })]
-    [InlineData(ScribeRowMenuView.Read, false, true, new[] { Edit, Pin, ChangeDate, ClearDate, Repeat, Delete })]
-    [InlineData(ScribeRowMenuView.Editor, false, false, new[] { Pin, AddDate, Delete })]
-    [InlineData(ScribeRowMenuView.Editor, false, true, new[] { Pin, ChangeDate, ClearDate, Repeat, Delete })]
+    [InlineData(ScribeRowMenuView.Read, false, false, new[] { Edit, Pin, ToggleIndent, AddDate, Delete })]
+    [InlineData(ScribeRowMenuView.Read, false, true, new[] { Edit, Pin, ToggleIndent, ChangeDate, ClearDate, Repeat, Delete })]
+    [InlineData(ScribeRowMenuView.Editor, false, false, new[] { Pin, ToggleIndent, AddDate, Delete })]
+    [InlineData(ScribeRowMenuView.Editor, false, true, new[] { Pin, ToggleIndent, ChangeDate, ClearDate, Repeat, Delete })]
     public void CanDate_OffersTheDateGroupBetweenPinAndDelete(
         ScribeRowMenuView view, bool readOnly, bool hasDate, ScribeRowMenuAction[] expected)
     {
@@ -157,7 +157,7 @@ public class ScribeDatingTests
     [Fact]
     public void CannotDate_OffersNoDateEntries()
     {
-        Assert.Equal(new[] { Edit, Pin, Delete },
+        Assert.Equal(new[] { Edit, Pin, ToggleIndent, Delete },
             ScribeRowMenuEntries.For(ScribeRowMenuView.Read, readOnly: false, pinLive: true, isPinned: false, canDate: false, hasDate: true));
     }
 
@@ -169,8 +169,8 @@ public class ScribeDatingTests
     }
 
     [Theory]
-    [InlineData(false, new[] { Unpin, AddDate, Delete })]
-    [InlineData(true, new[] { Unpin, ChangeDate, ClearDate, Delete })]
+    [InlineData(false, new[] { Unpin, ToggleIndent, AddDate, Delete })]
+    [InlineData(true, new[] { Unpin, ToggleIndent, ChangeDate, ClearDate, Delete })]
     public void PinTab_CanDate_OffersTheDateGroupBetweenUnpinAndDelete(bool hasDate, ScribeRowMenuAction[] expected)
     {
         Assert.Equal(expected, ScribeRowMenuEntries.For(ScribeRowMenuView.PinTab, readOnly: false, pinLive: true,
@@ -180,7 +180,7 @@ public class ScribeDatingTests
     [Fact]
     public void PinTab_CannotDate_OffersOnlyUnpinAndDelete()
     {
-        Assert.Equal(new[] { Unpin, Delete },
+        Assert.Equal(new[] { Unpin, ToggleIndent, Delete },
             ScribeRowMenuEntries.For(ScribeRowMenuView.PinTab, readOnly: false, pinLive: true, isPinned: true,
                 canDate: false, hasDate: true, allowRepeat: false));
     }
@@ -188,7 +188,7 @@ public class ScribeDatingTests
     [Fact]
     public void AllowRepeatFalse_OmitsRepeatEverywhere()
     {
-        Assert.Equal(new[] { Edit, Pin, ChangeDate, ClearDate, Delete },
+        Assert.Equal(new[] { Edit, Pin, ToggleIndent, ChangeDate, ClearDate, Delete },
             ScribeRowMenuEntries.For(ScribeRowMenuView.Read, readOnly: false, pinLive: true, isPinned: false,
                 canDate: true, hasDate: true, allowRepeat: false));
     }
@@ -196,7 +196,7 @@ public class ScribeDatingTests
     [Fact]
     public void DateEntriesStayWhenPinIsNotLive()
     {
-        Assert.Equal(new[] { Edit, AddDate, Delete },
+        Assert.Equal(new[] { Edit, ToggleIndent, AddDate, Delete },
             ScribeRowMenuEntries.For(ScribeRowMenuView.Read, readOnly: false, pinLive: false, isPinned: false, canDate: true, hasDate: false));
     }
 

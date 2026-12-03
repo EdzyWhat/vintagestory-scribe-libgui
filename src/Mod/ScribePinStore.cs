@@ -114,6 +114,17 @@ public sealed class ScribePinStore
         return true;
     }
 
+    /// <summary>Sets the pin's own depth, clamped to [0, 1] like <see cref="ScribeBlock.Depth"/>. A pin's depth
+    /// is its own once created: it is never copied from the source row again. Returns true if it changed.</summary>
+    public bool SetPinDepth(string playerUid, Guid docId, Guid taskId, int depth)
+    {
+        if (Find(playerUid, docId, taskId) is not { } pin) return false;
+        depth = Math.Clamp(depth, 0, 1);
+        if (pin.Depth == depth) return false;
+        pin.Depth = depth;
+        return true;
+    }
+
     // ---------------- Reorder (per-player pin list) ----------------
 
     /// <summary>
@@ -186,7 +197,7 @@ public sealed class ScribePinStore
                 || pin.Kind != block.Kind || pin.LinkTarget != block.LinkTarget
                 || pin.TargetItemCode != block.TargetItemCode || pin.TargetQuantity != block.TargetQuantity
                 || pin.CurrentQuantity != block.CurrentQuantity || pin.LinkLabel != block.LinkLabel
-                || pin.Depth != block.Depth || pin.IsAcceptedAssignment != blockIsAcceptedAssignment
+                || pin.IsAcceptedAssignment != blockIsAcceptedAssignment
                 || pin.AssignerUid != blockAssignerUid || pin.AssignedDate != blockAssignedDate
                 || pin.AcceptedDate != blockAcceptedDate
                 || pin.Date != DatedSnapshot(block) || pin.Repeat != RepeatSnapshot(block);
@@ -204,7 +215,6 @@ public sealed class ScribePinStore
                 pin.TargetQuantity = block.TargetQuantity;
                 pin.CurrentQuantity = block.CurrentQuantity;
                 pin.LinkLabel = block.LinkLabel;
-                pin.Depth = block.Depth;
                 pin.IsAcceptedAssignment = blockIsAcceptedAssignment;
                 pin.AssignerUid = blockAssignerUid;
                 pin.AssignedDate = blockAssignedDate;

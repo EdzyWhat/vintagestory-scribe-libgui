@@ -65,8 +65,15 @@ public abstract partial class ScribeDialogBase
     private void OnGripTap(int index)
     {
         if (scratch is null || index < 0 || index >= scratch.Blocks.Count) return;
-        var block = scratch.Blocks[index];
-        block.Depth = block.Depth == 0 ? 1 : 0; // Core clamps to [0, 1]; no depth-2 is reachable
+        ToggleEditorIndent(index);
+    }
+
+    /// <summary>Flips the scratch row at <paramref name="index"/> between depth 0 and 1, marks the editor dirty and
+    /// rebuilds. Shared by the grip tap and the row menu's Toggle indent.</summary>
+    private void ToggleEditorIndent(int index)
+    {
+        if (scratch is null || index < 0 || index >= scratch.Blocks.Count) return;
+        scratch.Blocks[index].ToggleDepth();
         isDirty = true;
         RebuildBody();
     }

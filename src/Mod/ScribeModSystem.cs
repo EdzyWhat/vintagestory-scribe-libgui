@@ -292,7 +292,9 @@ public sealed partial class ScribeModSystem : ModSystem
             .RegisterMessageType<ScribeKnownPlayersSyncMessage>()
             .RegisterMessageType<ScribeSetTaskDateMessage>()
             .RegisterMessageType<ScribeAddDatedTaskMessage>()
-            .RegisterMessageType<ScribeAddDatedBlocksMessage>();
+            .RegisterMessageType<ScribeAddDatedBlocksMessage>()
+            .RegisterMessageType<ScribeSetPinDepthMessage>()
+            .RegisterMessageType<ScribeToggleTaskIndentMessage>();
     }
 
     /// <summary>Server-side pin store accessor. Null on the client.</summary>
@@ -419,6 +421,8 @@ public sealed partial class ScribeModSystem : ModSystem
         channel.SetMessageHandler<ScribeReleaseLockMessage>(OnServerReceivedReleaseLock);
         channel.SetMessageHandler<ScribeRequestAccessMessage>(OnServerReceivedRequestAccess);
         channel.SetMessageHandler<ScribeSetPinMessage>(OnServerReceivedSetPin);
+        channel.SetMessageHandler<ScribeSetPinDepthMessage>(OnServerReceivedSetPinDepth);
+        channel.SetMessageHandler<ScribeToggleTaskIndentMessage>(OnServerReceivedToggleTaskIndent);
         channel.SetMessageHandler<ScribeCompleteTaskMessage>(OnServerReceivedCompleteTask);
         channel.SetMessageHandler<ScribeEditPinnedTaskMessage>(OnServerReceivedEditPinnedTask);
         channel.SetMessageHandler<ScribeDeleteTaskMessage>(OnServerReceivedDeleteTask);

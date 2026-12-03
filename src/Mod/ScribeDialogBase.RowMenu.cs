@@ -163,6 +163,7 @@ public abstract partial class ScribeDialogBase
         ScribeRowMenuAction.Edit => "scribe:scribe-gui-rowmenu-edit",
         ScribeRowMenuAction.Pin => "scribe:scribe-gui-rowmenu-pin",
         ScribeRowMenuAction.Unpin => "scribe:scribe-gui-rowmenu-unpin",
+        ScribeRowMenuAction.ToggleIndent => "scribe:scribe-gui-rowmenu-toggleindent",
         ScribeRowMenuAction.AddDate => "scribe:scribe-gui-rowmenu-adddate",
         ScribeRowMenuAction.ChangeDate => "scribe:scribe-gui-rowmenu-changedate",
         ScribeRowMenuAction.ClearDate => "scribe:scribe-gui-rowmenu-cleardate",
@@ -199,6 +200,9 @@ public abstract partial class ScribeDialogBase
             case ScribeRowMenuAction.Unpin:
                 SetPinnedFromMenu(taskId, pinned: false);
                 break;
+            case ScribeRowMenuAction.ToggleIndent:
+                ToggleIndentFromReadView(taskId);
+                break;
             case ScribeRowMenuAction.Delete:
                 DeleteRowFromReadView(taskId);
                 break;
@@ -221,6 +225,9 @@ public abstract partial class ScribeDialogBase
                 break;
             case ScribeRowMenuAction.Unpin:
                 if (IsPinnedForMe(taskId)) TogglePinnedEditorTask(index);
+                break;
+            case ScribeRowMenuAction.ToggleIndent:
+                ToggleEditorIndent(index);
                 break;
             case ScribeRowMenuAction.Delete:
                 DeleteEditorBlock(index);
@@ -335,6 +342,14 @@ public abstract partial class ScribeDialogBase
             case ScribeRowMenuAction.Unpin:
                 OnPinUnpinTask(pin.OwnerDocId, taskId);
                 break;
+            case ScribeRowMenuAction.ToggleIndent:
+                capi.Network.GetChannel(ScribeModSystem.NetworkChannelName).SendPacket(new ScribeSetPinDepthMessage
+                {
+                    DocId = pin.OwnerDocId.ToByteArray(),
+                    TaskId = taskId.ToByteArray(),
+                    Depth = pin.Depth == 0 ? 1 : 0,
+                });
+                break;
             case ScribeRowMenuAction.Delete:
                 OnPinDeleteTask(pin.OwnerDocId, taskId);
                 break;
@@ -359,6 +374,27 @@ public abstract partial class ScribeDialogBase
     {
         if (IsPinnedForMe(taskId) == pinned) return;
         TogglePinWithPolicy(taskId);
+    }
+
+    /// <summary>Read-view Toggle indent: flips the row's depth on a codec round-trip copy and sends the identity-addressed
+    /// toggle, which the server applies to the depth the row has then. Refused first while another player holds the
+    /// editor lock; the server's reply replaces the copy.</summary>
+    private void ToggleIndentFromReadView(Guid taskId)
+    {
+        if (RefuseWhileLockedByOther()) return;
+
+        var bytes = ScribeDocumentCodec.Serialize(host.Document);
+        if (ScribeDocumentCodec.TryDeserialize(bytes, out var copy) && copy is not null && copy.TryToggleDepth(taskId))
+        {
+            host.ApplyLocalOptimisticEdit(copy);
+            RefreshReadView();
+        }
+
+        capi.Network.GetChannel(ScribeModSystem.NetworkChannelName).SendPacket(new ScribeToggleTaskIndentMessage
+        {
+            DocId = host.Document.DocId.ToByteArray(),
+            TaskId = taskId.ToByteArray(),
+        });
     }
 
     /// <summary>Read-view Delete: deletes by identity like the Pin Tab, but is refused while another player holds the

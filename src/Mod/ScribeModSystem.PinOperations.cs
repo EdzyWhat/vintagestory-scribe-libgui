@@ -210,6 +210,17 @@ public sealed partial class ScribeModSystem
     }
 
     /// <summary>
+    /// Sets the depth of the acting player's own pin by identity, clamped to [0, 1], and re-pushes that player's pins.
+    /// Never touches the source document or another player's pins; a no-op when the player holds no such pin.
+    /// Public for the integration suite.
+    /// </summary>
+    public void SetPinDepthForPlayer(IServerPlayer player, Guid docId, Guid taskId, int depth)
+    {
+        if (sapi is null || pinStore is null) return;
+        if (pinStore.SetPinDepth(player.PlayerUID, docId, taskId, depth)) PushPinsTo(player);
+    }
+
+    /// <summary>
     /// Deletes a pinned task by identity, independent of completion policy: removes it lock-free from the
     /// source via <see cref="BlockEntityScribeLectern.DeleteTaskFromReader"/> when it resolves, and always
     /// removes the acting player's pin. With <paramref name="respectEditorLock"/> the delete is refused (nothing
@@ -299,6 +310,34 @@ public sealed partial class ScribeModSystem
         docHost.PersistFromReader();
         if (changed) RefreshPinDates(docId, docHost.Document, Array.Empty<string>());
         Trace("  set-date: {0} on task {1} -> {2}", operation, taskId, changed ? "applied" : "refused");
+    }
+
+    /// <summary>
+    /// Flips a task row's depth in its document, by identity, from a read view. Refused (the player told, the
+    /// document unchanged) while another player holds the editor lock or when the document is read-only; an unknown
+    /// task changes nothing. Every outcome re-sends the authoritative document
+    /// (<see cref="IScribeDocumentHost.PersistFromReader"/>) so the sender's optimistic copy is replaced. Pins keep
+    /// their own depth. Public for the integration suite.
+    /// </summary>
+    public void ToggleTaskIndentForPlayer(IServerPlayer player, Guid docId, Guid taskId)
+    {
+        if (sapi is null) return;
+        if (!TryResolveDocHost(docId, out var docHost, player))
+        {
+            Trace("  toggle-indent: source unresolvable for task {0} — ignored", taskId);
+            return;
+        }
+
+        if (docHost!.IsEditorLockHeldByOther(player.PlayerUID))
+        {
+            player.SendIngameError("scribe-lectern-locked", Lang.Get("scribe:scribe-gui-locked"));
+            docHost.PersistFromReader();
+            return;
+        }
+
+        bool changed = !docHost.Policy.ReadOnly && docHost.Document.TryToggleDepth(taskId);
+        docHost.PersistFromReader();
+        Trace("  toggle-indent: task {0} -> {1}", taskId, changed ? "applied" : "refused");
     }
 
     /// <summary>Applies a repeat rule (or none) to a task, refusing an On a date end before the task's own date.</summary>

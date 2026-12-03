@@ -722,6 +722,16 @@ public sealed class ScribeDocument
         return true;
     }
 
+    /// <summary>Flips the row with <paramref name="taskId"/> between depth 0 and depth 1, whatever its kind, and
+    /// changes no other row. Returns false (unchanged) for an unknown id. The grip tap and the row menu's
+    /// Toggle indent both flip depth through <see cref="ScribeBlock.ToggleDepth"/>.</summary>
+    public bool TryToggleDepth(Guid taskId)
+    {
+        if (FindByTaskId(taskId) is not { } block) return false;
+        block.ToggleDepth();
+        return true;
+    }
+
     /// <summary>
     /// Moves the task with the given TaskId to the END, preserving the order of all others (the "sink to the
     /// bottom" of the Sink policy). Returns false (unchanged) for an unknown id, a non-completable (Text)

@@ -69,6 +69,9 @@ public sealed class ScribeBlock
     }
     private int _depth;
 
+    /// <summary>Flips the row between top level (0) and subtask (1).</summary>
+    public void ToggleDepth() => Depth = Depth == 0 ? 1 : 0;
+
     /// <summary>Stable identifier, assigned once at construction (a fresh <see cref="Guid"/> when not
     /// supplied) and never changed, so external references survive sibling reorder/insert/delete. Serialized
     /// as 16 raw bytes by <see cref="ScribeDocumentCodec"/>.</summary>

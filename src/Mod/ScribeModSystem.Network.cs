@@ -66,6 +66,20 @@ public sealed partial class ScribeModSystem
             fallbackDateDay: message.SnapshotDateDay);
     }
 
+    internal void OnServerReceivedSetPinDepth(IServerPlayer fromPlayer, ScribeSetPinDepthMessage message)
+    {
+        if (!TryReadDocTask("set-pin-depth", fromPlayer, message.DocId, message.TaskId, out var docId, out var taskId)) return;
+        Trace("set-pin-depth received from {0}: doc={1} task={2} depth={3}", fromPlayer.PlayerName, docId, taskId, message.Depth);
+        SetPinDepthForPlayer(fromPlayer, docId, taskId, message.Depth);
+    }
+
+    internal void OnServerReceivedToggleTaskIndent(IServerPlayer fromPlayer, ScribeToggleTaskIndentMessage message)
+    {
+        if (!TryReadDocTask("toggle-task-indent", fromPlayer, message.DocId, message.TaskId, out var docId, out var taskId)) return;
+        Trace("toggle-task-indent received from {0}: doc={1} task={2}", fromPlayer.PlayerName, docId, taskId);
+        ToggleTaskIndentForPlayer(fromPlayer, docId, taskId);
+    }
+
     internal void OnServerReceivedCompleteTask(IServerPlayer fromPlayer, ScribeCompleteTaskMessage message)
     {
         if (!TryReadDocTask("complete-task", fromPlayer, message.DocId, message.TaskId, out var docId, out var taskId)) return;

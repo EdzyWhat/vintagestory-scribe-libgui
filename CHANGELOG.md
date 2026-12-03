@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- **Toggle indent in the right-click menu.** Right-click any row in the Read view, the Task Editor or the Pinned tab and choose Toggle indent to turn a top-level row into a subtask of the row above, or a subtask back into a top-level row. It works on every row kind, including a task that has subtasks, which keep their indent beneath it. The drag-grip tap in the editor still does the same.
+
+### Changed
+- **A pin's indent is now its own.** A pin copies its row's indent when you pin it, and from then on only changes when you use Toggle indent on the Pinned tab. Indenting or unindenting a row in its document no longer moves the pin, and changing a pin's indent never touches the document. Existing pins keep the indent they have now.
+
 ## [1.5.0] - 2026-12-01
 
 ### Added

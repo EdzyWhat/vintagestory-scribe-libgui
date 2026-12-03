@@ -1672,3 +1672,11 @@ set stay applied while it's collapsed — you only need it expanded to *move* a 
       - **Confirmed 2026-12-01** (submission 2026-12-01T19-57-19): "(no note)"
 - [x] `00000264` **Craft in a day box.** Add a Crafting Task to a day from the Handbook: that day box in the Month view shows "Craft <item>". *(add-craft-task-dates 1.2)*
       - **Confirmed 2026-12-01** (submission 2026-12-01T20-03-25): "(no note)"
+
+## add-toggle-row-indent
+
+- [ ] `00000265` **Toggle in Read view.** In a Notebook's Read view, right-click a top-level task and choose Toggle indent: it indents at once and stays after reopening; choose it again and it un-indents. *(add-toggle-row-indent 2.3)*
+- [ ] `00000266` **Toggle in the Editor.** In the Task Editor, right-click a row, choose Toggle indent, then close: the row is saved indented. The drag-grip tap still toggles too. *(add-toggle-row-indent 2.2)*
+- [ ] `00000267` **Parent and middle subtask.** Indent a task that has two subtasks: all three become subtasks of the row above. Un-indent a middle subtask: it keeps its place and adopts the subtasks below it. *(add-toggle-row-indent 2.4)*
+- [ ] `00000268` **Pinned tab is independent.** Pin a subtask, then Toggle indent on its Pinned tab row: only the pin's indent changes and the row in the Notebook is unchanged. Then indent the Notebook row: the pin does not move. *(add-toggle-row-indent 3.3)*
+- [ ] `00000269` **Lock and read-only.** On a Lectern another player is editing, Toggle indent in Read view shows the locked message and changes nothing. On a hard or fired Tablet the menu has no Toggle indent. *(add-toggle-row-indent 2.3)*
