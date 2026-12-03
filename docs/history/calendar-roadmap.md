@@ -1,15 +1,15 @@
-# Calendar and dated tasks roadmap
+# Calendar and dated tasks: design decisions
 
-Planning notes for the calendar block, dated tasks and date reminders. The driving request, from a
+The decisions behind the calendar block, dated tasks, reminders and repeats, all shipped in 1.5.0. Open work is in [`ROADMAP.md`](../../ROADMAP.md). The driving request, from a
 Scribe user: "a calendar you can place on the wall (like the chalkboard) and set tasks/reminders for a
-specific date." Each numbered item below becomes its own OpenSpec change. Reference mods reviewed:
+specific date." The work shipped as OpenSpec changes, now archived in `openspec/changes/archive/`. Reference mods reviewed:
 Calendar Handbook (TheJimmyBlaze) and Wall Calendar (nikok).
 
 ## Decisions
 
 ### Model
 - **A date is an optional field on a task, not a new task kind.** Any document block can carry one
-  in the data model. The UI offers dates on plain Tasks, Trackers and Links (never notes or quest objectives), and repeat on plain Tasks only. Assigned due dates travel with all three kinds. Reminder lines and the Calendar print each row's display text (a Tracker's `have / need` and item name, a Link's label). Removing a date turns the task
+  in the data model. The UI offers dates on plain Tasks, Trackers, Links and Crafts (never notes or quest objectives), and repeat on plain Tasks only. Assigned due dates travel with all four kinds. Reminder lines and the Calendar print each row's display text (a Tracker's `have / need` and item name, a Link's label). Removing a date turns the task
   back into a normal task, and its id never changes, so pins stay attached.
 - **Dates are stored as year, month and day**, never as a day count since world creation.
   If the stored day is past the end of its month, it is shown clamped to the last day. This only
@@ -22,8 +22,8 @@ Calendar Handbook (TheJimmyBlaze) and Wall Calendar (nikok).
   world's days per month. The month length is asked for, never assumed, so a mod with uneven months
   (Solar Years) can be supported later.
 - **Not supported:** multi-day tasks, durations, and Tablets (cuneiform font and small pin limit). An
-  assigned task keeps the due date its assigner gave it (see "Dates on assigned tasks" under Later); a dated
-  assigned pin is treated like any dated pin by reminders in 4b.
+  assigned task keeps the due date its assigner gave it (assigned due dates are fixed at send time and cannot be changed afterwards); a dated
+  assigned pin is treated like any dated pin by reminders.
 
 - **A Craft can be dated; its ingredients are not.** The Craft row carries the date, the Calendar day add dates the Craft and not
   its ingredient Trackers, and a Craft never repeats. An ingredient Tracker can still be dated by hand.
@@ -49,8 +49,7 @@ Calendar Handbook (TheJimmyBlaze) and Wall Calendar (nikok).
 - **Full month names first.** They are tried at a slightly smaller font on the HUD and Pinned rows.
   Short month names (12 new lang keys, translated per locale) are only added if that looks bad.
 - **Completed dated tasks stay on the calendar,** struck through and dimmed.
-- **The due state is steady text, not blinking:** `Due today: Plant flax`, with the prefix in an
-  accent font color. Overdue uses a second, warmer color: `Overdue (2 days): Plant flax`.
+- **Status is steady text, not blinking.** Chips read "Set for today", "In N days" and "Still open (N days)" (see "Dates read as plans"), with the reminding state in an accent colour.
 
 ### Reminders
 - **Passive by default.** A pinned dated task always shows a relative badge ("in 2 days").
@@ -81,21 +80,7 @@ Calendar Handbook (TheJimmyBlaze) and Wall Calendar (nikok).
 - Deleting or completing one instance leaves every other instance alone. The calendar shows each task on
   its own date.
 
-## Changes
-
-| # | Change | Depends on |
-|---|---|---|
-| 1 | `add-task-row-context-menu`: right-click menu on task rows (Edit, Pin/Unpin, Delete) | none |
-| 2 | `add-dated-task-core`: date field, save-format bump, calendar shape, date formatting, status rules | none |
-| 3 | Notebook dating: Add/Change/Clear date and Repeat yearly in the row menu, date chip, date picker | 1, 2 |
-| 4a | `add-pinned-task-dates`: the pin snapshot carries the date, Pin Tab and HUD rows show the date chip, HUD chips follow the day | 2, 3 |
-| 4b | `add-date-reminders`: reminding chip colour, opt-in chat alerts, login summary, reminder Settings | 4a |
-| 5 | `add-calendar-block`: wall block, split view (filterable list plus month view), Today button. Month view: clicking a day to create a task is `add-calendar-day-click`, and adding a Tracker, Link or Craft to that day from the Handbook is `add-calendar-typed-create`; the editor's look around a calendar is a follow-up | 2, 3 |
-| 5b | `add-repeat-cadences`: Repeat submenu (Does not repeat, Daily, Monthly, Yearly, Custom), Custom window with end rules, completing a repeating task creates the next instance | 3, 5 |
-| 6 | `add-calendar-year-view`: Year button in the month header, 12-month grid with one highlight for days with tasks, a day click opens its month with the day selected, year navigation (Year 1 to 255), Today and Month buttons | 5 |
-| 7 | `add-calendar-block-face`: month name, day grid, today marker, marks on days with tasks (shipped in 1.5.0) | 5 |
-
-### Calendar dialog details (changes 5 and 6)
+### Calendar dialog details
 - **Left side:** the block's tasks ordered by date, with filters: all, today, upcoming, past,
   still open, completed, incomplete, undated.
 - **Right side:** the month view or the year view.
@@ -110,44 +95,3 @@ Calendar Handbook (TheJimmyBlaze) and Wall Calendar (nikok).
   (Year 1 to 255), and a Today button. There is no create popup.
 - **Block face:** drawn in the world following the vanilla Sign's text renderer. This is new
   rendering work for Scribe.
-
-## Later
-Open work of every kind is tracked in [`ROADMAP.md`](../ROADMAP.md).
-
-- **Drag to reschedule in the month view** (formerly change 8). Drag a task onto another day to change its date.
-- **Assign in the row menu.** The `assignment-desk-block` spec makes the Create Assignments tab the only
-  place assignments are created, so "Assign..." must route into that tab rather than create one directly.
-- **Date picker improvements.** The first picker has month, day and year steppers; a month dropdown is a later option. Later
-  options are quick choices (Today, Tomorrow, +3 days, Next month, First day of next season) and a mini
-  month grid popover reusing the calendar's month view. Typed dates are out because parsing them in
-  every language costs too much.
-- **Exact reminder times.** These could be a Clockmaker's Notebook feature, matching how timers are
-  gated. Time of day is simple enough technology (sundial-level) that it should not require a temporal
-  gear.
-- **Per-task lead time and reminder time.**
-- **A non-colour reminder cue.** Reminding recolours the chip only; a glyph or text cue would help colour-blind players and the due-today and upcoming colours are not yet checked for contrast.
-- **Month colors and seasonal art.**
-- **Event colors** (a small fixed palette that reads on Scribe's backdrops).
-- **Short month names**, only if full names do not fit.
-- **Dates on assigned tasks (shipped).** The assigner dates the task before
-  sending, in the source Scribe item or on the Assignment Desk's Editor tab (the Desk's own document, which
-  now offers dates). The due date travels with the assignment, is fixed at send time and shows as a separate
-  chip beside the assignment info on the recipient's copy, the Sent Assignment History row, the Inbox row,
-  the Task Notice, the Pin Tab and the HUD. The assignee cannot edit an assigned task at all, including its
-  due date, and nobody can change it after sending, so `IsDatable` keeps excluding assignments (it governs
-  who may edit); chip visibility gets its own predicate. Changing the due date after sending (an assigner
-  edit that pushes into the recipient's copy), and dating a staged row on the Desk, stay later options.
-- **A "Dated" filter with date sections on read views.** A new filter on read views only (not the editor,
-  HUD or Pin Tab) that shows just the tasks that have a date. It also adds the first grouped read view:
-  collapsible accordion sections named "Upcoming & Overdue", "Today" and "Past", each with a caret and a
-  header bar, in the style of Salesforce's activity timeline. Open points for when it is planned: the order
-  and default open state of the sections, whether sections show counts, how the rows inside a section
-  sort (by date), and how subtasks sit under a dated parent. The sections should reuse the existing
-  collapsible and the date rules (`ScribeDateRules` status) so a task lands in the same section the chip
-  says. This overlaps the calendar block's left-side filters (all, today, upcoming, past), so plan it after
-  change 5 and share one filter rule with it.
-- **Sorting the HUD by date** as an option.
-- **Uneven month lengths** (Solar Years compatibility).
-
-## Not planned
-Moon phase, season band, multi-day tasks and durations.

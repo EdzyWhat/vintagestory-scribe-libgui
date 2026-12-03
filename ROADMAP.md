@@ -1,7 +1,7 @@
 # Roadmap
 
 The one place for what Scribe has shipped, what is next, and what is only an idea. Design decisions for the
-Calendar and dates stay in [`docs/calendar-roadmap.md`](docs/calendar-roadmap.md). Older architect-level
+Calendar and dates are recorded in [`docs/history/calendar-roadmap.md`](docs/history/calendar-roadmap.md). Older architect-level
 specs live in [`docs/specs/`](docs/specs/) and are the input to an `openspec-propose` when an item is picked
 up. Shipped history lives in [`CHANGELOG.md`](CHANGELOG.md), `openspec/changes/archive/` and git. Playtest
 items live in `TESTING.md` (gitignored, local), referenced here by code.
@@ -152,7 +152,7 @@ this is only the slot and the hotkey.
 ## Calendar and dates, later
 
 - Drag to reschedule in the month view.
-- A "Dated" filter with date sections on read views, sharing one rule with the Calendar's filters.
+- A "Dated" filter with date sections on read views, sharing one rule with the Calendar's filters. It would add the first grouped read view: collapsible sections "Upcoming & Overdue", "Today" and "Past", each with a caret and header bar, reusing the existing collapsible and the `ScribeDateRules` status so a task lands in the section its chip names. Open: section order and default open state, counts in the headers, row sort within a section, and how subtasks sit under a dated parent.
 - Date picker improvements: quick choices (Today, Tomorrow, +3 days, Next month) and a mini month grid.
 - Per-task lead time and reminder time; exact reminder times (a Clockmaker's Notebook idea).
 - Sorting the HUD by date.
