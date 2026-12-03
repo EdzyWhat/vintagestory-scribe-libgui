@@ -941,6 +941,9 @@ internal sealed class ScribeRowMenuTileState : State<ScribeRowMenuTile>
             FontSize = Widget.FontSize,
             Color = hovered ? colors.OnPrimary : colors.OnSurface,
             FontFamily = ScribeTaskFont.ButtonFamily,
+            // The panel's IntrinsicWidth uses the label's minimum width, which for wrapping text is its longest
+            // word; an unwrapped label makes that the whole label, so the panel grows to fit it.
+            SoftWrap = false,
         };
 
         return new MouseRegion(
